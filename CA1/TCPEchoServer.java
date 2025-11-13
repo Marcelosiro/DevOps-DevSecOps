@@ -53,7 +53,10 @@ public class TCPEchoServer {
 
                     String reversedInputLine = stringReversal(inputLine);
 
-                    out.println(reversedInputLine);
+                    //String invert capitalization
+                    String stringInvertedCapitalization = tranformStringUpperToLowerCase(reversedInputLine);
+
+                    out.println(stringInvertedCapitalization);
 
                 }
     
@@ -103,4 +106,20 @@ public class TCPEchoServer {
         return reversedWord;
 
     }
+
+   public static String tranformStringUpperToLowerCase (String word){
+
+       String stringUpperToLowerCase = "";
+
+       for (int i = 0; i < word.length(); i++){
+         if (Character.isLowerCase(word.charAt(i))) {
+             stringUpperToLowerCase += Character.toUpperCase(word.charAt(i));
+         }
+         else {
+             stringUpperToLowerCase += Character.toLowerCase(word.charAt(i));
+         }
+       }
+       return stringUpperToLowerCase;
+   }
+
 }
