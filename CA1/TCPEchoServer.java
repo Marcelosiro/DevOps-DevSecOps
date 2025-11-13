@@ -50,13 +50,16 @@ public class TCPEchoServer {
                     System.out.println("server received " + inputLine.length() + " bytes");
 
                     // String Reversal
-
                     String reversedInputLine = stringReversal(inputLine);
 
-                    //String invert capitalization
+                    // String invert capitalization
                     String stringInvertedCapitalization = tranformStringUpperToLowerCase(reversedInputLine);
 
-                    out.println(stringInvertedCapitalization);
+                    // Counting lower case characters
+                    int lowerCaseCount = numberOfLowerCaseChars(stringInvertedCapitalization);
+
+                    // Output
+                    out.println("[There are " + lowerCaseCount + " lowercase characters] " + stringInvertedCapitalization);
 
                 }
     
@@ -107,19 +110,52 @@ public class TCPEchoServer {
 
     }
 
+    /**
+     * Takes a String and reverts its capitalization
+     * @param the String that we want its capitalization to be reversed
+     **/
    public static String tranformStringUpperToLowerCase (String word){
 
        String stringUpperToLowerCase = "";
 
        for (int i = 0; i < word.length(); i++){
+
          if (Character.isLowerCase(word.charAt(i))) {
+
              stringUpperToLowerCase += Character.toUpperCase(word.charAt(i));
-         }
-         else {
+
+         } else {
+
              stringUpperToLowerCase += Character.toLowerCase(word.charAt(i));
+
          }
+
        }
+
        return stringUpperToLowerCase;
    }
+
+    /**
+     * Takes a String, reverts its capitalization and then counts its lowercase characters
+     * @param the String that we want its capitalization to be reversed
+     **/
+   public static int numberOfLowerCaseChars (String word) {
+
+       String reversedWord = tranformStringUpperToLowerCase(word);
+       int counter = 0;
+
+       for (int i = 0; i < reversedWord.length(); i++) {
+
+           if (Character.isLowerCase(reversedWord.charAt(i))) {
+
+               counter++;
+
+           }
+
+       }
+
+       return counter;
+
+    }
 
 }
