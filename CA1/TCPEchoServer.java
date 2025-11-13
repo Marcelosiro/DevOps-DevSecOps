@@ -46,8 +46,15 @@ public class TCPEchoServer {
                 
                 String inputLine;
                 while ((inputLine = in.readLine()) != null) {
+
                     System.out.println("server received " + inputLine.length() + " bytes");
-                    out.println(inputLine.toUpperCase());
+
+                    // String Reversal
+
+                    String reversedInputLine = stringReversal(inputLine);
+
+                    out.println(reversedInputLine);
+
                 }
     
                 System.out.println("Client exiting...");
@@ -77,5 +84,23 @@ public class TCPEchoServer {
         TCPEchoServer echoServer = new TCPEchoServer(port);
 
         echoServer.waitConnections();
+    }
+
+    /**
+     * Takes a String and reverts its order
+     * @param the String that we want to be reversed
+     **/
+    public static String stringReversal (String word) {
+
+        String reversedWord = "";
+
+        for (int i = word.length() - 1; i >= 0; i--) {
+
+            reversedWord += word.charAt(i);
+
+        }
+
+        return reversedWord;
+
     }
 }
