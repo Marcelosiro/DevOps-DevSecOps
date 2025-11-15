@@ -9,7 +9,7 @@ Authors: Marcelo Rocha and Vítor Hugo Barros
 - [Git](#git)
   - [Before everything - Setting up Git](#before-everything---git-setup)
   - [Creating a Git Repository](#creating-a-git-repository)
-    -  [Setting up a web-base repository on github](#setting-up-a-web-based-repository-on-github)
+    -  [Setting up a web-base repository on GitHub](#setting-up-a-web-based-repository-on-github)
   - [Cloning a repository]()
   - [README.md and .gitignore](#readmemd-and-gitignore)
   - [Understanding Git Workflow](#understanding-git-workflow)
@@ -19,8 +19,24 @@ Authors: Marcelo Rocha and Vítor Hugo Barros
     - [Creating issues]()
     - [Implementing new features on the TCPEcho app with Git]()
 - [An overview of alternative version control systems]()
+  - [Local Version Control Systems]()
+  - [Centralized Version Control Systems]()
+  - [Distributed Version Control Systems]()
+  - [Alternative Tools Compared to Git]()
+    - [1. Mercurial]()
+    - [2. Subversion]()
+    - [3. Fossil]()
+    - [4. Perforce]()
+    - [5. Revision Control System]()
+  - [Situations Where They Might Be Used]()
+  - [Design of Solution With Alternative Tools]()
+    - [1. Mercurial]()
+    - [2. Fossil]()
+    - [3. Revision Control System]()
+
 - [Mercurial]()
   - [Understanding Mercurial Workflow](#understanding-git-workflow)
+  
   - [Main Mercurial commands]()
   - [Resolving conflicts]()
   - [Creating a Mercurial Repository](#creating-a-git-repository)
@@ -106,7 +122,7 @@ In both cases, this will create a Git repository on our local machine.
 
 For this tutorial we will focus on how to do the latter, by creating an online repository and then cloning it to our local machine.
 
-There are several web-based platforms for version control and collaboration that support Git (Github, Bitbucket or Gitlab, to name a few). The chosen one for this guide was **GitHub**.
+There are several web-based platforms for version control and collaboration that support Git (GitHub, Bitbucket or Gitlab, to name a few). The chosen one for this guide was **GitHub**.
 
 <hr style="height:2px; background-color:dodgerblue;">
 
@@ -274,7 +290,7 @@ A .gitignore file tells Git which files it should ignore and not track.
 
 Earlier, when creating our repository on GitHub, we decided against the inclusion of a .gitignore file straight away. That was because we can achieve a finer level of control over the files that we don't want to include in our repository by creating the file ourselves, or by finding a better .gitignore template generator and then edit the resulting file if needed.
 
-[gitignore.io](http://gitignore.io/) was used with the keywords *macOS, java, InttelliJ and Maven* to generate a list of files to **not** be included in the repository (in other words, files to be ignored).
+[gitignore.io](http://gitignore.io/) was used with the keywords *macOS, java, IntelliJJ and Maven* to generate a list of files to **not** be included in the repository (in other words, files to be ignored).
 
 This concludes the *setting up* phase of our Git repository. But before full-on advancing to our software development case study, 
 we first need to understand the Git workflow and the main commands we'll be using.
@@ -324,13 +340,15 @@ public static String stringReversal (String word) {
 ```
 
 
-________
+<hr style="height:2px; background-color:dodgerblue;">
 
+# An overview of alternative version control systems
 
+Before we dive into the different version control systems available, let’s quickly refresh our understanding of what a version control system actually is and how it functions.
 
 ## Version Control Systems
 
-A Version Control System (VCS) is a tool that tracks changes to project files over time, record who made the change and why, and allows developers to revisit or revert to previous versions when needed, ensuring that every modification is recorded and recoverable. Resulting in a detailed and structured __history of the project’s evolution__, that makes it easier to trace the origin of bugs and review past decisions.
+A Version Control System (VCS) is a tool that monitors changes of a project's files over time, records who made the change and why, and allows developers to revisit or revert to previous versions when needed, ensuring that every modification is recorded and recoverable. Resulting in a detailed and structured __history of the project’s evolution__, that makes it easier to trace the origin of bugs and review past decisions.
 
 It also enables developers to collaborate and work simultaneously on the same codebase without interfering with one another’s changes by using __branches__. 
 
@@ -345,16 +363,16 @@ new feature branch:              \     (F)---------(G)
 test branch:                      (H)------(I)
 ```
 
-Ultimately alows developers to work faster, collaborate effectively and keep complex projects organized and stable from start to finish.
+Ultimately allows developers to work faster, collaborate effectively and keep complex projects organized and stable from start to finish.
 
-There are three main types of Version Control Systems:
+<hr style="height:2px; background-color:dodgerblue;">
+
+Now that we understand what a version control system is and why it plays such an important role in software development, we can take a closer look at the different systems that exist. Not all version control systems operate the same way, some are built for a single user working on one machine, while others support large, distributed teams. To better understand their strengths and how they influence collaboration, let’s explore the three main types of version control systems.
 
 ### Local Version Control Systems (LVCS)
 
 A Local Version Control System operates solely on your personal computer without any connection to a remote repository. All changes and log of the project is stored in each own isolated repository.
-This setup has limited collaboration and sharing capabilities with other developers, you are the only contributor.
-
-Example tools: RCS, SCCS, etckeeper.
+This setup has limited collaboration and sharing capabilities with other developers, only one contributor at a time.
 ```
        ┌───────────┐     ┌───────────┐     ┌───────────┐
        ││         ││     ││         ││     ││         ││
@@ -371,20 +389,23 @@ Example tools: RCS, SCCS, etckeeper.
       └──────────────┘  └──────────────┘  └──────────────┘
 ```
 Pros:
-- Simple and easy to use;
-- No dependency on a connection to the internet or server;
-- Fast, since the data is stored locally.
+- Simple and easy to use, with easy setup and simple workflow;
+- Fast, since the data is stored locally;
+- No network dependency, works offline;
+- Uses few resources so is very lightweight.
 
 Cons:
-- Limited colaboration;
-- Data is stored only in one place;
-- Difficult to manage large and complex projects.
+- Single user focused with limited collaboration;
+- Does not allow branching/merging;
+- Difficult to manage large and complex projects;
+- Risk of lost data since is only stored in one place.
+
+Some example tools: Revision Control System (RCS), Source Code Control System (SCCS), etckeeper.
+<hr style="height:2px; background-color:dodgerblue;">
 
 ### Centralized Version Control Systems (CVCS)
 
 A Centralized Version Control System uses a single central server to store all files and all versions of a project. This allows multiple users to connect to the server and access or modify the files, making it easier to collaborate, organize and coordinate work, and to manage and track a project's evolution.
-
-Example tools: Subversion, Concurrent Versions System.
 ```
                      ┌────────────────────────┐
                      │       Repository       │
@@ -392,8 +413,8 @@ Example tools: Subversion, Concurrent Versions System.
                      └────────────────────────┘
                       ^  │      ^  │      ^  │             
                       │  │      │  │      │  │
-           ----push---   │      │  │      │   ---pull----         
-          │   ----pull---    push  pull    ---push----   │
+           --commit---   │      │  │      │   ---update--        
+          │   --update---  commit  update  ---commit--   │
           │  │                  │  │                  │  │
           │  v                  │  v                  │  v
   ┌───────────────┐      ┌───────────────┐      ┌───────────────┐
@@ -403,17 +424,22 @@ Example tools: Subversion, Concurrent Versions System.
 ```
 Pros:
 - Easy to collaborate
+- For large companies with centralized control, large codebases, or workflows where very strict permissions and controlled access are essential, SVN's design is ideal.
+- blablabla
 
 Cons:
 - Dependency on a connection to the internet or server;
-- Dependecy on a single server;
+- Dependency on a single server;
 - Risk of lost data;
+- blabla
+
+Some example tools: Subversion, Concurrent Versions System.
+
+<hr style="height:2px; background-color:dodgerblue;">
 
 ### Distributed Version Control Systems (DVCS)
 
-A Distributed Version Control System consists of multiples repositories. Each developer has a complete copy of the entire remote repository, including all versions, stored in the local repository. This allows developers to make changes to a project, commit and review them locally  without connection to the remote server. Changes can be shared between users by pushing and pulling them from the central server. 
-
-Example tools: Git, Mercurial, Bazaar.
+A Distributed Version Control System consists of multiples repositories. Each developer has a complete copy of the entire remote repository, including all versions, stored in the local repository. This allows developers to make changes to a project, commit and review them locally  without connection to the remote server. Changes can be shared between users by pushing and pulling them from the central server.
 ```
                      ┌────────────────────────┐
                      │       Repository       │
@@ -441,24 +467,105 @@ Example tools: Git, Mercurial, Bazaar.
 
 ```
 Pros:
-- Every user posseces an entire copy;
-- Reduces dependecy on a single server and risk of lost data;
+- Every user possesses an entire copy;
+- Reduces dependency on a single server and risk of lost data;
 - Full local history for offline work
+- blablabla
 
 Cons:
-- kk
+- blablablabla
 
-### Alternatives Compared to Git
+Some example tools: Git, Mercurial, Fossil.
 
-#### 1. Mercurial (hg)
-Mercurial like to Git is a distributed system. It also provides local copies for each developer
+<hr style="height:2px; background-color:dodgerblue;">
+
+## Alternative Tools Compared to Git
+Now that the three main types of version control systems have been introduced, lets take a closer look at how specific tools from each category compare to Git.
+
+In this next section, we will explore alternative version control systems and see how each one handles the same tasks by Git, like tracking changes, managing branches, syncing updates, and marking releases.
+
+### 1. Mercurial (hg)
+Mercurial, like Git, is a distributed system. Compared to Git, Mercurial has a more straightforward and uniform command set, making it simpler for novices to learn and utilize. Internally, it functions similarly to Git by keeping snapshots of the repository connected by hashes, but instead of being as adaptable as Git, it adopts a more systematic methodology.
+
+Unlike Git, which stores files directly in the local storage, Mercurial organizes its repository around revision logs. These revision logs allows Mercurial to track file changes, metadata, repository snapshots while ensuring good performance, even on large projects.
+
+Mercurial’s approach to branching is also different. It encourages the use of long branches stored in the repository’s history, where as Git encourages the creation of short branches. This more conservative development practices, release cycles, and changes make it appealing to teams that prefer stability and predictable workflows.
 
 
-Design of solution:
-- The process would start by initializing a repository and adding the TCP Echo server/client code.
-- Develop new features (string reversal and capitalization swap);
-- Mark versions using tags following the major.minor.revision convention.
-- Since Mercurial is distributed, all developers could work locally with full history and later synchronize with a central repository if needed.
+### 2. Subversion
 
-#### 2. Subversion 
+Subversion's main difference from Git is that it's centralized, meaning the repository is stored in a single central server, as explained earlier. Because of this architecture, where every update, commit, and history log interacts with the central repository, Subversion functions more like a conventional client–server application. Although this restricts offline work, it offers a highly controlled and predictable workflow, that may appeal to organizations with strict access regulations.
+
+SVN uses a transactional filesystem to store repository history. Instead of Git’s snapshots, Subversion tracks file-by-file changes, storing them in deltas (differences between consecutive data points) managed by the repository’s backend, that handles the behind-the-scenes storage, management, and access. This allows SVN to efficiently manage large binary files.
+
+In SVN, branches aren't treated as unique entities like in Git or Mercurial, they are simply a copy of a directory inside the repository, making them very lightweight.
+
+### 3. Fossil
+Fossil is a distributed version control system, but what makes it unique fit is its all-in-one design.
+Unlike Git or Mercurial, Fossil includes not only a version control but and an integrated bug tracker, wiki, web interface, and a project forum for discussions. All of this components are all stored in a compact SQLite database, a lightweight database that stores all data in a single file. This makes the project self-contained, consistent across platforms and easy to manage.
+
+BLABLABLA
+### 4. Perforce (Helix Core)
+
+Perforce is a centralized version control system that was created for large, high performance projects, especially for enterprises that work with heavy content files, such as games engines, multimedia assets, or complex software.
+Unlike Git, Perforce treats all files as text based snapshots and blobs, and versioned files are stored in an optimized server-side repository. The server keeps all file history and details, while users work only with latest version they need.
+
+Compared to Git, Perforce’s branching and merging system is called streams. These streams define wheres changes should be shared between different parts of the project, providing a clear and controlled merging process, so its ideal for parallel development.
+
+Perforce also supports file locking, which helps to prevent conflicting edits to large binary asset, something Git cannot handle, unless extensions like Git LFS are used.
+Because everything is stored on a central server, Perforce focuses on a controlled collaboration, structured workflows, and strict access permissions. This system also supports detailed inspect logs and monitoring, which is why widely used in industries as AAA game development, film production, and large enterprise software.
+
+### 5. Revision Control System (RCS)
+
+RCS is one of the earliest version control systems and works locally. Unlike Git, which is distributed and manages complete repository snapshots, RCS operates at the file level. These files contain the deltas, metadata, and revision required to reconstruct any previous version.
+
+RCS handles files independently, meaning that each file’s history is stored and versioned separately. This simplifies RCS, but also restricts its ability to monitor changes across many files in one grouped commit. Since RCS revisions are file-specific, versioning an entire project requires manually grouping revisions or following strict naming rule.
+
+RCS’s workflow is built around checking out a file for editing, applying changes, and checking it back in, it is possible to lock a file to prevent concurrent files. This architecture is well suited to single-user development or very strict workflows. Its simplicity and lack of external infrastructure also make it ideal for local-only version control tasks.
+
+However, because it lacks branching, merging, distributed collaboration, and multi-file commits, it is not as suitable for complex or collaborative software development as systems like Git.
+<hr style="height:2px; background-color:dodgerblue;">
+
+## Situations Where They Might Be Used
+
+| VCS            | Type                     | Collaboration<br/> Model  | Typical <br/>Project Size  | Key Features / <br/>Strengths                             | Best Use Cases / <br/>Notes                             |
+|----------------|--------------------------|---------------------------|----------------------------|-----------------------------------------------------------|---------------------------------------------------------|
+| __Git__        | Distributed              | Multi-user, push/pull     | Small to very large        | Distributed, branching/merging, offline work              | Open-source, distributed teams, flexible workflows      |
+| __Mercurial__  | Distributed              | Multi-user, push/pull     | Small to very large        | Simpler commands than Git, revision logs, structured      | Teams valuing simplicity, predictable workflows         |
+| __Subversion__ | Local                    | Single-user               | Small                      | File level versioning, lightweight, offline               | Single-user projects, config files, small assignments   |
+| __RCS__        | Centralized              | Central server            | Small to  large            | Transactional commits, controlled access                  | Enterprise projects, regulated environments             |
+| __Perforce__   | Centralized              | Central server            | Small to very large        | Handles large binaries, streams, file locking             | Enterprise software, games, multimedia projects         |
+| __Fossil__     | Distributed (all-in-one) | Multi-user, push/pull     | Small to medium            | Integrated wiki, bug tracker, project forum, SQLite based | Small, self-contained projects needing integrated tools |
+
+<hr style="height:2px; background-color:dodgerblue;">
+
+## Design of Solution With Alternative Tools
+
+###  1. Mercurial
+
+###  2. Perforce
+
+###  3. RCS
+_Note: Since RCS works locally, only one person can edit at a time, so the team must share the computer._
+
+**#Step1: _Person A Initial Setup_**
+- Person A sets up the project folder and checks the TCPEcho.server code into RCS;
+- Initial version is tagged as 1.1.0.
+
+**#Step2: _Person B – String Reversal_**
+- Person B takes over the computer to implement the string reversal feature;
+- Files are checked back in after completion.
+
+**#Step3: _Person A – Capitalization Swap_**
+- Person A takes over the computer after Person B finishes;
+- Implements the capitalization swap feature and checks files back in.
+
+**#Step4: _Person B – Arbitrary Length Strings and Lowercase Count_**
+- Person B uses the computer again to implement handling of arbitrary length strings and counting lowercase characters;
+- Updates are checked back in;
+- Both members run tests;
+- Final Tag;
+- After all features are implemented, the final revision is tagged as ca1-part1.
+
+
 
