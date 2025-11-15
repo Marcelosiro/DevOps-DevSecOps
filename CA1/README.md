@@ -325,26 +325,140 @@ public static String stringReversal (String word) {
 
 
 ________
-### Git
 
 
-## Alternative Version Control Systems
-Lest explore system with diferent achitecture (centralized vs distributed, cases uses and design philosophy. Here's a breakdown:
 
-### 1. Beanstalk
-Beanstalk is a cloud-based plataform ideal for projects that involve outsourcing
+## Version Control Systems
+
+A Version Control System (VCS) is a tool that tracks changes to project files over time, record who made the change and why, and allows developers to revisit or revert to previous versions when needed, ensuring that every modification is recorded and recoverable. Resulting in a detailed and structured __history of the project’s evolution__, that makes it easier to trace the origin of bugs and review past decisions.
+
+It also enables developers to collaborate and work simultaneously on the same codebase without interfering with one another’s changes by using __branches__. 
+
+__Main__ or __master__ is where the stable and operational version of the project is. A __branch__ is a separate line of development within a repository, like a parallel timeline, where is possible to make changes without interfering with the main/master branch.
+
+Teams can work on new features, bug fixes, or experiments in separate branches while keeping the main project stable and operational.
+```
+main branch:            (A)---(B)----(C)-------------(D)-----(E)
+                                \      \             /
+new feature branch:              \     (F)---------(G)
+                                  \
+test branch:                      (H)------(I)
+```
+
+Ultimately alows developers to work faster, collaborate effectively and keep complex projects organized and stable from start to finish.
+
+There are three main types of Version Control Systems:
+
+### Local Version Control Systems (LVCS)
+
+A Local Version Control System operates solely on your personal computer without any connection to a remote repository. All changes and log of the project is stored in each own isolated repository.
+This setup has limited collaboration and sharing capabilities with other developers, you are the only contributor.
+
+Example tools: RCS, SCCS, etckeeper.
+```
+       ┌───────────┐     ┌───────────┐     ┌───────────┐
+       ││         ││     ││         ││     ││         ││
+       ││  PC 1   ││     ││  PC 2   ││     ││  PC 3   ││
+       │|_________|│     │|_________|│     │|_________|│
+       └────┬─┬────┘     └────┬─┬────┘     └────┬─┬────┘
+       ┌────┘─└────┐     ┌────┘─└────┐     ┌────┘─└────┐
+       └───────────┘     └───────────┘     └───────────┘
+             │                 │                 │
+             │                 │                 │         
+             v                 v                 v
+      ┌──────────────┐  ┌──────────────┐  ┌──────────────┐
+      │ Repository 1 │  | Repository 2 |  | Repository 3 |
+      └──────────────┘  └──────────────┘  └──────────────┘
+```
+Pros:
+- Simple and easy to use;
+- No dependency on a connection to the internet or server;
+- Fast, since the data is stored locally.
+
+Cons:
+- Limited colaboration;
+- Data is stored only in one place;
+- Difficult to manage large and complex projects.
+
+### Centralized Version Control Systems (CVCS)
+
+A Centralized Version Control System uses a single central server to store all files and all versions of a project. This allows multiple users to connect to the server and access or modify the files, making it easier to collaborate, organize and coordinate work, and to manage and track a project's evolution.
+
+Example tools: Subversion, Concurrent Versions System.
+```
+                     ┌────────────────────────┐
+                     │       Repository       │
+                     │    (Central Server)    │
+                     └────────────────────────┘
+                      ^  │      ^  │      ^  │             
+                      │  │      │  │      │  │
+           ----push---   │      │  │      │   ---pull----         
+          │   ----pull---    push  pull    ---push----   │
+          │  │                  │  │                  │  │
+          │  v                  │  v                  │  v
+  ┌───────────────┐      ┌───────────────┐      ┌───────────────┐
+  │ Working Copy  │      │ Working Copy  │      │  Working Copy │
+  │ (Developer 1) │      │ (Developer 2) │      │ (Developer 3) │
+  └───────────────┘      └───────────────┘      └───────────────┘
+```
+Pros:
+- Easy to collaborate
+
+Cons:
+- Dependency on a connection to the internet or server;
+- Dependecy on a single server;
+- Risk of lost data;
+
+### Distributed Version Control Systems (DVCS)
+
+A Distributed Version Control System consists of multiples repositories. Each developer has a complete copy of the entire remote repository, including all versions, stored in the local repository. This allows developers to make changes to a project, commit and review them locally  without connection to the remote server. Changes can be shared between users by pushing and pulling them from the central server. 
+
+Example tools: Git, Mercurial, Bazaar.
+```
+                     ┌────────────────────────┐
+                     │       Repository       │
+                     │    (Central Server)    │
+                     └────────────────────────┘
+                      ^  │      ^  │      ^  │             
+                      │  │      │  │      │  │
+           ----push---   │      │  │      │   ---pull----         
+          │   ----pull---    push  pull    ---push----   │
+          │  │                  │  │                  │  │
+          │  v                  │  v                  │  v
+   ┌───────────────┐      ┌───────────────┐      ┌───────────────┐
+   │  Local Repo   │      │  Local Repo   │      │  Local Repo   │
+   │ (Developer 1) │      │ (Developer 2) │      │ (Developer 3) │
+   └───────────────┘      └───────────────┘      └───────────────┘
+          ^  │                  ^  │                   ^  │
+          │  │                  │  │                   │  │
+     commit  update        commit  update         commit  update
+          │  │                  │  │                   │  │
+          │  v                  │  v                   │  v
+     ┌───────────┐          ┌───────────┐          ┌───────────┐
+     │  Working  │          │  Working  │          │  Working  │
+     │  Copy 1   │          │   Copy 2  │          │   Copy 3  │
+     └───────────┘          └───────────┘          └───────────┘
+
+```
+Pros:
+- Every user posseces an entire copy;
+- Reduces dependecy on a single server and risk of lost data;
+- Full local history for offline work
+
+Cons:
+- kk
+
+### Alternatives Compared to Git
+
+#### 1. Mercurial (hg)
+Mercurial like to Git is a distributed system. It also provides local copies for each developer
 
 
-### 2. HelixCore
+Design of solution:
+- The process would start by initializing a repository and adding the TCP Echo server/client code.
+- Develop new features (string reversal and capitalization swap);
+- Mark versions using tags following the major.minor.revision convention.
+- Since Mercurial is distributed, all developers could work locally with full history and later synchronize with a central repository if needed.
 
-### 3. Apache Subversion
+#### 2. Subversion 
 
-### 4. AWS CodeCommit
-
-### 5. Microsoft Team Foundation Server
-
-### 6. Mercurial
-
-### 7. Concurrent Versions System (CVS)
-
-### 8. Bitbucket
