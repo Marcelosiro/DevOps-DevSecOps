@@ -7,9 +7,9 @@ Authors: Marcelo Rocha and Vítor Hugo Barros
 
 - [Overview](#class-assignment-1---version-control-systems)
 - [Git](#git)
-  - [Before everything - Setting up Git](#before-everything---git-setup)
+  - [Before everything - Installing and Setting up Git](#before-everything---installing-and-setting-up-git)
   - [Creating a Git Repository](#creating-a-git-repository)
-    -  [Setting up a web-base repository on github](#setting-up-a-web-based-repository-on-github)
+    -  [Setting up a web-based repository on GitHub](#setting-up-a-web-based-repository-on-github)
   - [Cloning a repository]()
   - [README.md and .gitignore](#readmemd-and-gitignore)
   - [Understanding Git Workflow](#understanding-git-workflow)
@@ -62,9 +62,24 @@ However, there are a few steps needed before creating our first repository.
 
 <hr style="height:2px; background-color:dodgerblue;">
 
-### Before everything - Setting up Git
+### Before everything - Installing and Setting up Git
 
-The very first step to use a git workflow is to configure it the right way on our machine.
+The very first step to use a git workflow is to install Git on our machine.
+
+Since we are in the macOS environment, we can just use brew to install Git, by running:
+
+```
+brew install git
+```
+After the installation process, check if the operation was successfull by running:
+
+```
+git -- version
+```
+
+if you get a similiar result to `git version 2.39.5 (Apple Git-154)`, it means that we now have Git installed. 
+
+The second step is to configure it the right way on our machine.
 
 For that, on the command line of our terminal, we can use the command:
 ```
@@ -82,7 +97,7 @@ It's also important to set the default text editor. Nano has been the standard i
 git config --global core.editor nano
 ```
 
-And lastly, it's best practice to define our default branch name. The convention is to use either *master* or *main* as the names for the default Git repository branch. In this tutorial, *master* was chosen:
+And lastly, it's best practice to define our default branch name. The convention is to use either *master* or *main* as the names for the default Git repository branch. For this tutorial, *master* was chosen:
 ```
 git config --global init.defaultBranch master
 ```
@@ -93,7 +108,7 @@ Now we are ready to create a repository.
 
 ### Creating a Git repository
 
-As mentioned in the introduction of this section, git is a distributed VCS. This means that we will have a local repository (on our machine) that matches the repository in our online platform for version control and collaboration.
+As mentioned in the introduction of this section, git is a distributed VCS. This means that we, and all other collaborators, will have a local repository (on our machine) that matches the repository in our chosen online platform for version control and collaboration.
 
 Because of that, there are two main ways of creating a new git repository:
 
@@ -116,7 +131,7 @@ After setting up a free account on [GitHub](github.com), we are ready to create 
 
 At this point, we face a choice. We can either create a *personal repository* or an *organization*. The main distinction between both is about managing ownership and levels of collaboration. 
 
-For instance, personal repositories allow other users to collaborate, but always with full editing privileges, whereas in organizations we can setup the level of access of the different collaborators in a team (full editing access, just read, etc).
+For instance, personal repositories allow other users to collaborate but always with full editing privileges, whereas in organizations we can setup the level of access of the different collaborators in a team (full editing access, just read, etc).
 
 As the team for this class assignment comprises three people, where two of which are full-access collaborators and another is a read-only collaborator (cannot push into the online repository), it makes sense, in this case, to setup our repository as an *organization*.
 
@@ -142,7 +157,7 @@ At this point, the online repository is created and we are ready to clone it to 
 
 ### Connecting our local machine to GitHub
 
-Before we are able to clone to our local machine the online repository that we created on the previous step, we need to establish a secure connection with GitHub.
+Before we are able to clone the online repository that we created on the previous step to our local machine, we need to establish a secure connection with GitHub.
 
 Currently, there are two ways to establish this connection:
 
@@ -283,6 +298,9 @@ we first need to understand the Git workflow and the main commands we'll be usin
 
 ### Understanding Git Workflow
 
+BLABLACLABA
+
+#### Main Git commands
 blablabla
 
 | Local Directory          | Staging Area    | .git Local Repository | Online Repository (GitHub)  |
@@ -290,6 +308,7 @@ blablabla
 | Make changes / `git add` -> | `git commit` -> | `git push` ->         | Receive updates             |
 | Receive updates          |                 |                       | <- `git pull` / `git merge` |
 
+#### Resolving conflicts
 
 
 
