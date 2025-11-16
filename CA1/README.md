@@ -1,20 +1,44 @@
 # Class Assignment 1 - Version Control Systems  
 #### Devops2526-1251995-1252009
 Authors: Marcelo Rocha and Vítor Hugo Barros
-<hr style="height:2px; background-color:dodgerblue;">
 
-## Table of contents 
+<hr style="height:2px; background-color:navajowhite;">
 
-- [Overview](#class-assignment-1---version-control-systems)
+## Overview
+
+This technical report is aimed at delivering a comprehensive guide to establishing a software developing workflow resorting to a version control system.
+
+This document is divided in three parts:
+
+- In the first part of this tutorial we will be focusing on the chosen version control system (VCS) for this assignment - **Git**.
+
+- The second part is reserved for an overview and comparison of alternative version control systems.
+
+- And finally, the third part will be focusing on the implementation of one selected alternative VCS on the same software development pipeline from the first part of this document - **Mercurial**
+
+_Note: All the members of this group use Mac computers, so every command and action taken on this technical report are based on the assumption that the reader is on a MacOS environment._
+
+<hr style="height:2px; background-color:navajowhite;">
+
+## Table of contents
+
+
+- [Overview](#overview)
+- [Table of contents](#table-of-contents)
 - [Git](#git)
   - [Before everything - Installing and Setting up Git](#before-everything---installing-and-setting-up-git)
-  - [Creating a Git Repository](#creating-a-git-repository)
-    -  [Setting up a web-based repository on GitHub](#setting-up-a-web-based-repository-on-github)
-  - [Cloning a repository]()
-  - [README.md and .gitignore](#readmemd-and-gitignore)
-  - [Understanding Git Workflow](#understanding-git-workflow)
-    - [Main Git commands]() 
-    - [Resolving conflicts]()
+    - [Creating a Git Repository](#creating-a-git-repository)
+      - [Setting up a web-based repository on GitHub](#setting-up-a-web-based-repository-on-github)
+    - [Cloning a repository](#cloning-a-repository)
+    - [README.md and .gitignore](#readme-and-gitignore)
+    - [Understanding Git Workflow](#understanding-git-workflow)
+      - [Main Git commands](#main-git-commands) 
+        - [Adding and commiting files](#adding-and-commiting-files)
+        - [Checking status and history](#checking-status-and-history)
+        - [Undoing and fixing](#undoing-and-fixing)
+        - [Tags](#tags)
+        - [Resolving conflicts](#undoing-and-fixing)
+    - [Final first steps](#final-first-steps) 
   - [Using Git on a software development workflow]()
     - [Creating issues]()
     - [Implementing new features on the TCPEcho app with Git]()
@@ -33,7 +57,6 @@ Authors: Marcelo Rocha and Vítor Hugo Barros
     - [1. Mercurial]()
     - [2. Fossil]()
     - [3. Revision Control System]()
-
 - [Mercurial]()
   - [Understanding Mercurial Workflow](#understanding-git-workflow)
   - [Main Mercurial commands]()
@@ -43,25 +66,12 @@ Authors: Marcelo Rocha and Vítor Hugo Barros
   - [Using Mercurial on a software development workflow]()
     - [Creating issues]()
     - [Implementing new features on the TCPEcho app with Mercurial]()
+- [Glossary of commands]()
+  - [Git]()
+  - [Git]()
 - [Conclusion and self-evaluation]()
 
-<hr style="height:2px; background-color:dodgerblue;">
-
-## Overview
-
-This technical report is aimed at delivering a comprehensive guide to establishing a software developing workflow resorting to a version control system.
-
-This document is divided in three parts:
-
-- In the first part of this tutorial we will be focusing on the chosen version control system (VCS) for this assignment - **Git**.   
-
-- The second part is reserved for an overview and comparison of alternative version control systems.
-
-- And finally, the third part will be focusing on the implementation of one selected alternative VCS on the same software development pipeline from the first part of this document - **Mercurial**
-
-_Note: All the members of this group use Mac computers, so every command and action taken on this technical report are based on the assumption that the reader is on a MacOS environment._ 
-
-<hr style="height:2px; background-color:dodgerblue;">
+<hr style="height:2px; background-color:navajowhite;">
 
 ## Git
 
@@ -94,6 +104,8 @@ git -- version
 
 if you get a similiar result to `git version 2.39.5 (Apple Git-154)`, it means that we now have Git installed. 
 
+___
+
 The second step is to configure it the right way on our machine.
 
 For that, on the command line of our terminal, we can use the command:
@@ -112,6 +124,16 @@ It's also important to set the default text editor. Nano has been the standard i
 git config --global core.editor nano
 ```
 
+It's also handy to set up the default `git pull` behaviour of our repository. 
+
+The safest is to fetch and merge, effectively creating a merge commit between our local commit and the new commits from our web-based platform for version control and collaboration.
+
+We can set up this behaviour by running the command:
+
+```
+git config --global pull.rebase false
+```
+
 And lastly, it's best practice to define our default branch name. The convention is to use either *master* or *main* as the names for the default Git repository branch. For this tutorial, *master* was chosen:
 ```
 git config --global init.defaultBranch master
@@ -123,12 +145,12 @@ Now we are ready to create a repository.
 
 ### Creating a Git repository
 
-As mentioned in the introduction of this section, git is a distributed VCS. This means that we, and all other collaborators, will have a local repository (on our machine) that matches the repository in our chosen online platform for version control and collaboration.
+As mentioned in the introduction of this section, Git is a distributed VCS. This means that we, and all other collaborators, will have a local repository (on our machine) that matches the repository in our chosen online platform for version control and collaboration.
 
 Because of that, there are two main ways of creating a new git repository:
 
-- Taking a local directory and turn it into a git repository (```git init```);  
-- Cloning an existing git repository from elsewhere (```git clone```).
+- Taking a local directory and turn it into a Git repository (```git init```);  
+- Cloning an existing Git repository from elsewhere (```git clone```).
 
 In both cases, this will create a Git repository on our local machine.
 
@@ -274,12 +296,14 @@ We're closer to start developing our app, but there are still some final importa
 
 Now it's the time to write about two important files that should be present in every Git repository associated with a software development pipeline: README.md and .gitignore.
 
+___
+
 #### README
 
 Let's start with the easiest to explain, the README.md file. 
 Well, you have just been reading it all this time!
 
-The README.md is a file written in markdown (a lightweight markup formatting language), and it can be seen as the cover page of our Git repository. 
+README.md is a file written in markdown (a lightweight markup formatting language), and it can be seen as the cover page of our Git repository. 
 
 Amongst other things it:
 
@@ -291,44 +315,277 @@ Amongst other things it:
 
 This particular README.md is supposed to work as a technical report on how to setup and use Git in a software development context.
 
+___
+
 #### .gitignore
 
 It doesn't make sense that every file of our project should be included in the repository, because oftentimes we will have files that only make sense in our own system.
 
 Let's take a simple example: Imagine that there is a project with two collaborators working with Git on a software development project in C, and one is using Windows and another is using Linux. 
-Unlike Java, C binaries are platform-dependant, meaning that a binary that was compiled on Windows, won't run in Linux and vice versa. It's easy then to conclude that the Linux collaborator won't need his colleague's binaries in the repository and therefore they shouldn't be included in it.
+Unlike Java, C binaries are platform-dependant, meaning that a binary that was compiled on Windows, won't run in Linux and vice versa. It's easy then to conclude that the Linux collaborator won't be needing his colleague's binaries in the repository and therefore they shouldn't be included in it.
 
-That's where **.gitignore** comes extremely handy.
+That's where the **.gitignore** file comes extremely handy.
 
 A .gitignore file tells Git which files it should ignore and not track.
 
 Earlier, when creating our repository on GitHub, we decided against the inclusion of a .gitignore file straight away. That was because we can achieve a finer level of control over the files that we don't want to include in our repository by creating the file ourselves, or by finding a better .gitignore template generator and then edit the resulting file if needed.
 
-[gitignore.io](http://gitignore.io/) was used with the keywords *macOS, java, InttelliJ and Maven* to generate a list of files to **not** be included in the repository (in other words, files to be ignored).
+We know that we will be working in the mac0S environment with java files, be using IntelliJ as our IDE and Maven as our build tool.
 
-This concludes the *setting up* phase of our Git repository. But before full-on advancing to our software development case study, 
+So, [gitignore.io](http://gitignore.io/) was used with the keywords *macOS, java, InttelliJ and Maven* to generate a .gitignore template with a list of files to **not** be included in the repository (in other words, files to be not tracked, or ignored).
+
+Afterwards, we just need to copy the resulting content, create a .gitignore in our root folder and voilá! Git now knows which files to not track in the repository.
+
+___
+
+**But, wait a second!** We just created the .gitignore file locally, and our collaborators still don't have access to it! So, to correct that and before full-on advancing to our software development case study, 
 we first need to understand the Git workflow and the main commands we'll be using.
 
 <hr style="height:2px; background-color:dodgerblue;">
 
 ### Understanding Git Workflow
 
-BLABLACLABA
+Git seems very complex at first, but when deconstructed, we can realise that the core principle is actually quite simple.
+
+There are basically 4 places where our files can be, and the overwhelmingly majority of our operations will be done in our **local repository**.
+
+Those 4 places are the:
+
+- Working directory (our files);
+- Staging area (what will be commited);
+- Local repository (.git);
+- Remote repository (GitHub).
+
+Using a manufacturing analogy:
+
+- The working directory is our *factory*, the place where we can create, edit, and make changes to the project;
+- The staging area is the *shipping bay* in our factory, this informs Git about which files we want to commit;
+- The local repository is our local *warehouse*, the staged files are now stored in our machine, inside the .git folder;
+- The remote repository is our *regional distribution center*, making our files visible and accessible to other collaborators on GitHub.
+
+Let's now learn some of the main commands we can use in our terminal to interact with the placement of files in our project.
+
+___
 
 #### Main Git commands
-blablabla
 
-| Local Directory          | Staging Area    | .git Local Repository | Online Repository (GitHub)  |
-|--------------------------|-----------------|-----------------------|-----------------------------|
-| Make changes / `git add` -> | `git commit` -> | `git push` ->         | Receive updates             |
-| Receive updates          |                 |                       | <- `git pull` / `git merge` |
+##### Adding and commiting files
 
-#### Resolving conflicts
+The following table demonstrates the main commands to **place** a file in one of the 4 areas:
 
+| Local Directory          | Staging Area           | .git Local Repository         | Online Repository (GitHub)                |
+|--------------------------|------------------------|-------------------------------|-------------------------------------------|
+| Make changes / `git add` -> | `git commit` ->        | `git push` ->                 | Receive updates                           |
+| Receive updates          | <--------------------- | <---------------------------- | <- `git pull` / `git merge` / `git fetch` |
+
+From local to online:
+
+- `git add <file>` places a file in the stating area (where we can select a specific file, or all files);  
+- `git commit` places all the files present in the staging area in our local repository;  
+- `git push` pushes all the files in our local repository to the online repository.  
+
+From online to local:
+
+- `git fetch` downloads new commits from GitHub without changing our working files (useful to see changes before merging);
+- `git merge` combines the changes from one branch into another and creates a merge commit (may produce conflicts);
+- `git pull` basically a combination of `git fetch` and `git merge`, downloads new commits from GitHub and merges them into our current branch automatically.
+
+___
+
+##### Checking status and history
+
+It's handy to know what happened before and what's going on now with all the files we've placing around. For that, we have two important commands:
+
+- `git status` shows what's happening **right now** in our local repository:
+  - files that were modified, but not staged yet;
+  - files that were staged;
+  - untracked files (new files that Git is not tracking yet);
+  - branch info.
+
+- `git log` shows the **history** of commits in our local repository
+  - each commit is a snapshot of our project in time;
+  - shows commit hash code, author, date and a commit message.
+
+___
+
+#### Undoing and fixing
+
+As robot rockers Daft Punk once brilliantly noted: *we are human after all*. And that means that we often commit mistakes (pun intended). 
+
+Thankfully, Git has us covered with some very useful commands to undo and fix files in our local repository:
+
+| Local Directory     | Staging Area                  | .git Local Repository |
+|---------------------|-------------------------------|--------------------|
+| `git restore <file>` | `git restore --staged <file>` | `git reset`        |
+
+- Local directory
+  - `git restore <file>` discards changes in our working file, restoring it to the last commit (ex: we edited a file and want to start over);
+- Staging area:
+  - `git restore --staged <file>` removes a file from the stagins area, but keeps the changes in our working file (ex: we accidentally did `git add` but we aren't ready to commit yet);
+- .git local repository:
+  - `git reset --soft HEAD~1` undo the last commit but keep changes staged (ex: we commited too early and want to fix or add more before commiting again);
+  - `git reset HEAD~1` undo the last commit but keep changes unstaged (ex: same thing as above, but we want to review the changes first);
+  - `git reset` wipes all local changes and reverts everything back to the last commit (ex: we want to completely discard everything - this is a **destructive** action)
 
 
 ___
+
+##### Tags
+
+When developing something (an app, a book, etc.), besides backing up files, it's also important to store some information about the version we are working on.
+
+We can have incomplete, but already functional versions of our software. That's where tags play a vital role. Tags point us to a specific commit in our repository's history that has significant importance.
+
+The convention for tags is:
+
+- major.minor.revision
+
+The main commands are:
+
+- `git tag` to list all the tags present in the repository;
+- `git tag 1.0.0` we just add a name pointing to a commit with no extra information (also called a lightweight tag);
+- `git tag -a 1.0.0 -m "This is the comment for this tag"` stores extra info (also called annotated tags);
+- `git show 1.0.0` displays information about a specific tag in our repository;
+- `git push origin 1.0.0` to push this specific tag into the remote repository;
+- `git push --tags` to push all local tags that do not yet exist in the remote repository.
+
+In our case study, since we will be implementing additional features in an already functional app, we could start our tag with 1.0.0 and update it from this point onwards.
+
+___
+
+#### Resolving conflicts
+
+Often times, collaborators will be working on the same file at the same time. When we modified a file locally and someone else changed the same lines in the same file on the remote branch, that will cause conflicts when pushing or pulling files from the remote repository.
+
+This is a crucial point to understand in the Git workflow, because it's a stage very prone to error.
+
+If conflicts exist, when pulling (fetching + merging), Git will stop the merging process and mark the existing conflicts:
+
+```
+<<<<<<< HEAD
+Your local changes
+=======
+Changes from the branch you are merging
+>>>>>>> branch-name
+```
+
+To solve these conflicts we need first to:
+
+- identify the conflicted files by using `git status`;
+- open the conflicted files and edit them manually;
+- decide what to keep (keep our version, the remote version or a combination of both);
+  - We need to delete all conflict markers (<<<<<<<, =======,>>>>>>>) after resolving;
+- stage the resolved files by using `git add`;
+- complete the merge by using `git commit`.
+
+After this process, Git will create a merge commit of our resolved files.
+
+There is also the possibility of aborting the merge by running `git merge --abort`.
+
+<hr style="height:2px; background-color:dodgerblue;">
+
+## Final First Steps
+
+Oof! Those were some commands. But don't worry because everything will make sense when we start to apply them.
+
+Remember the .gitignore file that we created, but that is still in the root of our local repository? It's the perfect test for our newly acquired skills. Let's send that file to GitHub!
+
+First we need to make sure Git is tracking our newly create file. For that, we add it to the staging area:
+
+```
+git add .gitignore
+```
+
+We can check it was staged with:
+
+```
+git status
+```
+
+And get the result:
+
+```
+On branch master
+Changes to be committed:
+  (use "git restore --staged <file>..." to unstage)
+        new file:   .gitignore
+```
+
+Good! Now let's commit the files, and add a relevant comment that can inform us later about the purpose of this commit.  
+
+The file will now leave our staging area and enter our local repository with the command:
+
+```
+git commit -m "added .gitignore file to project"
+```
+
+Now if we run git status, the result is:
+
+```
+On branch master
+nothing to commit, working tree clean
+```
+
+All clean! Makes sense, because we commited all the files that were in our stating area!
+
+Now, if we review the commits history with:
+
+```
+git log --oneline
+```
+
+We will get a result similar to this:
+
+```
+c55b161 added .gitignore file to project
+6a516d9 Initial commit
+```
+
+Now, to send this file to our remote repository, we just need to run:
+
+```
+git push
+```
+
+And should be getting something like:
+
+```
+Enumerating objects: 3, done.
+Counting objects: 100% (3/3), done.
+Writing objects: 100% (3/3), done.
+Total 3 (delta 0), reused 0 (delta 0)
+To github.com:devops2526-1251995-1252009/devops2526-1251995-1252009.git
+   c55b161..edc666e5  master -> master
+```
+
+Success! Our .gitignore file is now in our remote repository available for use by all the collaborators.
+
+___
+
+This concludes the *setting up* phase of both our local and remote Git repository, and we are now ready to advance to our Git case study!
+
+<hr style="height:2px; background-color:navajowhite;">
+
 ## Implementing new features on the TCPEcho app
+
+Now that we have a deeper understanding of Git and what it can do, let's apply our new knowledge on a case-study.
+
+This case study is divided
+
+For this assignment, there was a request to implement a couple of new features on the TCPEcho app:
+
+- To reverse both the order of characters and order of capitalization of an input string from the client side;
+- To deliver the count of lowercase characters of the resulting reversed string.
+
+All the transformation requests of the input string will need to happen on the Sever side of the app.
+
+For ease of implementation, it was decided to divide the implementation pipeline in several steps. For that we created and allocated **issues** on GitHub to the project collaborators.
+
+### Issues
+
+
+
+### Working with Git with no Branches
 
 On the first part of this assignment, there was a request to implement a couple of new features:  
 
@@ -585,5 +842,156 @@ _Note: Since RCS works locally, only one person can edit at a time, so the team 
 - Final Tag;
 - After all features are implemented, the final revision is tagged as ca1-part1.
 
+<hr style="height:2px; background-color:dodgerblue;">
+
+# Glossary of Commands
+## Git
+
+🔹 Setup & Configuration
+
+git config --global user.name "Your Name"
+Set your global username.
+
+git config --global user.email "you@example.com"
+Set your global email.
+
+git config --global pull.rebase false
+Choose merge as default pull behavior.
+
+⸻
+
+🔹 Creating & Cloning Repos
+
+git init
+Creates a new local repository in the current folder.
+
+git clone <URL>
+Copies a remote repository (GitHub) to your computer.
+
+⸻
+
+🔹 Checking Status & History
+
+git status
+Shows changed files, staged files, and what’s going on.
+
+git log
+Shows the commit history.
+
+git log --oneline --graph --all
+Compact visual history of branches.
+
+⸻
+
+🔹 Adding & Committing
+
+git add <file>
+Stage a file to include in the next commit.
+
+git add .
+Stage all changes.
+
+git commit -m "message"
+Save staged changes as a commit.
+
+git commit --amend
+Modify the last commit (message or contents).
+
+⸻
+
+🔹 Working With Branches
+
+git branch
+List local branches.
+
+git branch <name>
+Create a new branch.
+
+git checkout <branch>
+Switch to another branch.
+
+git checkout -b <name>
+Create and switch to a new branch.
+
+git switch <branch>
+A newer/safer way to switch branches.
+
+⸻
+
+🔹 Pushing & Pulling
+
+git push
+Send your local commits to GitHub.
+
+git push -u origin <branch>
+Push a branch for the first time and set upstream.
+
+git pull
+Fetch changes from GitHub and merge them.
+
+git fetch
+Download remote changes without merging.
+
+⸻
+
+🔹 Merging & Rebasing
+
+git merge <branch>
+Combine another branch into your current branch.
+
+git rebase <branch>
+Rewrite your commits on top of another branch (advanced).
+
+⸻
+
+🔹 Undoing & Fixing
+
+git checkout -- <file>
+Discard changes in a file (restore from last commit).
+
+git restore <file>
+Newer version of the same thing.
+
+git restore --staged <file>
+Remove a file from staging (undo git add).
+
+git reset --hard
+Reset EVERYTHING to the last commit (⚠️ destructive).
+
+git reset --soft HEAD~1
+Undo last commit but keep the changes staged.
+
+⸻
+
+🔹 Stash
+
+git stash
+Temporarily hide your changes.
+
+git stash pop
+Apply stashed changes and remove them from stash.
+
+⸻
+
+🔹 Remote Repos
+
+git remote -v
+Show remote URLs (like GitHub).
+
+git remote add origin <URL>
+Connect a local repo to GitHub.
+
+⸻
+
+🔹 Tags (versioning)
+
+git tag <name>
+Create a lightweight tag.
+
+git tag -a <name> -m "message"
+Annotated tag.
+
+git push --tags
+Push all tags to GitHub.
 
 
