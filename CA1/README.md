@@ -38,10 +38,19 @@ _Note: All the members of this group use Mac computers, so every command and act
         - [Undoing and fixing](#undoing-and-fixing)
         - [Tags](#tags)
         - [Resolving conflicts](#undoing-and-fixing)
-    - [Final first steps](#final-first-steps) 
-  - [Using Git on a software development workflow]()
-    - [Creating issues]()
-    - [Implementing new features on the TCPEcho app with Git]()
+    - [Final first steps](#final-first-steps)
+  - [Implementing new features on the TCPEcho client/server apps](#implementing-new-features-on-the-tcpecho-clientserver-apps)
+    - [Using Git with no Branches](#using-git-with-no-branches)
+      - [Analysis of the problem](#analysis-of-the-problem)
+      - [Design of the solution](#design-of-the-solution)
+      - [Implementation](#implementation)
+        - [#Step 1: Implementing a String reversal feature](#step-1-implementing-a-string-reversal-feature)
+        - [#Step 2: Implementing a case reversal feature](#step-2-implementing-a-case-reversal-feature)
+        - [#Step 3: Implementing the count of lower case characters of the output string](#step-3-implementing-the-count-of-lower-case-characters-of-the-output-string)
+      - [Last considerations](#last-considerations)
+        - [Alternative ways to revert specific changes within a commit](#alternative-ways-to-revert-specific-changes-within-a-commit)
+        - [Show repository activity and contributors](#show-repository-activity-and-contributors)
+    - [Summary of part 1 of CA1](#summary-of-part-1-of-ca1)
 - [An overview of alternative version control systems]()
   - [Local Version Control Systems]()
   - [Centralized Version Control Systems]()
@@ -392,9 +401,9 @@ From online to local:
 
 ___
 
-##### Checking status and history
+##### Checking status and history and differences
 
-It's handy to know what happened before and what's going on now with all the files we've placing around. For that, we have two important commands:
+It's handy to know what happened before, what's going on now with all the files we've placing around and what's the difference between them. For that, we have three important commands:
 
 - `git status` shows what's happening **right now** in our local repository:
   - files that were modified, but not staged yet;
@@ -405,6 +414,13 @@ It's handy to know what happened before and what's going on now with all the fil
 - `git log` shows the **history** of commits in our local repository
   - each commit is a snapshot of our project in time;
   - shows commit hash code, author, date and a commit message.
+- `git shortlog` summarizes commit **history** by **author**
+
+- `git diff` shows the **changes** between different versions of our files;
+  - `git diff` compares the changes between the working directory and the staging area;
+  - `git diff --staged` compares the changes between the files in the staging area and the last commit;
+  - `git diff <commit1> <commit2>` compares the changes between two different commits;
+  - `git diff HEAD -- file` compares a specific file.
 
 ___
 
@@ -414,9 +430,9 @@ As robot rockers Daft Punk once brilliantly noted: *we are human after all*. And
 
 Thankfully, Git has us covered with some very useful commands to undo and fix files in our local repository:
 
-| Local Directory     | Staging Area                  | .git Local Repository |
-|---------------------|-------------------------------|--------------------|
-| `git restore <file>` | `git restore --staged <file>` | `git reset`        |
+| Local Directory     | Staging Area                  | .git Local Repository     |
+|---------------------|-------------------------------|---------------------------|
+| `git restore <file>` | `git restore --staged <file>` | `git reset` / `git revert` |
 
 - Local directory
   - `git restore <file>` discards changes in our working file, restoring it to the last commit (ex: we edited a file and want to start over);
@@ -426,6 +442,7 @@ Thankfully, Git has us covered with some very useful commands to undo and fix fi
   - `git reset --soft HEAD~1` undo the last commit but keep changes staged (ex: we commited too early and want to fix or add more before commiting again);
   - `git reset HEAD~1` undo the last commit but keep changes unstaged (ex: same thing as above, but we want to review the changes first);
   - `git reset` wipes all local changes and reverts everything back to the last commit (ex: we want to completely discard everything - this is a **destructive** action)
+  - `git revert` creates a new commit that undoes the changes of a previous commit - history remains intact.
 
 
 ___
@@ -566,37 +583,84 @@ This concludes the *setting up* phase of both our local and remote Git repositor
 
 <hr style="height:2px; background-color:navajowhite;">
 
-## Implementing new features on the TCPEcho app
+## Implementing new features on the TCPEcho client/server apps
 
-Now that we have a deeper understanding of Git and what it can do, let's apply our new knowledge on a case-study.
+Now that we have a deeper understanding of Git and what it can do, let's apply our newfound knowledge on something a little bit more practical.
 
-This case study is divided
+For that, this case study will be divided in two parts, showcasing different Git workflows:
 
-For this assignment, there was a request to implement a couple of new features on the TCPEcho app:
+1. without using branches;
+2. using branches.
+
+We will be working on a socket based application called TCPEcho, with a server and client side. It's a simple application where we input a string on the client side, and it's expected to get the same string back from the server side.
+
+Before entering the two different workflows, we need to create the folder for the CA1 assignment, move the README.md file to that folder and add the TCPEchoServer.java and TCPEchoClient.java files, and commit them all to our repositories and then tag our initial version to them.
+
+On the terminal, we could run:
+
+```
+1. cd /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009
+2. mkdir ./CA1
+3. git mv README.md ./CA1
+4. mv /Users/vitorbarros/Downloads/tcp_echo/TCPEchoClient.java /Users/vitorbarros/Downloads/tcp_echo/TCPEchoServer.java ./CA1
+5. git add .
+6. git commit -m "moved README.md to CA1 folder and added the required files for the exercise TCPEchoClient.java and TCPEchoServer.java"
+7. git push
+8. git tag 1.0.0
+9. git push --tags
+```
+___
+
+### Using Git with no Branches
+
+It's now time to think about how can we generate an optimal workflow without resorting to branches on Git.
+
+___
+
+#### Analysis of the problem
+
+For this assignment, there was a request to implement a couple of new features on the TCPEcho apps:
 
 - To reverse both the order of characters and order of capitalization of an input string from the client side;
 - To deliver the count of lowercase characters of the resulting reversed string.
 
-All the transformation requests of the input string will need to happen on the Sever side of the app.
+The stream of information in socket based client-server apps will look like the following: `input (client) -> transformation of input (server) -> output (client)`.
 
-For ease of implementation, it was decided to divide the implementation pipeline in several steps. For that we created and allocated **issues** on GitHub to the project collaborators.
+Thus, all the transformation requests of the input string will need to happen on the **server side** of the app.
 
-### Issues
+___
+#### Design of the solution
+
+Lets breakdown the requested functionalities into smaller chunks. We'll need some new methods on the code to:
+
+- reverse the order of characters of the input string;
+- invert the capitalization of the input string;
+- count the amount of lowercase characters on the output string.
+
+For ease of implementation, it was decided to divide the implementation pipeline of this class assignment in several steps. We used GitHub's **issues** tool to create tasks and allocate them to project collaborators.
+
+For this secction of the class assignment, the **issues** included:
 
 
+1. Develop new features for the TCPEcho app using Git
+    1. Implement a String reversal feature
+    2. Implement a case reversal feature
+    3. Implement the count of lower case characters
+    4. Update README.md
 
-### Working with Git with no Branches
 
-On the first part of this assignment, there was a request to implement a couple of new features:  
+Each of these issues was allocated to one, or both of the collaborators, depending on the task.
 
-- To reverse both the order of characters and order of capitalization of an input string from the client side;
-- To deliver the count of lowercase characters of the resulting reversed string.
+Since we are working on a single branch, we will end up with a simpler, linear commit history, but also the real possibility of more conflicts in our files, since we will be having two people (Marcelo and Vítor) working at once on the same files.
+___
 
-For ease of implementation, it was decided to divide the implementation pipeline in several steps. All the transformations of the input string must happen on the Sever side of the app.
+### Implementation
 
-### #Step 1: *Implementing character reversal*
+#### #Step 1: *Implementing a String reversal feature*
 
-The first step was to develop a new method that will take a String as an input and returns the new String with the original String's characters reversed.
+*This issue was allocated to Vítor Hugo Barros*
+
+The first step was to develop a new method that will take a String as an input and returns the new String with the original String's characters reversed. So, in our IDE of choice (IntelliJ in this case):
 
 ```
 public static String stringReversal (String word) {
@@ -614,8 +678,404 @@ public static String stringReversal (String word) {
     }
 ```
 
+Afterwards, let's apply it to the transformation of the input string, and send the new process to the server output:
 
-<hr style="height:2px; background-color:dodgerblue;">
+```
+// String Reversal
+String reversedInputLine = stringReversal(inputLine);
+
+// Output
+out.println(reversedInputLine);
+```
+
+Time to compile our code, test it and, if it's working, add the updated files to our repositories! 
+
+Let's simulate the workflow on the terminal after writing the code:
+
+```
+1. git add TCPEchoServer.java
+2. javac TCPEchoServer.java
+3. java TCPEchoServer 8000 & (running the server in background in port 8000)
+4. java TCPEchoClient 127.0.0.1 8000 (opening client using the loopback IP and port 8000)
+```
+Let's pretend that the code was wrong in this test at this point. After the corrections we should:
+
+```
+5. git add TCPEchoServer.java (git add overwrites the previous staged version)
+6. javac TCPEchoServer.java
+7. java TCPEchoServer 8000 & (running the server in background in port 8000)
+8. java TCPEchoClient 127.0.0.1 8000 (opening the client using the loopback IP and port 8000)
+9. git commit -m "implemented new string reversal feature on the TCPEcho server side" (after realizing that the code works)
+10. git push
+11. git tag 1.1.0 (new minor version with a new feature)
+12. git push --tags
+```
+And that's the implementation of our first requested feature!
+
+___
+#### #Step 2: *Implementing a case reversal feature*
+
+*This issue was allocated to Marcelo Rocha*
+
+Let's assume that Marcelo waited until Vítor finished implementing his allocated issue. 
+
+The first thing to do was to pull the updated remote repository to the local repository in order to receive the changes made by Vítor to the TCPEchoServer.java file:
+
+```
+git pull
+```
+
+The second step was to develop a new method that would reverse the capitalization of the input string. For that we coded:
+
+```
+public static String invertCase (String word){
+
+    String invertCase = "";
+
+    for (int i = 0; i < word.length(); i++){
+
+      if (Character.isLowerCase(word.charAt(i))) {
+
+          invertCase += Character.toUpperCase(word.charAt(i));
+
+      } else {
+
+          invertCase += Character.toLowerCase(word.charAt(i));
+
+      }
+
+    }
+
+    return invertCase;
+}
+```
+
+Similarly to step #1, we apply it on the previously reversed string, and send the new processed string to the server output:
+
+```
+// String Reversal
+String reversedInputLine = stringReversal(inputLine);
+
+// String invert capitalization
+String stringInvertedCapitalization = invertCase(reversedInputLine);
+
+// Output
+out.println(stringInvertedCapitalization);
+```
+Assuming that the tests will all work, we could just do this on our terminal:
+
+```
+1. git add TCPEchoServer.java
+2. javac TCPEchoServer.java
+3. java TCPEchoServer 8000 & (running the server in background in port 8000)
+4. java TCPEchoClient 127.0.0.1 8000 (opening the client using the loopback IP and port 8000)
+5. git commit -m "implemented new case reversal feature on the TCPEcho server side" (after realizing that the code works)
+6. git push
+7. git tag 1.2.0 (new minor version with a new feature)
+8. git push --tags
+```
+Another requested feature implemented!
+___
+#### #Step 3: *Implementing the count of lower case characters of the output string*
+
+*This issue was allocated to Vítor Hugo Barros*
+
+For this last implementation, let's assume that Vítor started to work on this issue at the same time as Marcelo was implementing the new feature on step #2, and that he commited his work after him. 
+
+So, immediately after step #1, Vítor created a new method for counting the lower case characters of a string:
+
+```
+public static int numberOfLowerCaseChars (String word) {
+
+    int counter = 0;
+
+    for (int i = 0; i < word.length(); i++) {
+
+        if (Character.isLowerCase(word.charAt(i))) {
+
+            counter++;
+
+        }
+
+    }
+
+    return counter;
+
+}
+```
+
+And, before implementing the feature on the server's output, Vítor tried to commit his work in the local repository and then tried to do a push. So:
+
+```
+1. git add TCPEchoServer.java
+2. git commit -m "implemented new lowercase count feature on the TCPEchoServer"
+3. git push
+```
+And we got an output similar to this:
+
+```
+To github.com:devops2526-1251995-1252009/devops2526-1251995-1252009.git
+ ! [rejected]        master -> master (fetch first)
+error: failed to push some refs to 'github.com:devops2526-1251995-1252009/devops2526-1251995-1252009.git'
+hint: Updates were rejected because the remote contains work that you do
+hint: not have locally. This is usually caused by another repository pushing
+hint: to the same ref. You may want to first integrate the remote changes
+hint: (e.g., 'git pull ...') before pushing again.
+hint: See the 'Note about fast-forwards' in 'git push --help' for details.
+```
+Oops! We can't push our changes into the repository because Marcelo pushed a new commit before we did and now our local branch is behind!
+
+In these cases, Git refuses to overwrite the remote history and requires us to do a pull instead to integrate the new changes.
+
+So, let's try to pull from the remote repository:
+
+```
+git pull
+```
+And we got this output:
+
+```
+Auto-merging TCPEchoServer.java
+CONFLICT (content): Merge conflict in TCPEchoServer.java
+Automatic merge failed; fix conflicts and then commit the result.
+```
+
+Oops again! We couldn't merge the files because both of them had the same (or nearby) lines of code edited and Git cannot decide which version is the correct one.
+
+So, we need to do the job ourselves! And nothing better for that than revisiting the [resolving conflicts](#resolving-conflicts) section of this document.
+
+Let's assume we resolved all the conflicts, and then successfully merged and pushed the commit.
+
+Now, we can finally integrate the new feature in the app, alongside Marcelo's code:
+
+```
+// String Reversal
+String reversedInputLine = stringReversal(inputLine);
+
+// String invert capitalization
+String stringInvertedCapitalization = invertCase(reversedInputLine);
+
+// Counting lower case characters
+int lowerCaseCount = numberOfLowerCaseChars(stringInvertedCapitalization);
+
+// Output
+out.println("[There are " + lowerCaseCount + " lowercase characters] " + stringInvertedCapitalization);
+```
+
+And now we follow the standard procedure of compiling, testing, commiting and pushing our files, assumind that everything went smoothly:
+
+```
+1. git add TCPEchoServer.java
+2. javac TCPEchoServer.java
+3. java TCPEchoServer 8000 & (running the server in background in port 8000)
+4. java TCPEchoClient 127.0.0.1 8000 (opening the client using the loopback IP and port 8000)
+5. git commit -m "integrated new lowercase count feature on the TCPEcho server side" (after realizing that the code works)
+6. git push
+7. git tag 1.3.0 (new minor version with a new feature)
+8. git push --tags
+```
+
+We pretty much had our job done at this point, but let's also assume that after the push, Vítor found a bug in his last commit and needed to revert his changes.
+
+What to do? We can start by refreshing the concepts learned at the [undoing and fixing](#undoing-and-fixing) chapter. 
+
+We should firstly identify the commit we want to revert to. For that we can run:
+
+```
+git log --oneline --graph --decorate
+```
+
+And we should get something similar to this at this point:
+
+```
+* 5221901 (tag: 1.3.0) integrated new lowercase count feature on the TCPEcho server side
+*   da47995 Merge branch 'master' of github.com:devops2526-1251995-1252009/devops2526-1251995-1252009
+|\
+| * b7fd3c0 implemented new lowercase count feature on the TCPEchoServer
+|/ 
+* 55fe265 (tag: 1.2.0) implemented new case reversal feature on the TCPEcho server side
+* 18ff6ff (tag: 1.1.0) implemented new string reversal feature on the TCPEcho server side
+* c6d90f8 (tag: 1.0.0) added the required files for the exercise TCPEchoClient.java and TCPEchoServer to the repository.
+* c55b161 added .gitignore file to project
+* 6a516d9 Initial commit
+```
+We can identify the commit with the bug with the hash 5221901. Since the commit was already pushed to the remote repository, our safest option is to use `git revert`.
+
+This will not rewrite our history and we will instead fix the bug with a new commit. It is usually the standard practice in collaboration projects.
+
+So, we can run
+
+```
+1. git revert 5221901
+2. git push
+```
+Then, we can check again our log with
+
+```
+git log --graph --decorate
+```
+
+And we should get a similar result to this, showing the activity and different contributors:
+
+```
+* commit abcd1236ef13178a061579b69d97428c6d46d835
+| Author: Vitor Barros <1252009@isep.ipp.pt>
+| Date:   Thu Nov 13 15:00:15 2025 +0000
+| 
+|     Revert "integrated new lowercase count feature on the TCPEcho server side"
+| 
+* commit 52219016ef13178a061579b69d97428c6d46d835 (tag: 1.3.0)
+| Author: Vitor Barros <1252009@isep.ipp.pt>
+| Date:   Thu Nov 13 15:00:15 2025 +0000
+| 
+|     integrated new lowercase count feature on the TCPEcho server side
+| 
+*   commit da47995f89464b3b430e51693c984c457ccaf9aa
+|\  Merge: b278b6e 27dc9ca
+| | Author: Vitor Barros <1252009@isep.ipp.pt>
+| | Date:   Sun Nov 16 13:29:34 2025 +0000
+| | 
+| |     Merge branch 'master' of github.com:devops2526-1251995-1252009/devops2526-1251995-1252009
+| |     
+| |     Resolved pull conflicts
+| | 
+| * commit 5221901ceef5cc82e77efeb8b6433113f5c9342d
+| | Author: Vitor Barros <1251995@isep.ipp.pt>
+| | Date:   Thu Nov 13 16:45:28 2025 +0000
+| | 
+| |     implemented new lowercase count feature on the TCPEchoServer
+| | 
+* | commit b7fd3c0d7f3a3525e130b27c3f09d4fe9bb621e2 (tag: 1.2.0)
+|/  Author: Marcelo Rocha <1251995@isep.ipp.pt>
+|   Date:   Thu Nov 13 16:22:37 2025 +0000
+| 
+|     implemented new case reversal feature on the TCPEcho server side
+| 
+* commit 55fe2656ef13178a061579b69d97428c6d46d835 (tag: 1.1.0)
+| Author: Vitor Barros <1252009@isep.ipp.pt>
+| Date:   Thu Nov 13 15:00:15 2025 +0000
+| 
+|     implemented new string reversal feature on the TCPEcho server side
+| 
+* commit c6d90f810e1047e3209e9553f1d74c222ab6a3cd (tag: 1.0.0)
+| Author: Vitor Barros <1252009@isep.ipp.pt>
+| Date:   Wed Nov 12 19:07:04 2025 +0000
+| 
+|     added the required files for the exercise TCPEchoClient.java and TCPEchoServer to the repository.
+| 
+* commit c55b161310d79957935ae8e0ab8b8618edc666e5
+| Author: Marcelo Rocha <1251995@isep.ipp.pt>
+| Date:   Wed Nov 12 17:35:43 2025 +0000
+| 
+|     added .gitignore file to project
+| 
+* commit 6a516d958132163e023a9b8920f6749d3e4c191b
+  Author: vitorhsbarros <1252009@isep.ipp.pt>
+  Date:   Wed Nov 12 16:14:56 2025 +0000
+  
+      Initial commit
+```
+
+This indicates that a new revert commit was created. As a result, our working files now reflect the project state as if the reverted commit’s changes had never been applied.
+
+That being said, these are the changes to the code that will be undone:
+
+```
+// Counting lower case characters
+int lowerCaseCount = numberOfLowerCaseChars(stringInvertedCapitalization);
+
+// Output
+out.println("[There are " + lowerCaseCount + " lowercase characters] " + stringInvertedCapitalization);
+```
+
+After this reversal process, we can fix the remaining bugs in the code and proceed with business as usual by adding, commiting and pushing files to our repositories.
+___
+### Last considerations
+
+There are different ways of doing similar things, and for the sake of what's requested for the class assignment, it's important to state them:
+
+#### Alternative ways to revert specific changes within a commit
+
+On the reversal of the previous chapter, we decided to revert the entire project to a previous commit state. But we could have used some alternative methods, such as:
+
+- Reverting only a specific file from the commit:
+  - Ex: `git revert 5221901 -- TCPEchoServer.java`;
+    - Only the changes to TCPEchoServer.java in that commit will be reverted.
+- Reverting only specific lines or specific hunks from a file:
+  - Ex: `git restore --source 5221901 TCPEchoServer.java`;
+    - Then we can stage and commit only the changes we want;
+  - Ex: `git checkout -p 5221901 -- TCPEchoServer.java`
+    - `-p` is the patch mode, and allows us to go hunk by hunk and deciding what changes to apply.
+
+#### Show repository activity and contributors
+
+Although we can use git log to show us a global overview of the project's history, we can use more specific commands to pinpoint specific information about the project.
+
+to show which is the repository’s default branch we can run
+
+```
+git symbolic-ref refs/remotes/origin/HEAD
+```
+
+giving us the result
+
+```
+refs/remotes/origin/master
+```
+
+Well, we know our default branch is the *master* because, besides we creating it, it's the only branch in this first part!
+
+to know when the last commit was made, we can run `git log`, or more specifically:
+
+```
+git log -1
+```
+
+And get a similar result to this:
+
+```
+commit 7e23e2e5e30bc01e1ed3f4cd3318a0c9167a92aa (HEAD -> master)
+Author: Vitor Barros <1252009@isep.ipp.pt>
+Date:   Sun Nov 16 20:28:40 2025 +0000
+
+    README.md file updated - finished Git set up and commands section
+```
+
+To show how many unique contributors have commited to the repository, we can run the `git shortlog` command, dividing the commits by contributor. We can use the following version of the command:
+
+```
+git shortlog -s -n
+```
+   
+`-s` shows the number of commits per author and `-n` sorts the numbert of commits by descending order.
+
+And get a similar result to this:
+
+```
+11  Vitor Barros
+ 5  Marcelo Rocha
+ 1  vitorhsbarros
+```
+___  
+
+### Summary of part 1 of CA1
+
+Et voilà! With this tutorial we:
+
+- learned how to set up and configure a local repository;
+- learned how to setup a remote repository;
+- understood Git's worflow and main commands;
+- learned how to resolve conflicts in Git;
+- developed and implemented all the required app features by using Git with only one branch;
+- used the `git log` command to view the commit history of our repository;
+- reverted the changes to a specific commit and explored alternative ways to achieve the same objective;
+- used `git symbolic-ref`, a command that can read, change, or delete files that store references to show us our default branch;
+- used `git log -1` to pinpoint the latest commit made;
+- used `git shortlog` to identify unique contributors to the repository.
+
+We are now ready for part 2!
+
+<hr style="height:2px;">
 
 # An overview of alternative version control systems
 
