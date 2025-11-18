@@ -49,10 +49,6 @@ public class TCPEchoServer {
 
                     System.out.println("server received " + inputLine.length() + " bytes");
 
-                    // Let's pretend I have an unnecessary piece of code and I will want to do a full revert commit, a file revert commit and just a chunk of code reversal.
-
-                    int unecessaryVariableFullReverse = 123456789;
-
                     // String Reversal
                     String reversedInputLine = stringReversal(inputLine);
 
