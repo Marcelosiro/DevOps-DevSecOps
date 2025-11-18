@@ -22,7 +22,6 @@ _Note: All the members of this group use Mac computers, so every command and act
 
 ## Table of contents
 
-
 - [Overview](#overview)
 - [Table of contents](#table-of-contents)
 - [Git](#git)
@@ -34,7 +33,7 @@ _Note: All the members of this group use Mac computers, so every command and act
     - [Understanding Git Workflow](#understanding-git-workflow)
       - [Main Git commands](#main-git-commands) 
         - [Adding and commiting files](#adding-and-commiting-files)
-        - [Checking status and history](#checking-status-and-history)
+        - [Checking status, history and differences](#checking-status-history-and-differences)
         - [Undoing and fixing](#undoing-and-fixing)
         - [Tags](#tags)
         - [Resolving conflicts](#undoing-and-fixing)
@@ -51,7 +50,7 @@ _Note: All the members of this group use Mac computers, so every command and act
         - [Alternative ways to revert specific changes within a commit](#alternative-ways-to-revert-specific-changes-within-a-commit)
         - [Show repository activity and contributors](#show-repository-activity-and-contributors)
     - [Summary of part 1 of CA1](#summary-of-part-1-of-ca1)
-- [An overview of alternative version control systems]()
+- [An overview of alternative version control systems](#an-overview-of-alternative-version-control-systems)
   - [Local Version Control Systems]()
   - [Centralized Version Control Systems]()
   - [Distributed Version Control Systems]()
@@ -389,7 +388,7 @@ The following table demonstrates the main commands to **place** a file in one of
 
 From local to online:
 
-- `git add <file>` places a file in the stating area (where we can select a specific file, or all files);  
+- `git add <file>` places a file in the staging area (where we can select a specific file, or all files);  
 - `git commit` places all the files present in the staging area in our local repository;  
 - `git push` pushes all the files in our local repository to the online repository.  
 
@@ -401,7 +400,7 @@ From online to local:
 
 ___
 
-##### Checking status and history and differences
+##### Checking status, history and differences
 
 It's handy to know what happened before, what's going on now with all the files we've placing around and what's the difference between them. For that, we have three important commands:
 
@@ -543,7 +542,7 @@ On branch master
 nothing to commit, working tree clean
 ```
 
-All clean! Makes sense, because we commited all the files that were in our stating area!
+All clean! Makes sense, because we commited all the files that were in our staging area!
 
 Now, if we review the commits history with:
 
@@ -780,7 +779,7 @@ ___
 
 *This issue was allocated to Vítor Hugo Barros*
 
-For this last implementation, let's assume that Vítor started to work on this issue at the same time as Marcelo was implementing the new feature on step #2, and that he commited his work after him. 
+For this last implementation, let's assume that Vítor started to work on this issue at the same time as Marcelo was working on his issue on step #2, and that Marcelo commited his work before Vitor. 
 
 So, immediately after step #1, Vítor created a new method for counting the lower case characters of a string:
 
