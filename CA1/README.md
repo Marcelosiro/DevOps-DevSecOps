@@ -573,3 +573,108 @@ _Note: Since RCS works locally, only one person can edit at a time, so the team 
 - Final Tag;
 - After all features are implemented, the final revision is tagged as ca1-part1.
 
+
+<hr style="height:2px; background-color:dodgerblue;">
+
+# Comandos usados no subversion
+
+O SVN lê a configuração do directório do utilizador
+
+cria pasta .subversion se nao existir
+```
+mkdir -p ~/.subversion
+```
+
+cria o ficheiro config
+```
+nano ~/.subversion/config
+```
+configurar o editor de texto
+```
+[helpers]
+editor-cmd = nano
+```
+o SVN (Subversion) não é necessário configurar username e email localmente como no Git.
+
+O autor do commit é determinado pelo username que usaste para autenticar no servidor SVN
+
+Não existe configuração local de email ou nome no cliente SVN.
+
+<hr style="height:2px; background-color:dodgerblue;">
+
+
+
+
+## Criar uma conexao ssh com o assemble
+```
+ssh-keygen -t ed25519 -C "1251995@isep.ipp.pt"
+```
+damos um nome ao ficheiro e pass
+
+configuramos o ficheiro de configuraçao SSH
+```
+nano ~/.ssh/config
+```
+adicionamos ao ficheiro de configuraçao ssh
+e colocamos o username criado no Assembla
+podemos ver aqui a confugraçao que fizemos para SSH do Git
+```
+#GitHub
+Host github.Host github.com
+  HostName github.com
+  User git
+  AddKeysToAgent yes
+  IdentityFile ~/.ssh/id_rsa
+
+#Assembla
+Host assembla
+    HostName subversion.assembla.com
+    User marcelosiro
+    IdentityFile ~/.ssh/ssh-key-assembla
+```
+Adiciona a tua chave privada ao ssh-agente
+``` 
+eval "$(ssh-agent -s)"
+ssh-add --apple-use-keychain ~/.ssh/ssh-key-assembla
+```
+
+
+
+<hr style="height:2px; background-color:dodgerblue;">
+
+## HTTPS connection
+
+comando para criar um clone do repositorio remoto assembla por HTTPS
+```
+svn checkout https://eu-subversion.assembla.com/svn/devops2526-1251995-1252009^devops2526-1251995-1252009.devops2526-1251995-1252009/
+```
+pass do utilizador mac
+
+username no assembla
+
+pass no assembla
+
+<hr style="height:2px; background-color:dodgerblue;">
+
+## Ficheiro .svnignore
+
+Criar o ficheiro oculto .svnignore, com parametros a ignorar.
+O ficheiro ignore funciona diferente no Subversion, é necessario aplicar o ficheiro no SVN para funcionar
+```
+svn propset svn:ignore -F .svnignore .
+```
+
+Podemos confirmar se as regras foram aplicadas com o comando
+```
+svn propget svn:ignore .
+```
+
+<hr style="height:2px; background-color:dodgerblue;">
+
+nao é necessario fazer svn add, ele sabe qual ficheiro que foi alterardo
+
+
+como alterar o nome do log the uma revisao anterior
+```
+svn propedit -r 6 --revprop svn:log https://eu-subversion.assembla.com/svn/devops2526-1251995-1252009^devops2526-1251995-1252009.devops2526-1251995-1252009/
+```
