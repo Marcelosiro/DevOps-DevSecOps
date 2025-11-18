@@ -49,10 +49,6 @@ public class TCPEchoServer {
 
                     System.out.println("server received " + inputLine.length() + " bytes");
 
-                    //Added an unecessary piece of code to test a single file revert
-
-                    char imUnnecessary  = U;
-
                     // String Reversal
                     String reversedInputLine = stringReversal(inputLine);
 
