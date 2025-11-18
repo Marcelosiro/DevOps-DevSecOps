@@ -53,7 +53,7 @@ public class TCPEchoServer {
                     String reversedInputLine = stringReversal(inputLine);
 
                     // String invert capitalization
-                    String stringInvertedCapitalization = tranformStringUpperToLowerCase(reversedInputLine);
+                    String stringInvertedCapitalization = invertCase(reversedInputLine);
 
                     // Counting lower case characters
                     int lowerCaseCount = numberOfLowerCaseChars(stringInvertedCapitalization);
@@ -114,25 +114,25 @@ public class TCPEchoServer {
      * Takes a String and reverts its capitalization
      * @param the String that we want its capitalization to be reversed
      **/
-   public static String tranformStringUpperToLowerCase (String word){
+   public static String invertCase(String word){
 
-       String stringUpperToLowerCase = "";
+       String invertCase = "";
 
        for (int i = 0; i < word.length(); i++){
 
          if (Character.isLowerCase(word.charAt(i))) {
 
-             stringUpperToLowerCase += Character.toUpperCase(word.charAt(i));
+             invertCase += Character.toUpperCase(word.charAt(i));
 
          } else {
 
-             stringUpperToLowerCase += Character.toLowerCase(word.charAt(i));
+             invertCase += Character.toLowerCase(word.charAt(i));
 
          }
 
        }
 
-       return stringUpperToLowerCase;
+       return invertCase;
    }
 
     /**
@@ -141,12 +141,11 @@ public class TCPEchoServer {
      **/
    public static int numberOfLowerCaseChars (String word) {
 
-       String reversedWord = tranformStringUpperToLowerCase(word);
        int counter = 0;
 
-       for (int i = 0; i < reversedWord.length(); i++) {
+       for (int i = 0; i < word.length(); i++) {
 
-           if (Character.isLowerCase(reversedWord.charAt(i))) {
+           if (Character.isLowerCase(word.charAt(i))) {
 
                counter++;
 
