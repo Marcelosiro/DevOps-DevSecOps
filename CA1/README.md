@@ -19,20 +19,20 @@ Authors: Marcelo Rocha and Vítor Hugo Barros
     - [Creating issues]()
     - [Implementing new features on the TCPEcho app with Git]()
 - [An overview of alternative version control systems]()
-  - [Local Version Control Systems]()
-  - [Centralized Version Control Systems]()
-  - [Distributed Version Control Systems]()
-  - [Alternative Tools Compared to Git]()
-    - [1. Mercurial]()
-    - [2. Subversion]()
-    - [3. Fossil]()
-    - [4. Perforce]()
-    - [5. Revision Control System]()
-  - [Situations Where They Might Be Used]()
-  - [Design of Solution With Alternative Tools]()
-    - [1. Mercurial]()
-    - [2. Fossil]()
-    - [3. Revision Control System]()
+  - [Local Version Control Systems](#local-version-control-systems-lvcs)
+  - [Centralized Version Control Systems](#centralized-version-control-systems-cvcs)
+  - [Distributed Version Control Systems](#distributed-version-control-systems-dvcs)
+  - [Alternative Tools Compared to Git](#alternative-tools-compared-to-git)
+    - [1. Mercurial](#1-mercurial-hg)
+    - [2. Subversion](#2-subversion)
+    - [3. Fossil](#3-fossil)
+    - [4. Perforce](#4-perforce-helix-core)
+    - [5. Revision Control System](#5-revision-control-system-rcs)
+  - [Situations Where They Might Be Used](#situations-where-they-might-be-used)
+  - [Design of Solution With Alternative Tools](#design-of-solution-with-alternative-tools)
+    - [1. Mercurial](#1-mercurial)
+    - [2. Perforce](#2-perforce)
+    - [3. Revision Control System](#3-rcs)
 
 - [Mercurial]()
   - [Understanding Mercurial Workflow](#understanding-git-workflow)
@@ -400,7 +400,7 @@ Cons:
 - Difficult to manage large and complex projects;
 - Risk of lost data since is only stored in one place.
 
-Some example tools: Revision Control System (RCS), Source Code Control System (SCCS), etckeeper.
+Some example tools: Revision Control System, Source Code Control System, etckeeper and Project Revision Control System.
 <hr style="height:2px; background-color:dodgerblue;">
 
 ### Centralized Version Control Systems (CVCS)
@@ -423,17 +423,19 @@ A Centralized Version Control System uses a single central server to store all f
   └───────────────┘      └───────────────┘      └───────────────┘
 ```
 Pros:
-- Easy to collaborate
-- For large companies with centralized control, large codebases, or workflows where very strict permissions and controlled access are essential, SVN's design is ideal.
-- blablabla
+- Simple setup;
+- Easy to understand the workflow, only one server;
+- Allows greater control, easy to manage permissions and access;
+- No conflicts, every team member works on the same repository.
 
 Cons:
-- Dependency on a connection to the internet or server;
-- Dependency on a single server;
-- Risk of lost data;
-- blabla
+- Limited branching;
+- Dependency on a network connection;
+- Risk of lost data, all date is stored on a single server;
+- Can cause heavy load on the server, depending on the team;
+- Not ideal for global or remote teams.
 
-Some example tools: Subversion, Concurrent Versions System.
+Some example tools: Subversion, Perforce Helix Core, Concurrent Versions System, Team Foundation Version Control and IBM Rational ClearCase.
 
 <hr style="height:2px; background-color:dodgerblue;">
 
@@ -467,15 +469,17 @@ A Distributed Version Control System consists of multiples repositories. Each de
 
 ```
 Pros:
-- Every user possesses an entire copy;
-- Reduces dependency on a single server and risk of lost data;
-- Full local history for offline work
-- blablabla
+- Resilient, there's multiple repositories with the complete project;
+- Performance, task are made on developers own machine;
+- No network dependency, every developer has a complete copy for offline work;
+- Branching, easy to manage multiple branches and parallel development.
 
 Cons:
-- blablablabla
+- Local storage needed;
+- More complex system, structure and concepts like merging can be harder to understand;
+- Conflicts, team members can work on the same file and make changes.
 
-Some example tools: Git, Mercurial, Fossil.
+Some example tools: Git, Mercurial, Fossil and Darcs.
 
 <hr style="height:2px; background-color:dodgerblue;">
 
@@ -504,7 +508,10 @@ In SVN, branches aren't treated as unique entities like in Git or Mercurial, the
 Fossil is a distributed version control system, but what makes it unique fit is its all-in-one design.
 Unlike Git or Mercurial, Fossil includes not only a version control but and an integrated bug tracker, wiki, web interface, and a project forum for discussions. All of this components are all stored in a compact SQLite database, a lightweight database that stores all data in a single file. This makes the project self-contained, consistent across platforms and easy to manage.
 
-BLABLABLA
+Fossil keeps all repository data inside this SQLite database.  This allows it to generate built-in visualizations of project history, branches, and changes quickly.
+
+Fossil  philosophy encourages frequent synchronization with the main server rather than long diverging branches. Developers can work offline  with their own copy of the repository, but regular synchronization keeps the project unified. This makes Fossil suitable for small or medium sized teams that want a simple, contained environment without relying on external tools.
+
 ### 4. Perforce (Helix Core)
 
 Perforce is a centralized version control system that was created for large, high performance projects, especially for enterprises that work with heavy content files, such as games engines, multimedia assets, or complex software.
@@ -528,19 +535,18 @@ However, because it lacks branching, merging, distributed collaboration, and mul
 
 ## Situations Where They Might Be Used
 
-| VCS            | Type                     | Collaboration<br/> Model  | Typical <br/>Project Size  | Key Features / <br/>Strengths                             | Best Use Cases / <br/>Notes                             |
-|----------------|--------------------------|---------------------------|----------------------------|-----------------------------------------------------------|---------------------------------------------------------|
-| __Git__        | Distributed              | Multi-user, push/pull     | Small to very large        | Distributed, branching/merging, offline work              | Open-source, distributed teams, flexible workflows      |
-| __Mercurial__  | Distributed              | Multi-user, push/pull     | Small to very large        | Simpler commands than Git, revision logs, structured      | Teams valuing simplicity, predictable workflows         |
-| __Subversion__ | Local                    | Single-user               | Small                      | File level versioning, lightweight, offline               | Single-user projects, config files, small assignments   |
-| __RCS__        | Centralized              | Central server            | Small to  large            | Transactional commits, controlled access                  | Enterprise projects, regulated environments             |
-| __Perforce__   | Centralized              | Central server            | Small to very large        | Handles large binaries, streams, file locking             | Enterprise software, games, multimedia projects         |
-| __Fossil__     | Distributed (all-in-one) | Multi-user, push/pull     | Small to medium            | Integrated wiki, bug tracker, project forum, SQLite based | Small, self-contained projects needing integrated tools |
-
+| VCS            | Type                    | Collaboration<br/> Model | Typical <br/>Project Size | Key Features / <br/>Strengths                             | Best Use Cases / <br/>Notes                        |
+|----------------|-------------------------|--------------------------|---------------------------|-----------------------------------------------------------|----------------------------------------------------|
+| __Git__        | Distributed             | Multi-user, push/pull    | Small to very large       | Distributed, branching/merging, offline work              | Open-source, distributed teams, flexible workflows |
+| __Mercurial__  | Distributed             | Multi-user, push/pull    | Small to very large       | Simpler commands than Git, revision logs, structured      | Teams valuing simplicity, predictable workflows    |
+| __Subversion__ | Local                   | Single-user              | Small                     | File level versioning, lightweight, offline               | Single user projects, small assignments            |
+| __Fossil__     | Distributed, all-in-one | Multi-user, push/pull    | Small to medium           | Integrated wiki, bug tracker, project forum, SQLite based | Self-contained projects                            |
+| __Perforce__   | Centralized             | Central server           | Small to very large       | Handles large binaries, streams, file locking             | Enterprise software, games, multimedia projects    |                                               
+| __RCS__        | Centralized             | Central server           | Small to large            | Transactional commits, controlled access                  | Enterprise projects, regulated environments        |
 <hr style="height:2px; background-color:dodgerblue;">
 
 ## Design of Solution With Alternative Tools
-
+In this section, we will explore three different workflows, each representing a different type of version control system, to see how they handle the assignment development and collaboration.
 ###  1. Mercurial
 
 ###  2. Perforce
@@ -566,6 +572,4 @@ _Note: Since RCS works locally, only one person can edit at a time, so the team 
 - Both members run tests;
 - Final Tag;
 - After all features are implemented, the final revision is tagged as ca1-part1.
-
-
 
