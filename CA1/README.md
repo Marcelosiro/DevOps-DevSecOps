@@ -1084,7 +1084,7 @@ And get a similar result to this:
 ```
 ___  
 
-## Summary of part 1 of CA1
+## Summary of part 1 of CA1 (Git Workflow)
 
 Et voilà! With this tutorial we:
 
@@ -1933,8 +1933,6 @@ Added README, ignore .txt files and TCPEcho files
 
 ##### #Step 3 *Implementing the count of lower case characters*
 
-
-
 ## Last Considerations
 
 
@@ -1960,6 +1958,9 @@ uniq contributors
 
 svn log --quiet
 svn log --quiet | awk -F '|' '{print $2}' | sort | uniq
+
+## Summary of part 1 of CA1 (Subversion Workflow)
+
 
 
 # Glossary of Commands
