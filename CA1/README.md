@@ -667,7 +667,7 @@ Lets breakdown the requested functionalities into smaller chunks. We'll need som
 
 For ease of implementation, it was decided to divide the implementation pipeline of this class assignment in several steps. We used GitHub's **issues** tool to create tasks and allocate them to project collaborators.
 
-For this secction of the class assignment, the **issues** included:
+For this section of the class assignment, the **issues** included:
 
 
 1. Develop new features for the TCPEcho app using Git
@@ -1650,17 +1650,19 @@ It's also important to notice that, in Git, it is possible to rewrite the histor
 
 Tags function differently in Subvervion, when compared to Git.
 
-In Subversion, tags are **copies of a specific directory at a certain revision**, usually placed in a `/tags` directory in the repository. They point us to a specific revision that has significance, such as a release or milestone.
+In Subversion, tags are **copies of a specific directory at a certain revision**, usually placed in a `/tags` folder in the repository. They point us to a specific revision that has significance, such as a release or milestone.
 
 The convention for tags is the same as in Git:
 
 - major.minor.revision
 
-The main commands are:
+The main commands, as you'll notice, are all related with the manipulation of the tags folder:
 
 - `svn mkdir ^/tags -m "Create tags folder"` Creates a tags folder, if the repository still does not have one;
 
 - `svn copy ^/trunk ^/tags/1.0.0 -m "Tagging version 1.0.0"` Creates a tag by copying the current trunk (or branch) into the `/tags` folder. This is a snapshot of that revision;
+
+- `svn copy ^/@REV ^/tags/1.0.0 -m "Tagging revision 3 as version 1.0.0"` Creates a tag by copying the selected revision (REV) into the `/tags` folder. This is a snapshot of that revision;
 
 - `svn list ^/tags` Lists all the tags present in the repository;
 
@@ -1706,7 +1708,7 @@ To solve these conflicts we need first to:
 
 After this process, we commit our changes to the repository `svn commit -m "Resolved conflicts in <file>"`.
 
-Unlike Git, SVN will not create a new merge commit. Instead, the resolved changes are simply commited as a new revision of the project.
+Unlike Git, SVN will not create a special merge commit. Instead, the resolved changes are simply commited as a new revision of the project.
 
 There is also the possibility of aborting the merge by simply reverting the working copy `svn revert <file>`.
 
@@ -1725,7 +1727,7 @@ In similar fashion, this case study will be divided in two parts, showcasing dif
 
 We will again use **TCPEcho**, with a server and client side. Just to refresh our memory: **TCPEcho** is a simple application where we input a string on the client side, and we expect to get the same string back from the server side.
 
-Before exploring different workflows, we need to:
+Before exploring different workflows, we still need to:
 
 1. Create the folder for the CA1 assignment;
 2. Create a README.md file in that folder;
@@ -1734,19 +1736,19 @@ Before exploring different workflows, we need to:
 5. Commit them all to the repository;
 6. Tag our initial version.
 
-On the terminal, using SVN, we could do:
+On the terminal, using SVN commands, we could do:
 
 ```
 1. cd /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009_svn
 2. mkdir ./CA1
 3. touch ./CA1/README.md 
 4. mv /Users/vitorbarros/Downloads/tcp_echo/TCPEchoClient.java /Users/vitorbarros/Downloads/tcp_echo/TCPEchoServer.java ./CA1
-5. nano root-ignore.txt (populate with list of ignored files and save)
-6. nano ./CA1/CA1-ignore.txt (populate with list of ignored files and save)
+5. nano root-ignore.txt (populate with list of ignored files, save and exit)
+6. nano ./CA1/CA1-ignore.txt (populate with list of ignored files, save and exit)
 7. svn propset svn:ignore -F root-ignore.txt .
 8. svn propset svn:ignore -F ./CA1/CA1-ignore.txt ./CA1
-9. svn propget svn:ignore . (to check the sucess of the added ignored files)
-10. svn propget svn:ignore ./CA1 (to check the sucess of the added ignored files)
+9. svn propget svn:ignore . (to check the sucess of the added ignored files in the root folder)
+10. svn propget svn:ignore ./CA1 (to check the sucess of the added ignored files in the CA1 folder)
 11. svn add CA1
 12. svn commit -m "Created README.md in CA1 folder and added TCPEchoClient.java and TCPEchoServer.java"
 13. svn list ^/ (make sure that the tags directory exists first)
@@ -1759,9 +1761,183 @@ On the terminal, using SVN, we could do:
 It's now time to think about how can we generate an optimal workflow without resorting to branches on Subversion.
 
 #### Analysis of the problem
+
+The problem is exactly the same as the Git one, so we recommend you to revisit the [analysis of the problem in Chapter 1](#analysis-of-the-problem)
+
 #### Design of the solution
+
+The design of the solution will be, again,  very similar to the one we used for Git. We just adapted it to include the tools provided by Assembla.
+
+Lets breakdown the requested functionalities into smaller chunks. We'll need some new methods on the code to:
+
+- reverse the order of characters of the input string;
+- invert the capitalization of the input string;
+- count the amount of lowercase characters on the output string.
+
+For ease of implementation, it was decided to divide the implementation pipeline of this class assignment in several steps. We used Assembla's **ticket list** tool to create tasks and allocate them to project collaborators.
+
+For this section of the class assignment, the **tickets** included:
+
+
+1. Develop new features for the TCPEcho app using Assembla
+    1. Implement a String reversal feature
+    2. Implement a case reversal feature
+    3. Implement the count of lower case characters
+    4. Update README.md
+
+
+Each of these tickets was allocated to one, or both of the collaborators, depending on the task.
+
+Since we are working on a single branch, we will end up with a simpler, linear commit history, but also the real possibility of more conflicts in our files, since we will be having two people (Marcelo and Vítor) working at once on the same files.  
+
+Another thing to consider, because we are working in a centralised VCS, is that there are fewer possibilities for error management when compared to Git. 
+
 #### Implementation
-### Last Considerations
+
+##### #Step 1 *Implementing a string reversal feature*
+
+*This issue was allocated to Marcelo Rocha*
+
+The first step was to develop a new method that will take a String as an input and returns the new String with the original String's characters reversed. So, in our IDE of choice (IntelliJ in this case):
+
+```
+public static String stringReversal (String word) {
+
+        String reversedWord = "";
+
+        for (int i = word.length() - 1; i >= 0; i--) {
+
+            reversedWord += word.charAt(i);
+
+        }
+
+        return reversedWord;
+
+    }
+```
+
+Afterwards, let's apply it to the transformation of the input string, and send the new process to the server output:
+
+```
+// String Reversal
+String reversedInputLine = stringReversal(inputLine);
+
+// Output
+out.println(reversedInputLine);
+```
+
+Time to compile our code, test it and, if it's working, add the updated files to our repositories!
+
+Let's simulate the workflow on the terminal after writing the code:
+
+```
+1. svn update (to make sure our working copy is up to date)
+2. javac TCPEchoServer.java
+3. java TCPEchoServer 8000 & (running the server in background in port 8000)
+4. java TCPEchoClient 127.0.0.1 8000 (opening client using the loopback IP and port 8000)
+```
+Since we don't have a staging area, we do not need to constantly run commands to add files. `svn add` is used once per file to let SVN track that specific file.
+
+Let's pretend that everything was alright with the code, we proceed with:
+
+```
+5. svn commit -m "implemented new string reversal feature on the TCPEchoServer" (after realizing that the code works)
+6. svn copy ^/CA1 ^/tags/1.1.0 -m "Tagging current revision as version 1.1.0"
+7. svn list ^/tags (to verify the new created tag)
+```
+
+And that's the implementation of our first requested feature!
+
+##### #Step 2 *Implementing a case reversal feature*
+
+*This issue was allocated to Marcelo Rocha*
+
+Let's assume that Marcelo waited until Vítor finished implementing his allocated issue (let's imagine Vítor did some small formatting changes on TCPEchoServer).
+
+The first thing to do was to update our local working copy in order to receive the changes made by Vítor to the TCPEchoServer.java file:
+
+```
+svn update
+```
+
+The second step was to develop a new method that would reverse the capitalization of the input string. For that we coded:
+
+```
+public static String invertCase (String word){
+
+    String invertCase = "";
+
+    for (int i = 0; i < word.length(); i++){
+
+      if (Character.isLowerCase(word.charAt(i))) {
+
+          invertCase += Character.toUpperCase(word.charAt(i));
+
+      } else {
+
+          invertCase += Character.toLowerCase(word.charAt(i));
+
+      }
+
+    }
+
+    return invertCase;
+}
+```
+
+Similarly to step #1, we apply it on the previously reversed string, and send the new processed string to the server output:
+
+```
+// String Reversal
+String reversedInputLine = stringReversal(inputLine);
+
+// String invert capitalization
+String stringInvertedCapitalization = invertCase(reversedInputLine);
+
+// Output
+out.println(stringInvertedCapitalization);
+```
+Assuming that the tests will all work, we could just do this on our terminal:
+
+```
+1. javac TCPEchoServer.java
+2. java TCPEchoServer 8000 & (running the server in background in port 8000)
+3. java TCPEchoClient 127.0.0.1 8000 (opening the client using the loopback IP and port 8000)
+4. svn commit -m "implemented new case reversal feature on the TCPEchoServer" (after realizing that the code works)
+7. svn copy ^/CA1 ^/tags/1.2.0 -m "Tagging current revision as version 1.2.0"
+8. svn list ^/tags (to verify the new created tag)
+```
+Another requested feature implemented!
+
+At this point, we can run `svn log` just to check the history of our commits:
+
+```
+------------------------------------------------------------------------
+r4 | marcelosiro | 2025-11-18 02:26:42 +0000 (Ter, 18 Nov 2025) | 1 line
+
+implemented new string with capitalization swap on the TCPEchoServer
+------------------------------------------------------------------------
+r3 | vitorhsbarros | 2025-11-18 02:20:23 +0000 (Ter, 18 Nov 2025) | 1 line
+
+some formatting changes in TCPEchoServer
+------------------------------------------------------------------------
+r2 | marcelosiro | 2025-11-18 02:19:49 +0000 (Ter, 18 Nov 2025) | 1 line
+
+implemented new string reversal feature on the TCPEchoServer
+------------------------------------------------------------------------
+r1 | marcelosiro | 2025-11-18 01:20:57 +0000 (Ter, 18 Nov 2025) | 1 line
+
+Added README, ignore .txt files and TCPEcho files
+
+```
+
+##### #Step 3 *Implementing the count of lower case characters*
+
+
+
+## Last Considerations
+
+
 #### Show repository activity and contributors
 
 Branch working on
