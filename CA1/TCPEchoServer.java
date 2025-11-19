@@ -59,7 +59,12 @@ public class TCPEchoServer {
                     int lowerCaseCount = numberOfLowerCaseChars(stringInvertedCapitalization);
 
                     // Output
-                    out.println("[There are " + lowerCaseCount + " lowercase characters] " + stringInvertedCapitalization);
+
+                    out.println(stringInvertedCapitalization);
+
+                    out.println("[" + lowerCaseCount + " lowercase characters]");
+
+
 
                 }
     

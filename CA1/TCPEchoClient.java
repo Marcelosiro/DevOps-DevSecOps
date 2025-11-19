@@ -49,9 +49,20 @@ public class TCPEchoClient {
             
             System.out.println("Enter data to send to the server. CTRL+D to exit");
             String userInput;
+
             while ((userInput = stdIn.readLine()) != null) {
+
+                //System.out.println(in.readLine());
+
                 out.println(userInput);
+
+                String processed = in.readLine();
+                System.out.println(processed);
+
                 System.out.println(in.readLine());
+
+
+
             }
 
             System.out.println("Closing client...");

@@ -4,7 +4,7 @@ Authors: Marcelo Rocha and Vítor Hugo Barros
 
 <hr style="height:2px; background-color:navajowhite;">
 
-## Overview
+# Overview
 
 This technical report is aimed at delivering a comprehensive guide to establishing a software developing workflow resorting to a version control system.
 
@@ -20,12 +20,11 @@ _Note: All the members of this group use Mac computers, so every command and act
 
 <hr style="height:2px; background-color:navajowhite;">
 
-## Table of contents
-
+# Table of contents
 
 - [Overview](#overview)
 - [Table of contents](#table-of-contents)
-- [Git](#git)
+- [Chapter 1 - Git](#chapter-1---git)
   - [Before everything - Installing and Setting up Git](#before-everything---installing-and-setting-up-git)
     - [Creating a Git Repository](#creating-a-git-repository)
       - [Setting up a web-based repository on GitHub](#setting-up-a-web-based-repository-on-github)
@@ -34,7 +33,7 @@ _Note: All the members of this group use Mac computers, so every command and act
     - [Understanding Git Workflow](#understanding-git-workflow)
       - [Main Git commands](#main-git-commands) 
         - [Adding and commiting files](#adding-and-commiting-files)
-        - [Checking status and history](#checking-status-and-history)
+        - [Checking status, history and differences](#checking-status-history-and-differences)
         - [Undoing and fixing](#undoing-and-fixing)
         - [Tags](#tags)
         - [Resolving conflicts](#undoing-and-fixing)
@@ -51,7 +50,7 @@ _Note: All the members of this group use Mac computers, so every command and act
         - [Alternative ways to revert specific changes within a commit](#alternative-ways-to-revert-specific-changes-within-a-commit)
         - [Show repository activity and contributors](#show-repository-activity-and-contributors)
     - [Summary of part 1 of CA1](#summary-of-part-1-of-ca1)
-- [An overview of alternative version control systems]()
+- [Chapter 2 - An overview of alternative version control systems](#an-overview-of-alternative-version-control-systems)
   - [Local Version Control Systems](#local-version-control-systems-lvcs)
   - [Centralized Version Control Systems](#centralized-version-control-systems-cvcs)
   - [Distributed Version Control Systems](#distributed-version-control-systems-dvcs)
@@ -66,16 +65,44 @@ _Note: All the members of this group use Mac computers, so every command and act
     - [1. Mercurial](#1-mercurial)
     - [2. Perforce](#2-perforce)
     - [3. Revision Control System](#3-rcs)
-
-- [Mercurial]()
-  - [Understanding Mercurial Workflow](#understanding-git-workflow)
-  - [Main Mercurial commands]()
-  - [Resolving conflicts]()
-  - [Creating a Mercurial Repository](#creating-a-git-repository)
-    - [??????]()
-  - [Using Mercurial on a software development workflow]()
-    - [Creating issues]()
-    - [Implementing new features on the TCPEcho app with Mercurial]()
+  - [Local Version Control Systems]()
+  - [Centralized Version Control Systems]()
+  - [Distributed Version Control Systems]()
+  - [Alternative Tools Compared to Git]()
+    - [1. Mercurial]()
+    - [2. Subversion]()
+    - [3. Fossil]()
+    - [4. Perforce]()
+    - [5. Revision Control System]()
+  - [Situations Where They Might Be Used]()
+  - [Design of Solution With Alternative Tools]()
+    - [1. Mercurial]()
+    - [2. Fossil]()
+    - [3. Revision Control System]()
+- [Chapter 3 - Subversion]()
+  - [Before everything - Installing and Setting up Subversion](#before-everything---installing-and-setting-up-git)
+      - [Creating a Subversion Repository](#creating-a-subversion-repository)
+      - [Checking out a repository](#)
+      - [README.md and ignored files](#)
+      - [Understanding Subversion Workflow](#)
+          - [Main Subversion commands](#)
+              - [Adding and commiting files](#)
+              - [Checking status, history and differences](#)
+              - [Undoing and fixing](#)
+              - [Tags](#)
+              - [Resolving conflicts](#)
+  - [Implementing new features on the TCPEcho client/server apps in Subversion](#)
+      - [Using Subversion with no Branches](#)
+          - [Analysis of the problem](#)
+          - [Design of the solution](#)
+          - [Implementation](#)
+              - [#Step 1: Implementing a String reversal feature](#step-1-implementing-a-string-reversal-feature)
+              - [#Step 2: Implementing a case reversal feature](#step-2-implementing-a-case-reversal-feature)
+              - [#Step 3: Implementing the count of lower case characters of the output string](#step-3-implementing-the-count-of-lower-case-characters-of-the-output-string)
+          - [Last considerations](#last-considerations)
+              - [Alternative ways to revert specific changes within a commit](#alternative-ways-to-revert-specific-changes-within-a-commit)
+              - [Show repository activity and contributors](#show-repository-activity-and-contributors)
+      - [Summary of part 1 of CA1 - Subversion](#summary-of-part-1-of-ca1)
 - [Glossary of commands]()
   - [Git]()
   - [Git]()
@@ -83,9 +110,9 @@ _Note: All the members of this group use Mac computers, so every command and act
 
 <hr style="height:2px; background-color:navajowhite;">
 
-## Git
+# Chapter 1 - Git
 
-Let's dive head-first into our first VCS, Git.
+Let's dive head-first into our first VCS, Git (`git`).
 
 To better understand the Git workflow, it's important to note that it is a distributed VCS.
 
@@ -112,7 +139,7 @@ After the installation process, check if the operation was successfull by runnin
 git -- version
 ```
 
-if you get a similiar result to `git version 2.39.5 (Apple Git-154)`, it means that we now have Git installed. 
+if you get a similar result to `git version 2.39.5 (Apple Git-154)`, it means that we now have Git installed. 
 
 ___
 
@@ -377,32 +404,32 @@ Let's now learn some of the main commands we can use in our terminal to interact
 
 ___
 
-#### Main Git commands
+### Main Git commands
 
 ##### Adding and commiting files
 
-The following table demonstrates the main commands to **place** a file in one of the 4 areas:
+The following table demonstrates the main commands to **move** changes between the 4 areas:
 
-| Local Directory          | Staging Area           | .git Local Repository         | Online Repository (GitHub)                |
-|--------------------------|------------------------|-------------------------------|-------------------------------------------|
-| Make changes / `git add` -> | `git commit` ->        | `git push` ->                 | Receive updates                           |
-| Receive updates          | <--------------------- | <---------------------------- | <- `git pull` / `git merge` / `git fetch` |
+| Local Directory           | Staging Area         | .git Local Repository      | Online Repository (GitHub)                |
+|---------------------------|----------------------|----------------------------|-------------------------------------------|
+| Make changes / `git add` → | `git commit` →        | `git push` →                | Receive updates                           |
+| Receive updates           | ← | ← | ← `git pull` / `git merge` / `git fetch` |
 
-From local to online:
+From local to remote:
 
-- `git add <file>` places a file in the stating area (where we can select a specific file, or all files);  
-- `git commit` places all the files present in the staging area in our local repository;  
+- `git add <file>` places a file in the staging area (where we can select a specific file, or all files);  
+- `git commit` places all the files present in the our local repository;  
 - `git push` pushes all the files in our local repository to the online repository.  
 
-From online to local:
+From remote to local:
 
 - `git fetch` downloads new commits from GitHub without changing our working files (useful to see changes before merging);
-- `git merge` combines the changes from one branch into another and creates a merge commit (may produce conflicts);
+- `git merge` combines the changes from one branch into another and creates a merge commit (may produce conflicts if both sides modified the same lines);
 - `git pull` basically a combination of `git fetch` and `git merge`, downloads new commits from GitHub and merges them into our current branch automatically.
 
 ___
 
-##### Checking status and history and differences
+##### Checking status, history and differences
 
 It's handy to know what happened before, what's going on now with all the files we've placing around and what's the difference between them. For that, we have three important commands:
 
@@ -425,7 +452,7 @@ It's handy to know what happened before, what's going on now with all the files 
 
 ___
 
-#### Undoing and fixing
+##### Undoing and fixing
 
 As robot rockers Daft Punk once brilliantly noted: *we are human after all*. And that means that we often commit mistakes (pun intended). 
 
@@ -471,7 +498,7 @@ In our case study, since we will be implementing additional features in an alrea
 
 ___
 
-#### Resolving conflicts
+##### Resolving conflicts
 
 Often times, collaborators will be working on the same file at the same time. When we modified a file locally and someone else changed the same lines in the same file on the remote branch, that will cause conflicts when pushing or pulling files from the remote repository.
 
@@ -544,7 +571,7 @@ On branch master
 nothing to commit, working tree clean
 ```
 
-All clean! Makes sense, because we commited all the files that were in our stating area!
+All clean! Makes sense, because we commited all the files that were in our staging area!
 
 Now, if we review the commits history with:
 
@@ -640,7 +667,7 @@ Lets breakdown the requested functionalities into smaller chunks. We'll need som
 
 For ease of implementation, it was decided to divide the implementation pipeline of this class assignment in several steps. We used GitHub's **issues** tool to create tasks and allocate them to project collaborators.
 
-For this secction of the class assignment, the **issues** included:
+For this section of the class assignment, the **issues** included:
 
 
 1. Develop new features for the TCPEcho app using Git
@@ -655,9 +682,9 @@ Each of these issues was allocated to one, or both of the collaborators, dependi
 Since we are working on a single branch, we will end up with a simpler, linear commit history, but also the real possibility of more conflicts in our files, since we will be having two people (Marcelo and Vítor) working at once on the same files.
 ___
 
-### Implementation
+#### Implementation
 
-#### #Step 1: *Implementing a String reversal feature*
+##### #Step 1: *Implementing a String reversal feature*
 
 *This issue was allocated to Vítor Hugo Barros*
 
@@ -714,7 +741,7 @@ Let's pretend that the code was wrong in this test at this point. After the corr
 And that's the implementation of our first requested feature!
 
 ___
-#### #Step 2: *Implementing a case reversal feature*
+##### #Step 2: *Implementing a case reversal feature*
 
 *This issue was allocated to Marcelo Rocha*
 
@@ -777,11 +804,11 @@ Assuming that the tests will all work, we could just do this on our terminal:
 ```
 Another requested feature implemented!
 ___
-#### #Step 3: *Implementing the count of lower case characters of the output string*
+##### #Step 3: *Implementing the count of lower case characters of the output string*
 
 *This issue was allocated to Vítor Hugo Barros*
 
-For this last implementation, let's assume that Vítor started to work on this issue at the same time as Marcelo was implementing the new feature on step #2, and that he commited his work after him. 
+For this last implementation, let's assume that Vítor started to work on this issue at the same time as Marcelo was working on his issue on step #2, and that Marcelo commited his work before Vitor. 
 
 So, immediately after step #1, Vítor created a new method for counting the lower case characters of a string:
 
@@ -999,12 +1026,10 @@ There are different ways of doing similar things, and for the sake of what's req
 
 On the reversal of the previous chapter, we decided to revert the entire project to a previous commit state. But we could have used some alternative methods, such as:
 
-- Reverting only a specific file from the commit:
-  - Ex: `git revert 5221901 -- TCPEchoServer.java`;
-    - Only the changes to TCPEchoServer.java in that commit will be reverted.
-- Reverting only specific lines or specific hunks from a file:
-  - Ex: `git restore --source 5221901 TCPEchoServer.java`;
-    - Then we can stage and commit only the changes we want;
+- Reverting only specific lines or specific hunks from a specific file:
+  - Ex: `git revert 5221901;
+  - and then: `git restore --source 5221901 TCPEchoServer.java`;
+    - Then we can stage and commit only the changes we want in the file we want;
   - Ex: `git checkout -p 5221901 -- TCPEchoServer.java`
     - `-p` is the patch mode, and allows us to go hunk by hunk and deciding what changes to apply.
 
@@ -1059,7 +1084,7 @@ And get a similar result to this:
 ```
 ___  
 
-### Summary of part 1 of CA1
+## Summary of part 1 of CA1 (Git Workflow)
 
 Et voilà! With this tutorial we:
 
@@ -1332,6 +1357,633 @@ _Note: Since RCS works locally, only one person can edit at a time, so the team 
 - After all features are tested, the final revision is tagged as ca1-part1;
 
 <hr style="height:2px; background-color:dodgerblue;">
+
+# Chapter 3 - Subversion
+
+**Subversion** (`svn`) was chosen as the alternative version control system to be implemented in this class assignment.
+
+As described [previously](#2-subversion), Subversion is different from Git, as it is a *centralized version control system* instead of a *distributed version control system*.
+
+That means that collaborators do not keep the full history of the project in their local machines and instead have only one working copy of the latest state of the project. 
+Every commit is stored in the online repository.
+Because of this fact, this system will provide us with a slightly different workflow compared to Git.
+
+### Before everything - Installing and Setting up Subversion
+
+The very first step to use a git workflow is to install Subversion on our machine.
+
+Since we are in the macOS environment, we can just use brew to install Subversion (similarly to Git), by running:
+
+```
+brew install subversion
+```
+After the installation process, check if the operation was successfull by running:
+
+```
+svn -- version
+```
+
+if you get a similar result to 
+
+```
+svn, version 1.14.5 (r1922182)
+   compiled Nov 27 2024, 21:22:28 on arm-apple-darwin24.4.0
+
+Copyright (C) 2024 The Apache Software Foundation.
+This software consists of contributions made by many people;
+see the NOTICE file for more information.
+Subversion is open source software, see http://subversion.apache.org/
+
+The following repository access (RA) modules are available:
+
+* ra_svn : Module for accessing a repository using the svn network protocol.
+  - with Cyrus SASL authentication
+  - handles 'svn' scheme
+* ra_local : Module for accessing a repository on local disk.
+  - handles 'file' scheme
+* ra_serf : Module for accessing a repository via WebDAV protocol using serf.
+  - using serf 1.3.10 (compiled with 1.3.10)
+  - handles 'http' scheme
+  - handles 'https' scheme
+
+The following authentication credential caches are available:
+
+* Mac OS X Keychain
+```
+
+it means that we now have Subversion installed.
+
+---
+
+Unlike Git, we do not have commands that directly alter our configurations and instead need to manually configure the default state of subversion by editing its config file:
+
+```
+nano ~/.subversion/config
+```
+
+There we can perform some common tweaks, such as enabling automatic properties on new files (auto-props), or to allow subversion to cache passwords (handier, but less secure).
+
+For the sake of this tutorial we will leave the configurations in their default state.
+
+### Creating a Subversion repository
+
+Unlike Git, Subversion is a centralized VCS. This means that we, and all other collaborators, will have one centralized repository (that can be hosted locally or remotely) and will only be working with copy of the project in our local machine.
+
+There are two main ways of creating a new Subversion repository:
+
+1. Create a local repository and then make it centralized:
+   1. Take a local directory and turn it into a local Subversion repository (```svnadmin create /path/to/repo```);
+   2. Make it accessible to others by starting a local network SVN server, running it as a daemon and specifying the root repository folder (`svnserve -d -r ~/svnrepos`);
+2. Checking out (cloning) an existing Subversion repository from elsewhere and place it in a local directory (`svn checkout <repository_url> <local_directory>`).
+
+With `svn checkout`, users download the latest snapshot of the centralized repository. Now they can make changes, commit and update directly to/from the centralized repository.
+
+There are several web-based platforms for version control and collaboration that support Subversion (Assembla, Cloudforge or RiouxSVN, to name a few). The chosen one for this guide was **Assembla**.
+
+### Setting up a web-based repository on Assembla
+
+Setting up a web-based repository on Assembla turns out to be a very similar process to GitHub. 
+
+There are some small changes in syntax for similar functions (issues vs ticket list for ex.), but you should not have any difficulties if you understood
+the [setting up a web-based repository on Github](#setting-up-a-web-based-repository-on-github) section.
+
+Assembla also provides a good [get started](https://articles.assembla.com/en/articles/748176-get-started-with-svn) page to help you out with this process.
+
+### Connecting our local machine to Assembla
+
+Before we are able to checkout (clone) the online repository created on the previous step to our local machine, we need to establish a secure connection with Assembla.
+
+Currently, there are two ways to establish this connection:
+
+- HTTPS, accessing by username/password;
+- SSH, by sharing our public SSH key on Assembla;
+- SVN Credential Caching, by caching our credentials locally (less secure).
+
+We chose to work on our Assembla repository by establishing a **HTTPS** connection.
+
+### Checking out a repository
+
+Now it's time to checkout (or in Git syntax, to clone) a working copy of the remote repository into our local machine.
+
+The first thing to do is to create or select a directory in our local machine to function as the root folder of the Subversion repository. Navigate into it:
+
+```
+cd /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009_svn/
+```
+Afterwards, we need a URL to access our repository on Assembla. On the **Checkout** tab of our Assembla hosted repository, we can select **HTTPS** and copy the URL that is presented.
+
+Let's checkout a working directory from our Assembla repository by using the ```svn checkout``` command, with the URL that we just copied and our destination directory (our current one in this case) marked with ```.```:
+
+```
+svn checkout https://eu-subversion.assembla.com/svn/devops2526-1251995-1252009^devops2526-1251995-1252009.devops2526-1251995-1252009/ .
+```
+
+and if the message shown after the command looks like this (you should have less items, as this is a `svn checkout` for a later revision):
+
+```
+A    devops2526-1251995-1252009^devops2526-1251995-1252009.devops2526-1251995-1252009/CA1
+A    devops2526-1251995-1252009^devops2526-1251995-1252009.devops2526-1251995-1252009/CA1/CA1-ignore.txt
+A    devops2526-1251995-1252009^devops2526-1251995-1252009.devops2526-1251995-1252009/CA1/README.md
+A    devops2526-1251995-1252009^devops2526-1251995-1252009.devops2526-1251995-1252009/CA1/TCPEchoClient.java
+A    devops2526-1251995-1252009^devops2526-1251995-1252009.devops2526-1251995-1252009/CA1/TCPEchoServer.java
+A    devops2526-1251995-1252009^devops2526-1251995-1252009.devops2526-1251995-1252009/root-ignore.txt
+ U   devops2526-1251995-1252009^devops2526-1251995-1252009.devops2526-1251995-1252009
+Checked out revision 9.
+```
+This means the operation was successful. Nevertheless there are two more ways we can confirm the success of this operation, either by running the command:
+
+````
+ls -a /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009_svn/devops2526-1251995-1252009^devops2526-1251995-1252009.devops2526-1251995-1252009
+````
+And noticing that there is a hidden **.svn** directory that was created on our root project folder.
+
+Or alternatively, by running:
+
+```
+svn info
+```
+and if the command results in something similar:
+```
+Working Copy Root Path: /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009_svn/devops2526-1251995-1252009^devops2526-1251995-1252009.devops2526-1251995-1252009
+URL: https://eu-subversion.assembla.com/svn/devops2526-1251995-1252009%5Edevops2526-1251995-1252009.devops2526-1251995-1252009
+Relative URL: ^/
+Repository Root: https://eu-subversion.assembla.com/svn/devops2526-1251995-1252009%5Edevops2526-1251995-1252009.devops2526-1251995-1252009
+Repository UUID: 4cd83213-068e-45b9-b7df-4b0596e35894
+Revision: 9
+Node Kind: directory
+Schedule: normal
+Last Changed Author: vitorhsbarros
+Last Changed Rev: 9
+Last Changed Date: 2025-11-18 10:58:37 +0000 (Ter, 18 Nov 2025)
+```
+We can rest assured that the checking out was successful.
+
+At this point, ```svn checkout``` retrieved a working copy of the project from the remote repository in Assembla to our local machine in our specified directory.
+
+We're closer to start developing our app, but there are still some final important details to take care of.
+
+### README and configuring ignored files
+
+___
+
+#### README
+
+Like GitHub, Assembla recognizes .md (markdown) files. We invite you to read the [README section in Chapter 1](#readme), as the exact same logic applies for Subversion.
+___
+
+#### Ignored Files
+
+Unlike Git, Subversion does not support a file similar to .gitignore, where we can list all the files Git should ignore and not track for the entire project.
+
+Instead, we will need to configure them manually for **each directory**, as the `svn:ignore` command is directory specific.
+
+For ease of use, we decided to create a .txt file (you can decide to hide them or not), for each directory, with the list of files we want ignored. Afterwards we can add the content of those files 
+to the list of the svn repository's ignored files. This way, we always have the ignored files list at hand, and we can quickly update and reconfigure the svn ignore files list.
+
+It's not the only way to do it, but it is handier when dealing with a large number of ignored files.
+
+Let's take the root folder as our example.
+
+First, we need to create a .txt file with the type of files we don't want svn to track:
+
+```
+nano -l root-igonore.txt
+```
+
+And then populate it with the type of files you want svn to not track. The syntax is almost the same as in the .gitignore file:
+
+```
+*.log
+*.class
+*.jar
+*.war
+*.nar
+*.ear
+*.zip
+*.tar.gz
+*.rar
+hs_err_pid*
+replay_pid*
+.DS_Store
+```
+
+Save and exit the file.
+
+Now, we need to apply the configuration. Inside our root folder we can run:
+
+```
+svn propset svn:ignore -F root-ignore.txt .
+```
+
+To check the success of this operation, we can run:
+
+```
+svn propget svn:ignore .
+```
+And we should be getting the same list of files to not be tracked by Subversion as the ones we inserted in our .txt file.
+
+Our list of ignored files is now configured!
+
+Let's move on to...
+
+### Understanding Subversion workflow
+
+Subversion has many similarities to Git, but there are some caveats.
+
+SVN uses a centralized model, which means there is only one main repository that everyone works with. Instead of multiple local repositories (like in Git), SVN works with our local working copy and the central server with equal measure.
+
+There are basically two main places where your files live:
+- Your working copy (your local files on disk)
+- The central repository (on the SVN server)
+
+Using the same manufacturing analogy as before:
+- The working copy is our *factory*, the place where we can create and edit all of our files;
+- The central repository is the *regional distribution center*, the one source of truth where everyone sends their updates and retrieves the latest work; 
+
+So, unlike Git, there is no staging area, nor any local repository. The files go straight from the working directory to the remote server.
+
+Even though there is no staging area, SVN still tracks uncommitted changes in our working copy. It's not like the *shipping bay* of our factory, but more like a shipping log.
+
+So, what we change locally is exactly what we commit. It’s a simpler process, but requires extra care because there are less safety margins.
+
+#### Main Subversion commands
+
+#### Adding and commiting files
+
+The table below demonstrates the main commands to **move** changes between the two areas:
+
+| Local Directory (Working Copy)                            | Central Repository (Assembla) |
+|-----------------------------------------------------------|----------------------------|
+| Make changes / `svn add` (for new files) / `svn commit` → | Receive updates            |
+| Receive updates                                           | ← `svn update`             |
+
+From local to remote:
+
+- `svn add <file>` tells SVN to start tracking a **new** file so it can be committed (SVN does not track unadded files);
+- `svn commit` sends all modified and added files directly from the working copy to the central repository.
+
+From remote to local:
+
+- `svn update` downloads the latest committed changes from the central repository into our working copy (may produce conflicts if both sides modified the same lines).
+
+#### Checking status, history and differences
+
+Similarly to Git, Subversion gives us three important commands to check the status, history and differences between our local machine and remote repository:
+
+- `svn status` shows what's happening **right now** in our working copy:
+    - files that were modified;
+    - new files that are not added to version control yet;
+    - files scheduled for addition or deletion;
+    - conflicts that may exist after an update.
+
+- `svn log` shows the **history** of commits in the central repository:
+    - each revision is a snapshot of the project at a point in time;
+    - shows revision number, author, date, and the commit message;
+    - includes all changes made by every collaborator, not just locally.
+
+- `svn diff` shows the **changes** between different versions of our files:
+    - `svn diff` compares the changes between the working copy and the base version you last updated;
+    - `svn diff -r <rev1>:<rev2>` compares the changes between two different repository revisions;
+    - `svn diff -r HEAD -- file` compares your current working file with the latest version in the repository.
+
+#### Undoing and fixing
+
+Because we are dealing with two different kinds of version controlled systems, this time there will be some bigger differences between Git and Subversion.
+
+Subversion has commands to undo and fix mistakes in our working copy or repository:
+
+| Local Directory (Working Copy)        | Central Repository (Assembla) |
+|---------------------------------|-------------------------------|
+| `svn revert <file>`              | `svn merge -c -REV <url>`     |
+
+- **Working Copy**
+    - `svn revert <file>` discards all local changes in the working copy for that file or folder, restoring it to the version we last updated from the repository (ex: we edited a file and want to start over);
+    - `svn revert -R .` recursively discards all local changes in the current directory and subdirectories (ex: we want to completely reset the working copy).
+
+- **Central Repository**
+    - `svn merge -c -REV <url>` undoes a specific commit in the repository by creating a new revision that **reverses the changes** of revision `REV` (ex: we committed something by mistake and want to revert it safely while keeping history intact);
+    - After merging a reverse change, you need to `svn commit -m "Revert revision REV"` to push the undo to the repository.
+
+Unlike Git, SVN does not have a staging area, and commits go directly to the central repository. Undoing local changes is done in the working copy, and undoing committed changes requires a reverse merge. There are no other safety-nets in what comes to handling the versions of our project.
+
+It's also important to notice that, in Git, it is possible to rewrite the history of our local repository before pushing, but that is not a possibility in SVN. Once it's committed, it goes directly to the central repository, and it's permanent by default. 
+
+#### Tags
+
+Tags function differently in Subvervion, when compared to Git.
+
+In Subversion, tags are **copies of a specific directory at a certain revision**, usually placed in a `/tags` folder in the repository. They point us to a specific revision that has significance, such as a release or milestone.
+
+The convention for tags is the same as in Git:
+
+- major.minor.revision
+
+The main commands, as you'll notice, are all related with the manipulation of the tags folder:
+
+- `svn mkdir ^/tags -m "Create tags folder"` Creates a tags folder, if the repository still does not have one;
+
+- `svn copy ^/trunk ^/tags/1.0.0 -m "Tagging version 1.0.0"` Creates a tag by copying the current trunk (or branch) into the `/tags` folder. This is a snapshot of that revision;
+
+- `svn copy ^/@REV ^/tags/1.0.0 -m "Tagging revision 3 as version 1.0.0"` Creates a tag by copying the selected revision (REV) into the `/tags` folder. This is a snapshot of that revision;
+
+- `svn list ^/tags` Lists all the tags present in the repository;
+
+- `svn info ^/tags/1.0.0` Shows information about a specific tag, such as its revision and author;
+
+- `svn update` or `svn checkout ^/tags/1.0.0` Retrieves the files at that specific tagged revision into your working copy;
+
+Unlike Git, tags in SVN are **directories**. They can be modified, though by convention they are considered read-only snapshots of a specific revision;
+
+In our case study, since we will be implementing additional features in an already functional app, we could start our tag with **1.0.0** and update the `/tags` folder with new snapshots as we release new versions.
+
+#### Resolving conflicts
+
+Solving conflicts can be a somewhat more complex process compared to Git.
+
+If conflicts exist, when updating, SVN will **stop the process** and mark the conflicted files with special files in your working copy:
+
+```
+filename.ext.rOLDREV    # Base version from last update
+filename.ext.mine       # Your local changes
+filename.ext.rNEWREV    # Changes from the repository
+```
+
+The conflicted file itself (`filename.ext`) will contain conflict markers like:
+
+```
+<<<<<<< .mine
+Your local changes
+
+Changes from the repository
+
+.rNEWREV
+```
+
+To solve these conflicts we need first to:
+
+- identify the conflicted files by using `svn status`;
+    - the conflicted files will be marked with a C.
+- open the conflicted files and edit them manually;
+- decide what to keep (keep our version, the remote version or a combination of both);
+    - We need to delete all conflict markers (<<<<<<<, =======,>>>>>>>) after resolving;
+- mark the conflicts as resolved `svn resolve --accept working <file>`
+
+After this process, we commit our changes to the repository `svn commit -m "Resolved conflicts in <file>"`.
+
+Unlike Git, SVN will not create a special merge commit. Instead, the resolved changes are simply commited as a new revision of the project.
+
+There is also the possibility of aborting the merge by simply reverting the working copy `svn revert <file>`.
+
+This concludes the *setting up* phase of both our Subversion version control system, and we are now ready to advance to our Subversion case study!
+
+<hr style="height:2px; background-color:dodgerblue;">
+
+## Implementing new features on the TCPEcho client/server apps in Subversion
+
+Now that we have a deeper understanding of Subversion, let's apply our knowledge!
+
+In similar fashion, this case study will be divided in two parts, showcasing different Subversion workflows:
+
+1. without using branches;
+2. using branches.
+
+We will again use **TCPEcho**, with a server and client side. Just to refresh our memory: **TCPEcho** is a simple application where we input a string on the client side, and we expect to get the same string back from the server side.
+
+Before exploring different workflows, we still need to:
+
+1. Create the folder for the CA1 assignment;
+2. Create a README.md file in that folder;
+3. Add the TCPEchoServer.java and TCPEchoClient.java files;
+4. Configure the ignored files in SVN for the root and CA1 folder;
+5. Commit them all to the repository;
+6. Tag our initial version.
+
+On the terminal, using SVN commands, we could do:
+
+```
+1. cd /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009_svn
+2. mkdir ./CA1
+3. touch ./CA1/README.md 
+4. mv /Users/vitorbarros/Downloads/tcp_echo/TCPEchoClient.java /Users/vitorbarros/Downloads/tcp_echo/TCPEchoServer.java ./CA1
+5. nano root-ignore.txt (populate with list of ignored files, save and exit)
+6. nano ./CA1/CA1-ignore.txt (populate with list of ignored files, save and exit)
+7. svn propset svn:ignore -F root-ignore.txt .
+8. svn propset svn:ignore -F ./CA1/CA1-ignore.txt ./CA1
+9. svn propget svn:ignore . (to check the sucess of the added ignored files in the root folder)
+10. svn propget svn:ignore ./CA1 (to check the sucess of the added ignored files in the CA1 folder)
+11. svn add CA1
+12. svn commit -m "Created README.md in CA1 folder and added TCPEchoClient.java and TCPEchoServer.java"
+13. svn list ^/ (make sure that the tags directory exists first)
+14. svn mkdir ^/tags -m "Create tags folder" (in case it did not exist before)
+15. svn copy ^/CA1 ^/tags/1.0.0 -m "Tagging initial version 1.0.0"
+16. svn update
+```
+### Using Subversion with no branches
+
+It's now time to think about how can we generate an optimal workflow without resorting to branches on Subversion.
+
+#### Analysis of the problem
+
+The problem is exactly the same as the Git one, so we recommend you to revisit the [analysis of the problem in Chapter 1](#analysis-of-the-problem)
+
+#### Design of the solution
+
+The design of the solution will be, again,  very similar to the one we used for Git. We just adapted it to include the tools provided by Assembla.
+
+Lets breakdown the requested functionalities into smaller chunks. We'll need some new methods on the code to:
+
+- reverse the order of characters of the input string;
+- invert the capitalization of the input string;
+- count the amount of lowercase characters on the output string.
+
+For ease of implementation, it was decided to divide the implementation pipeline of this class assignment in several steps. We used Assembla's **ticket list** tool to create tasks and allocate them to project collaborators.
+
+For this section of the class assignment, the **tickets** included:
+
+
+1. Develop new features for the TCPEcho app using Assembla
+    1. Implement a String reversal feature
+    2. Implement a case reversal feature
+    3. Implement the count of lower case characters
+    4. Update README.md
+
+
+Each of these tickets was allocated to one, or both of the collaborators, depending on the task.
+
+Since we are working on a single branch, we will end up with a simpler, linear commit history, but also the real possibility of more conflicts in our files, since we will be having two people (Marcelo and Vítor) working at once on the same files.  
+
+Another thing to consider, because we are working in a centralised VCS, is that there are fewer possibilities for error management when compared to Git. 
+
+#### Implementation
+
+##### #Step 1 *Implementing a string reversal feature*
+
+*This issue was allocated to Marcelo Rocha*
+
+The first step was to develop a new method that will take a String as an input and returns the new String with the original String's characters reversed. So, in our IDE of choice (IntelliJ in this case):
+
+```
+public static String stringReversal (String word) {
+
+        String reversedWord = "";
+
+        for (int i = word.length() - 1; i >= 0; i--) {
+
+            reversedWord += word.charAt(i);
+
+        }
+
+        return reversedWord;
+
+    }
+```
+
+Afterwards, let's apply it to the transformation of the input string, and send the new process to the server output:
+
+```
+// String Reversal
+String reversedInputLine = stringReversal(inputLine);
+
+// Output
+out.println(reversedInputLine);
+```
+
+Time to compile our code, test it and, if it's working, add the updated files to our repositories!
+
+Let's simulate the workflow on the terminal after writing the code:
+
+```
+1. svn update (to make sure our working copy is up to date)
+2. javac TCPEchoServer.java
+3. java TCPEchoServer 8000 & (running the server in background in port 8000)
+4. java TCPEchoClient 127.0.0.1 8000 (opening client using the loopback IP and port 8000)
+```
+Since we don't have a staging area, we do not need to constantly run commands to add files. `svn add` is used once per file to let SVN track that specific file.
+
+Let's pretend that everything was alright with the code, we proceed with:
+
+```
+5. svn commit -m "implemented new string reversal feature on the TCPEchoServer" (after realizing that the code works)
+6. svn copy ^/CA1 ^/tags/1.1.0 -m "Tagging current revision as version 1.1.0"
+7. svn list ^/tags (to verify the new created tag)
+```
+
+And that's the implementation of our first requested feature!
+
+##### #Step 2 *Implementing a case reversal feature*
+
+*This issue was allocated to Marcelo Rocha*
+
+Let's assume that Marcelo waited until Vítor finished implementing his allocated issue (let's imagine Vítor did some small formatting changes on TCPEchoServer).
+
+The first thing to do was to update our local working copy in order to receive the changes made by Vítor to the TCPEchoServer.java file:
+
+```
+svn update
+```
+
+The second step was to develop a new method that would reverse the capitalization of the input string. For that we coded:
+
+```
+public static String invertCase (String word){
+
+    String invertCase = "";
+
+    for (int i = 0; i < word.length(); i++){
+
+      if (Character.isLowerCase(word.charAt(i))) {
+
+          invertCase += Character.toUpperCase(word.charAt(i));
+
+      } else {
+
+          invertCase += Character.toLowerCase(word.charAt(i));
+
+      }
+
+    }
+
+    return invertCase;
+}
+```
+
+Similarly to step #1, we apply it on the previously reversed string, and send the new processed string to the server output:
+
+```
+// String Reversal
+String reversedInputLine = stringReversal(inputLine);
+
+// String invert capitalization
+String stringInvertedCapitalization = invertCase(reversedInputLine);
+
+// Output
+out.println(stringInvertedCapitalization);
+```
+Assuming that the tests will all work, we could just do this on our terminal:
+
+```
+1. javac TCPEchoServer.java
+2. java TCPEchoServer 8000 & (running the server in background in port 8000)
+3. java TCPEchoClient 127.0.0.1 8000 (opening the client using the loopback IP and port 8000)
+4. svn commit -m "implemented new case reversal feature on the TCPEchoServer" (after realizing that the code works)
+7. svn copy ^/CA1 ^/tags/1.2.0 -m "Tagging current revision as version 1.2.0"
+8. svn list ^/tags (to verify the new created tag)
+```
+Another requested feature implemented!
+
+At this point, we can run `svn log` just to check the history of our commits:
+
+```
+------------------------------------------------------------------------
+r4 | marcelosiro | 2025-11-18 02:26:42 +0000 (Ter, 18 Nov 2025) | 1 line
+
+implemented new string with capitalization swap on the TCPEchoServer
+------------------------------------------------------------------------
+r3 | vitorhsbarros | 2025-11-18 02:20:23 +0000 (Ter, 18 Nov 2025) | 1 line
+
+some formatting changes in TCPEchoServer
+------------------------------------------------------------------------
+r2 | marcelosiro | 2025-11-18 02:19:49 +0000 (Ter, 18 Nov 2025) | 1 line
+
+implemented new string reversal feature on the TCPEchoServer
+------------------------------------------------------------------------
+r1 | marcelosiro | 2025-11-18 01:20:57 +0000 (Ter, 18 Nov 2025) | 1 line
+
+Added README, ignore .txt files and TCPEcho files
+
+```
+
+##### #Step 3 *Implementing the count of lower case characters*
+
+## Last Considerations
+
+
+#### Show repository activity and contributors
+
+Branch working on
+
+In SVN, there isn’t a concept of a “default branch” in the same way as Git. 
+SVN is directory-based, and the default/main line of development is simply whatever folder you choose to treat as your main branch — usually trunk (by convention) or the repository root if trunk doesn’t exist.
+
+
+svn info
+•	URL → shows which path in the repository your working copy is tracking.
+•	The folder you checked out (e.g., CA1) is the branch you are working on.
+•	If you want to see the default/main branch, look at ^/trunk or the root.
+
+
+last commit
+
+svn log -r HEAD
+
+uniq contributors
+
+svn log --quiet
+svn log --quiet | awk -F '|' '{print $2}' | sort | uniq
+
+## Summary of part 1 of CA1 (Subversion Workflow)
+
+
 
 # Glossary of Commands
 ## Git
