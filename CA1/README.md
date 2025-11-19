@@ -418,7 +418,7 @@ The following table demonstrates the main commands to **move** changes between t
 From local to remote:
 
 - `git add <file>` places a file in the staging area (where we can select a specific file, or all files);  
-- `git commit` places all the files present in the staging area in our local repository;  
+- `git commit` places all the files present in the our local repository;  
 - `git push` pushes all the files in our local repository to the online repository.  
 
 From remote to local:
