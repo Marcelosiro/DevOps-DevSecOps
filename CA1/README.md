@@ -1092,18 +1092,18 @@ __Main__ or __master__ is where the stable and operational version of the projec
 
 Teams can work on new features, bug fixes, or experiments in separate branches while keeping the main project stable and operational.
 ```
-main branch:            (A)---(B)----(C)-------------(D)-----(E)
+main branch:            (A)---(B)----(E)-----(G)-----(I)-----(J)
                                 \      \             /
-new feature branch:              \     (F)---------(G)
+new feature branch:              \     (F)---------(H)
                                   \
-test branch:                      (H)------(I)
+test branch:                      (C)------(D)
 ```
 
 Ultimately allows developers to work faster, collaborate effectively and keep complex projects organized and stable from start to finish.
 
 <hr style="height:2px; background-color:dodgerblue;">
 
-Now that we understand what a version control system is and why it plays such an important role in software development, we can take a closer look at the different systems that exist. Not all version control systems operate the same way, some are built for a single user working on one machine, while others support large, distributed teams. To better understand their strengths and how they influence collaboration, let’s explore the three main types of version control systems.
+Now that we understand what a version control system is and why it plays such an important role in software development, we can take a closer look at the different systems that exist. Not all version control systems operate the same way, some are built for a single user working on one machine, while others support large, distributed teams. To better understand their strengths and how they influence collaboration, let’s explore the three types of version control systems.
 
 ### Local Version Control Systems (LVCS)
 
@@ -1225,7 +1225,7 @@ Now that the three main types of version control systems have been introduced, l
 In this next section, we will explore alternative version control systems and see how each one handles the same tasks by Git, like tracking changes, managing branches, syncing updates, and marking releases.
 
 ### 1. Mercurial (hg)
-Mercurial, like Git, is a distributed system. Compared to Git, Mercurial has a more straightforward and uniform command set, making it simpler for novices to learn and utilize. Internally, it functions similarly to Git by keeping snapshots of the repository connected by hashes, but instead of being as adaptable as Git, it adopts a more systematic methodology.
+Mercurial, like Git, is a distributed system. Internally, it functions similarly to Git by keeping snapshots of the repository connected by hashes, but instead of being as adaptable as Git, it adopts a more systematic methodology.
 
 Unlike Git, which stores files directly in the local storage, Mercurial organizes its repository around revision logs. These revision logs allows Mercurial to track file changes, metadata, repository snapshots while ensuring good performance, even on large projects.
 
@@ -1282,32 +1282,54 @@ However, because it lacks branching, merging, distributed collaboration, and mul
 <hr style="height:2px; background-color:dodgerblue;">
 
 ## Design of Solution With Alternative Tools
-In this section, we will explore three different workflows, each representing a different type of version control system, to see how they handle the assignment development and collaboration.
+In this section, we will explore different workflows, each representing a different type of version control system, to see how they handle the assignment development and collaboration.
 ###  1. Mercurial
 
+**#Step1: Person A – _Initial Setup_**
+- Person A creates the mercurial remote repository and adds the project files;
+- The first commit is pushed to the shared repository;
+- Initial version is tagged as 1.1.0;
+
+**#Step2: Person B – _String Reversal_**
+- Person B pulls the latest version from the remote repository;
+- Implements the string reversal feature on their local machine;
+- Commits the changes and pushes them to the remote repository;
+
+**#Step3: Person A – _Capitalization Swap_**
+- Person A pulls the new updates to get Person B’s work;
+- Implements the capitalization swap feature;
+- Commits the changes and pushes them to the remote repository;
+
+**#Step4: Person B – _Arbitrary Length Strings & Lowercase Count_**
+- Person B pulls Person A’s changes;
+- Implements the arbitrary length string and the lowercase character counting features;
+- Both team members test the final version;
+- Commits, adds final tag and pushes the final changes;
+
 ###  2. Perforce
+_Note: Since Mercurial is a distributed system and Perforce is centralized, the overall workflow is very similar. 
+ The main difference, as discussed, is that Perforce requires a connection to the central server for most operations, and there are no push/pull steps because all changes are saved directly to the remote repository._
 
 ###  3. RCS
 _Note: Since RCS works locally, only one person can edit at a time, so the team must share the computer._
 
-**#Step1: _Person A Initial Setup_**
-- Person A sets up the project folder and checks the TCPEcho.server code into RCS;
-- Initial version is tagged as 1.1.0.
+**#Step1: _Person A - Initial Setup_**
+- Person A sets up the project folder and adds the project files;
+- Initial version is tagged as 1.1.0;
 
 **#Step2: _Person B – String Reversal_**
 - Person B takes over the computer to implement the string reversal feature;
-- Files are checked back in after completion.
+- Files are saved after completion;
 
 **#Step3: _Person A – Capitalization Swap_**
 - Person A takes over the computer after Person B finishes;
-- Implements the capitalization swap feature and checks files back in.
+- Implements the capitalization swap feature and saves the file;
 
 **#Step4: _Person B – Arbitrary Length Strings and Lowercase Count_**
-- Person B uses the computer again to implement handling of arbitrary length strings and counting lowercase characters;
-- Updates are checked back in;
+- Person B uses the computer again to implement arbitrary length strings and counting lowercase features;
+- Updates are saved;
 - Both members run tests;
-- Final Tag;
-- After all features are implemented, the final revision is tagged as ca1-part1.
+- After all features are tested, the final revision is tagged as ca1-part1;
 
 <hr style="height:2px; background-color:dodgerblue;">
 
@@ -1565,3 +1587,5 @@ como alterar o nome do log the uma revisao anterior
 ```
 svn propedit -r 6 --revprop svn:log https://eu-subversion.assembla.com/svn/devops2526-1251995-1252009^devops2526-1251995-1252009.devops2526-1251995-1252009/
 ```
+
+
