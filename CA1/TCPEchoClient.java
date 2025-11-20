@@ -63,7 +63,7 @@ public class TCPEchoClient {
                 // Receives lowercase count
                 System.out.println(in.readLine());
 
-                 Receices lowercase number of messages from server
+                // Receives lowercase number of messages from server
                 int count = Integer.parseInt(in.readLine());
 
                 for (int i = 0; i < count; i++) {
