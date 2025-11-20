@@ -8,15 +8,16 @@ Authors: Marcelo Rocha and Vítor Hugo Barros
 
 This technical report is aimed at delivering a comprehensive guide to establishing a software developing workflow resorting to a version control system.
 
-This document is divided in three parts:
+This document is divided in three chapters:
 
+1. **Git** 
 - In the first part of this tutorial we will be focusing on the chosen version control system (VCS) for this assignment - **Git**.
-
+2. **An overview of alternative version control systems** 
 - The second part is reserved for an overview and comparison of alternative version control systems.
+3. **Subversion** 
+- And finally, the third part will be focusing on the implementation of one selected alternative VCS on the same software development pipeline from the first part of this document - **Subversion**
 
-- And finally, the third part will be focusing on the implementation of one selected alternative VCS on the same software development pipeline from the first part of this document - **Mercurial**
-
-_Note: All the members of this group use Mac computers, so every command and action taken on this technical report are based on the assumption that the reader is on a MacOS environment._
+>Note: All the members of this group use Mac computers, so every command and action taken on this technical report are based on the assumption that the reader is on a macOS environment.
 
 <hr style="height:2px; background-color:navajowhite;">
 
@@ -116,7 +117,7 @@ Let's dive head-first into our first VCS, Git (`git`).
 
 To better understand the Git workflow, it's important to note that it is a distributed VCS.
 
-It works in a peer-to-peer fashion, where every clone contains the <u>entire repository</u>, including its full history, and that it's possible to backup the entire project from a client repository, if there's any failure in the server. 
+It works in a peer-to-peer fashion, where every clone contains the <u>entire repository</u>, including its full history, and that it's possible to back up the entire project from a client repository, if there's any failure in the server. 
 
 This fact will dictate how we need to set up our repository.  
 
@@ -151,7 +152,7 @@ git config -l
 ```
 to allow us to review our current git configurations.
 
-To setup our identity (username and email) we use the commands:
+To set up our identity (username and email) we use the commands:
 ```
 git config --global user.name "Vitor Barros"
 git config --global user.email 1252009@isep.ipp.pt
@@ -195,7 +196,7 @@ In both cases, this will create a Git repository on our local machine.
 
 For this tutorial we will focus on how to do the latter, by creating an online repository and then cloning it to our local machine.
 
-There are several web-based platforms for version control and collaboration that support Git (Github, Bitbucket or Gitlab, to name a few). The chosen one for this guide was **GitHub**.
+There are several web-based platforms for version control and collaboration that support Git (GitHub, Bitbucket or Gitlab, to name a few). The chosen one for this guide was **GitHub**.
 
 <hr style="height:2px; background-color:dodgerblue;">
 
@@ -205,11 +206,11 @@ After setting up a free account on [GitHub](github.com), we are ready to create 
 
 At this point, we face a choice. We can either create a *personal repository* or an *organization*. The main distinction between both is about managing ownership and levels of collaboration. 
 
-For instance, personal repositories allow other users to collaborate but always with full editing privileges, whereas in organizations we can setup the level of access of the different collaborators in a team (full editing access, just read, etc).
+For instance, personal repositories allow other users to collaborate but always with full editing privileges, whereas in organizations we can set up the level of access of the different collaborators in a team (full editing access, just read, etc.).
 
-As the team for this class assignment comprises three people, where two of which are full-access collaborators and another is a read-only collaborator (cannot push into the online repository), it makes sense, in this case, to setup our repository as an *organization*.
+As the team for this class assignment comprises three people, where two of which are full-access collaborators and another is a read-only collaborator (cannot push into the online repository), it makes sense, in this case, to set up our repository as an *organization*.
 
-When creating a new repository, some information needs to be provided. This is how we setup ours:
+When creating a new repository, some information needs to be provided. This is how we set up ours:
 
 | Field                 | Content                                              |
 |-----------------------|------------------------------------------------------|
@@ -221,11 +222,11 @@ When creating a new repository, some information needs to be provided. This is h
 | **Add .gitignore**    | no                                                   |
 | **Add license**       | no                                                   |
 
-We chose our repository to be private (no one can access it without an invite) and we made the choice to create an empty README file from the get-go.
+We chose our repository to be private (no one can access it without an invitation) and we made the choice to create an empty README file from the get-go.
 
 Although there were some ready-made templates to choose from for the creation of a .gitignore file for our repository, we decided that it would be best to create it afterwards to get a bigger level of control over our Git ignored files.
 
-At this point, the online repository is created and we are ready to clone it to our local machine.
+At this point, the online repository is created, and we are ready to clone it to our local machine.
 
 <hr style="height:2px; background-color:dodgerblue;">
 
@@ -236,9 +237,9 @@ Before we are able to clone the online repository that we created on the previou
 Currently, there are two ways to establish this connection:
 
 - HTTPS, by setting up a token (PAT);
-- SSH, by sharing our public SSH key on Github.
+- SSH, by sharing our public SSH key on GitHub.
 
-A Personal Acess Token (PAT) is a long string that GitHub automatically generates for an user. This PAT becomes the password to use everytime we execute cloning, pushing or pulling commands from/to GitHub. PATs can have an expiration date (if set up that way), and must be renewed after that.
+A Personal Acess Token (PAT) is a long string that GitHub automatically generates for a user. This PAT becomes the password to use everytime we execute cloning, pushing or pulling commands from/to GitHub. PATs can have an expiration date (if set up that way), and must be renewed after that.
 
 We will continue this tutorial by setting up an **SSH** connection, as this is the way to not be prompted by a password each time we're executing git commands related with the online repository.
 
@@ -252,7 +253,7 @@ We can use ssh-keygen to generate a key pair:
 ssh-keygen -t rsa -b 4096
 ```
 
-This created a RSA SSH pair of keys (one public and one private) with 4096 bits.
+This created an RSA SSH pair of keys (one public and one private) with 4096 bits.
 The keys are located in the hidden .ssh folder in your home directory.
 
 The second step (or the first, if you already had a pair of SSH keys), is to copy the public SSH key and send it to GitHub.
@@ -263,7 +264,7 @@ On the SSH keys section we choose **New SSH key**.
 
 The *Add new SSH key* will prompt us for three fields: title, key type and the key itself.
 
-The best way to copy our public SSH key into github is by running the following command on terminal
+The best way to copy our public SSH key into GitHub is by running the following command on terminal
 
 ```
 cat ~/.ssh/id_rsa.pub
@@ -350,7 +351,7 @@ Amongst other things it:
 - works as a summary of the documentation (and it points to the more detailed documents);
 - helps collaboration, by explaining the contribution guidelines;
 
-This particular README.md is supposed to work as a technical report on how to setup and use Git in a software development context.
+This particular README.md is supposed to work as a technical report on how to set up and use Git in a software development context.
 
 ___
 
@@ -359,7 +360,7 @@ ___
 It doesn't make sense that every file of our project should be included in the repository, because oftentimes we will have files that only make sense in our own system.
 
 Let's take a simple example: Imagine that there is a project with two collaborators working with Git on a software development project in C, and one is using Windows and another is using Linux. 
-Unlike Java, C binaries are platform-dependant, meaning that a binary that was compiled on Windows, won't run in Linux and vice versa. It's easy then to conclude that the Linux collaborator won't be needing his colleague's binaries in the repository and therefore they shouldn't be included in it.
+Unlike Java, C binaries are platform-dependant, meaning that a binary that was compiled on Windows, won't run in Linux and vice versa. It's easy then to conclude that the Linux collaborator won't be needing his colleague's binaries in the repository, and therefore they shouldn't be included in it.
 
 That's where the **.gitignore** file comes extremely handy.
 
@@ -384,7 +385,7 @@ we first need to understand the Git workflow and the main commands we'll be usin
 
 Git seems very complex at first, but when deconstructed, we can realise that the core principle is actually quite simple.
 
-There are basically 4 places where our files can be, and the overwhelmingly majority of our operations will be done in our **local repository**.
+There are basically 4 places where our files can be, and the overwhelming majority of our operations will be done in our **local repository**.
 
 Those 4 places are the:
 
@@ -418,7 +419,7 @@ The following table demonstrates the main commands to **move** changes between t
 From local to remote:
 
 - `git add <file>` places a file in the staging area (where we can select a specific file, or all files);  
-- `git commit` places all the files present in the our local repository;  
+- `git commit` places all the files present in the staging are to our local repository;  
 - `git push` pushes all the files in our local repository to the online repository.  
 
 From remote to local:
@@ -469,7 +470,7 @@ Thankfully, Git has us covered with some very useful commands to undo and fix fi
 - .git local repository:
   - `git reset --soft HEAD~1` undo the last commit but keep changes staged (ex: we commited too early and want to fix or add more before commiting again);
   - `git reset HEAD~1` undo the last commit but keep changes unstaged (ex: same thing as above, but we want to review the changes first);
-  - `git reset` wipes all local changes and reverts everything back to the last commit (ex: we want to completely discard everything - this is a **destructive** action)
+  - `git reset --hard` wipes all local changes and reverts everything back to the last commit (ex: we want to completely discard everything - this is a **destructive** action)
   - `git revert` creates a new commit that undoes the changes of a previous commit - history remains intact.
 
 
@@ -654,7 +655,7 @@ For this assignment, there was a request to implement a couple of new features o
 
 The stream of information in socket based client-server apps will look like the following: `input (client) -> transformation of input (server) -> output (client)`.
 
-Thus, all the transformation requests of the input string will need to happen on the **server side** of the app.
+Thus, all the transformation requests of the input string will need to happen on the **server side** of the app and we will need to also alter the **client side** of the app to accommodate the extra outputs from the server side. 
 
 ___
 #### Design of the solution
@@ -664,18 +665,18 @@ Lets breakdown the requested functionalities into smaller chunks. We'll need som
 - reverse the order of characters of the input string;
 - invert the capitalization of the input string;
 - count the amount of lowercase characters on the output string.
+- send both the processed string as the lowercase count to the client side.
 
 For ease of implementation, it was decided to divide the implementation pipeline of this class assignment in several steps. We used GitHub's **issues** tool to create tasks and allocate them to project collaborators.
 
 For this section of the class assignment, the **issues** included:
 
-
 1. Develop new features for the TCPEcho app using Git
     1. Implement a String reversal feature
     2. Implement a case reversal feature
     3. Implement the count of lower case characters
-    4. Update README.md
-
+    4. Alter the client side to accommodate the extra outputs from the server
+    5. Update README.md
 
 Each of these issues was allocated to one, or both of the collaborators, depending on the task.
 
@@ -868,7 +869,7 @@ CONFLICT (content): Merge conflict in TCPEchoServer.java
 Automatic merge failed; fix conflicts and then commit the result.
 ```
 
-Oops again! We couldn't merge the files because both of them had the same (or nearby) lines of code edited and Git cannot decide which version is the correct one.
+Oops! Again! We couldn't merge the files because both of them had the same (or nearby) lines of code edited and Git cannot decide which version is the correct one.
 
 So, we need to do the job ourselves! And nothing better for that than revisiting the [resolving conflicts](#resolving-conflicts) section of this document.
 
@@ -887,17 +888,38 @@ String stringInvertedCapitalization = invertCase(reversedInputLine);
 int lowerCaseCount = numberOfLowerCaseChars(stringInvertedCapitalization);
 
 // Output
-out.println("[There are " + lowerCaseCount + " lowercase characters] " + stringInvertedCapitalization);
+out.println(stringInvertedCapitalization);
+out.println("[" + lowerCaseCount + " lowercase characters]");
 ```
 
-And now we follow the standard procedure of compiling, testing, commiting and pushing our files, assumind that everything went smoothly:
+In this case, we also need to implement some changes to the client's side, in order to properly receive the processed output
+from the server's side.
+
+For that we implemented this code:
 
 ```
-1. git add TCPEchoServer.java
-2. javac TCPEchoServer.java
+while ((userInput = stdIn.readLine()) != null) {
+                
+    out.println(userInput);
+
+    // Receives processed string
+    String processed = in.readLine();
+    System.out.println(processed);
+
+    // Receives lowercase count
+    System.out.println(in.readLine());
+
+}
+```
+
+And now we follow the standard procedure of compiling, testing, commiting and pushing our files, assuming that everything went smoothly:
+
+```
+1. git add TCPEchoServer.java TCPEchoClient.java
+2. javac TCPEchoServer.java TCPEchoClient.java
 3. java TCPEchoServer 8000 & (running the server in background in port 8000)
 4. java TCPEchoClient 127.0.0.1 8000 (opening the client using the loopback IP and port 8000)
-5. git commit -m "integrated new lowercase count feature on the TCPEcho server side" (after realizing that the code works)
+5. git commit -m "integrated new lowercase count feature on the TCPEcho server and client" (after realizing that the code works)
 6. git push
 7. git tag 1.3.0 (new minor version with a new feature)
 8. git push --tags
@@ -916,7 +938,7 @@ git log --oneline --graph --decorate
 And we should get something similar to this at this point:
 
 ```
-* 5221901 (tag: 1.3.0) integrated new lowercase count feature on the TCPEcho server side
+* 5221901 (tag: 1.3.0) integrated new lowercase count feature on the TCPEcho server and client
 *   da47995 Merge branch 'master' of github.com:devops2526-1251995-1252009/devops2526-1251995-1252009
 |\
 | * b7fd3c0 implemented new lowercase count feature on the TCPEchoServer
@@ -929,7 +951,7 @@ And we should get something similar to this at this point:
 ```
 We can identify the commit with the bug with the hash 5221901. Since the commit was already pushed to the remote repository, our safest option is to use `git revert`.
 
-This will not rewrite our history and we will instead fix the bug with a new commit. It is usually the standard practice in collaboration projects.
+This will not rewrite our history, and we will instead fix the bug with a new commit. It is usually the standard practice in collaboration projects.
 
 So, we can run
 
@@ -950,13 +972,13 @@ And we should get a similar result to this, showing the activity and different c
 | Author: Vitor Barros <1252009@isep.ipp.pt>
 | Date:   Thu Nov 13 15:00:15 2025 +0000
 | 
-|     Revert "integrated new lowercase count feature on the TCPEcho server side"
+|     Revert "integrated new lowercase count feature on the TCPEcho server and client"
 | 
 * commit 52219016ef13178a061579b69d97428c6d46d835 (tag: 1.3.0)
 | Author: Vitor Barros <1252009@isep.ipp.pt>
 | Date:   Thu Nov 13 15:00:15 2025 +0000
 | 
-|     integrated new lowercase count feature on the TCPEcho server side
+|     integrated new lowercase count feature on the TCPEcho server and client
 | 
 *   commit da47995f89464b3b430e51693c984c457ccaf9aa
 |\  Merge: b278b6e 27dc9ca
@@ -1008,6 +1030,8 @@ This indicates that a new revert commit was created. As a result, our working fi
 
 That being said, these are the changes to the code that will be undone:
 
+On the server side:
+
 ```
 // Counting lower case characters
 int lowerCaseCount = numberOfLowerCaseChars(stringInvertedCapitalization);
@@ -1016,7 +1040,24 @@ int lowerCaseCount = numberOfLowerCaseChars(stringInvertedCapitalization);
 out.println("[There are " + lowerCaseCount + " lowercase characters] " + stringInvertedCapitalization);
 ```
 
-After this reversal process, we can fix the remaining bugs in the code and proceed with business as usual by adding, commiting and pushing files to our repositories.
+And on the client side:
+
+```
+while ((userInput = stdIn.readLine()) != null) {
+                
+    out.println(userInput);
+
+    // Receives processed string
+    String processed = in.readLine();
+    System.out.println(processed);
+
+    // Receives lowercase count
+    System.out.println(in.readLine());
+
+}
+```
+
+After this reversal process, we can fix the remaining bugs in the code and proceed with business as usual by adding, committing and pushing files to our repositories.
 ___
 ### Last considerations
 
@@ -1037,19 +1078,28 @@ On the reversal of the previous chapter, we decided to revert the entire project
 
 Although we can use git log to show us a global overview of the project's history, we can use more specific commands to pinpoint specific information about the project.
 
-to show which is the repository’s default branch we can run
+to show which is the repository’s default branch we can run:
 
 ```
-git symbolic-ref refs/remotes/origin/HEAD
+git remote show origin
 ```
 
-giving us the result
+A command that gives us information about the remote repository named origin. It gives us the result:
 
 ```
-refs/remotes/origin/master
+* remote origin
+  Fetch URL: git@github.com:devops2526-1251995-1252009/devops2526-1251995-1252009.git
+  Push  URL: git@github.com:devops2526-1251995-1252009/devops2526-1251995-1252009.git
+  HEAD branch: master
+  Remote branch:
+    master tracked
+  Local branch configured for 'git pull':
+    master merges with remote master
+  Local ref configured for 'git push':
+    master pushes to master (up to date)
 ```
 
-Well, we know our default branch is the *master* because, besides we creating it, it's the only branch in this first part!
+We can tell the default branch of our local repository by checking the HEAD branch: *master*. Well, it's also our only branch at this point, so it would be an easy guess!
 
 to know when the last commit was made, we can run `git log`, or more specifically:
 
@@ -1057,7 +1107,7 @@ to know when the last commit was made, we can run `git log`, or more specificall
 git log -1
 ```
 
-And get a similar result to this:
+And get the latest commit made in the repository. Ex:
 
 ```
 commit 7e23e2e5e30bc01e1ed3f4cd3318a0c9167a92aa (HEAD -> master)
@@ -1067,13 +1117,13 @@ Date:   Sun Nov 16 20:28:40 2025 +0000
     README.md file updated - finished Git set up and commands section
 ```
 
-To show how many unique contributors have commited to the repository, we can run the `git shortlog` command, dividing the commits by contributor. We can use the following version of the command:
+To show how many unique contributors have commited to the repository, we can run the `git shortlog` command, which divides the commits by contributor. We can use the following version of the command:
 
 ```
 git shortlog -s -n
 ```
    
-`-s` shows the number of commits per author and `-n` sorts the numbert of commits by descending order.
+`-s` shows the number of commits per author and `-n` sorts the numbers of commits by descending order.
 
 And get a similar result to this:
 
@@ -1090,12 +1140,12 @@ Et voilà! With this tutorial we:
 
 - learned how to set up and configure a local repository;
 - learned how to setup a remote repository;
-- understood Git's worflow and main commands;
+- understood Git's workflow and main commands;
 - learned how to resolve conflicts in Git;
 - developed and implemented all the required app features by using Git with only one branch;
 - used the `git log` command to view the commit history of our repository;
 - reverted the changes to a specific commit and explored alternative ways to achieve the same objective;
-- used `git symbolic-ref`, a command that can read, change, or delete files that store references to show us our default branch;
+- used `git remote show origin`, a command that shows detailed information about the remote repository named origin;
 - used `git log -1` to pinpoint the latest commit made;
 - used `git shortlog` to identify unique contributors to the repository.
 
@@ -1516,19 +1566,19 @@ Unlike Git, Subversion does not support a file similar to .gitignore, where we c
 Instead, we will need to configure them manually for **each directory**, as the `svn:ignore` command is directory specific.
 
 For ease of use, we decided to create a .txt file (you can decide to hide them or not), for each directory, with the list of files we want ignored. Afterwards we can add the content of those files 
-to the list of the svn repository's ignored files. This way, we always have the ignored files list at hand, and we can quickly update and reconfigure the svn ignore files list.
+to the list of the SVN repository's ignored files. This way, we always have the ignored files list at hand, and we can quickly update and reconfigure the svn ignore files list.
 
 It's not the only way to do it, but it is handier when dealing with a large number of ignored files.
 
 Let's take the root folder as our example.
 
-First, we need to create a .txt file with the type of files we don't want svn to track:
+First, we need to create a .txt file with the type of files we don't want SVN to track:
 
 ```
 nano -l root-igonore.txt
 ```
 
-And then populate it with the type of files you want svn to not track. The syntax is almost the same as in the .gitignore file:
+And then populate it with the type of files you want SVN to not track. The syntax is almost the same as in the .gitignore file:
 
 ```
 *.log
@@ -1648,7 +1698,7 @@ It's also important to notice that, in Git, it is possible to rewrite the histor
 
 #### Tags
 
-Tags function differently in Subvervion, when compared to Git.
+Tags function differently in Subversion, when compared to Git.
 
 In Subversion, tags are **copies of a specific directory at a certain revision**, usually placed in a `/tags` folder in the repository. They point us to a specific revision that has significance, such as a release or milestone.
 
@@ -1766,31 +1816,11 @@ The problem is exactly the same as the Git one, so we recommend you to revisit t
 
 #### Design of the solution
 
-The design of the solution will be, again,  very similar to the one we used for Git. We just adapted it to include the tools provided by Assembla.
+The design of the solution will be, again, very similar to the one we used for Git. We just adapted it to include the tools provided by Assembla (in this case we used **ticket list** instead of **issues**).
 
-Lets breakdown the requested functionalities into smaller chunks. We'll need some new methods on the code to:
+The design solution will be in every other way identical to the one [described in Chapter 1](#design-of-the-solution).
 
-- reverse the order of characters of the input string;
-- invert the capitalization of the input string;
-- count the amount of lowercase characters on the output string.
-
-For ease of implementation, it was decided to divide the implementation pipeline of this class assignment in several steps. We used Assembla's **ticket list** tool to create tasks and allocate them to project collaborators.
-
-For this section of the class assignment, the **tickets** included:
-
-
-1. Develop new features for the TCPEcho app using Assembla
-    1. Implement a String reversal feature
-    2. Implement a case reversal feature
-    3. Implement the count of lower case characters
-    4. Update README.md
-
-
-Each of these tickets was allocated to one, or both of the collaborators, depending on the task.
-
-Since we are working on a single branch, we will end up with a simpler, linear commit history, but also the real possibility of more conflicts in our files, since we will be having two people (Marcelo and Vítor) working at once on the same files.  
-
-Another thing to consider, because we are working in a centralised VCS, is that there are fewer possibilities for error management when compared to Git. 
+Another thing to consider, because we are working in a centralised VCS, is that there are fewer possibilities for error management when compared to Git (no local repository or staging area - less "buffers" for our files). 
 
 #### Implementation
 
@@ -1852,9 +1882,9 @@ And that's the implementation of our first requested feature!
 
 *This issue was allocated to Marcelo Rocha*
 
-Let's assume that Marcelo waited until Vítor finished implementing his allocated issue (let's imagine Vítor did some small formatting changes on TCPEchoServer).
+Let's assume that Marcelo waited until Vítor finished implementing his allocated issue (let's imagine Vítor did some small formatting changes on the README file).
 
-The first thing to do was to update our local working copy in order to receive the changes made by Vítor to the TCPEchoServer.java file:
+The first thing to do was to update our local working copy in order to receive the changes made by Vítor to the project, or otherwise SVN will not allow us to commit.
 
 ```
 svn update
@@ -1909,21 +1939,33 @@ Assuming that the tests will all work, we could just do this on our terminal:
 ```
 Another requested feature implemented!
 
-At this point, we can run `svn log` just to check the history of our commits:
+At this point, we can run `svn log` just to check out the history of our commits:
 
 ```
 ------------------------------------------------------------------------
-r4 | marcelosiro | 2025-11-18 02:26:42 +0000 (Ter, 18 Nov 2025) | 1 line
+r7 | marcelosiro | 2025-11-18 01:20:57 +0000 (Ter, 18 Nov 2025) | 1 line
+
+Tagging current revision as version 1.2.0
+------------------------------------------------------------------------
+r6 | marcelosiro | 2025-11-18 02:26:42 +0000 (Ter, 18 Nov 2025) | 1 line
 
 implemented new string with capitalization swap on the TCPEchoServer
 ------------------------------------------------------------------------
-r3 | vitorhsbarros | 2025-11-18 02:20:23 +0000 (Ter, 18 Nov 2025) | 1 line
+r5 | vitorhsbarros | 2025-11-18 02:20:23 +0000 (Ter, 18 Nov 2025) | 1 line
 
-some formatting changes in TCPEchoServer
+some formatting changes in README
 ------------------------------------------------------------------------
-r2 | marcelosiro | 2025-11-18 02:19:49 +0000 (Ter, 18 Nov 2025) | 1 line
+r4 | marcelosiro | 2025-11-18 01:20:57 +0000 (Ter, 18 Nov 2025) | 1 line
+
+Tagging current revision as version 1.1.0
+------------------------------------------------------------------------
+r3 | marcelosiro | 2025-11-18 02:19:49 +0000 (Ter, 18 Nov 2025) | 1 line
 
 implemented new string reversal feature on the TCPEchoServer
+------------------------------------------------------------------------
+r2 | marcelosiro | 2025-11-18 01:20:57 +0000 (Ter, 18 Nov 2025) | 1 line
+
+Tagging current revision as version 1.0.0
 ------------------------------------------------------------------------
 r1 | marcelosiro | 2025-11-18 01:20:57 +0000 (Ter, 18 Nov 2025) | 1 line
 
@@ -1931,10 +1973,273 @@ Added README, ignore .txt files and TCPEcho files
 
 ```
 
+
 ##### #Step 3 *Implementing the count of lower case characters*
+
+*This issue was allocated to Marcelo Rocha*
+
+Let's assume that before Marcelo started to work on step 3 of the implementation, Vitor altered some lines of code in the same file and then committed.
+
+A new method for counting the lower case characters of a string was created:
+
+```
+public static int numberOfLowerCaseChars (String word) {
+
+    int counter = 0;
+
+    for (int i = 0; i < word.length(); i++) {
+
+        if (Character.isLowerCase(word.charAt(i))) {
+
+            counter++;
+
+        }
+
+    }
+
+    return counter;
+
+}
+```
+
+And, before implementing the feature on the server's output, Marcelo tried to commit his work. So:
+
+```
+svn commit -m "implemented new lowercase count feature on the TCPEchoServer"
+
+```
+
+And we got an output similar to this:
+
+```
+svn: Commit failed (details follow):
+svn: Out of date: TCPEchoServer.java
+```
+
+SVN doesn't let us commit our files if someone else already updated the file we are trying to commit (similar to the git push/pull dynamic).
+
+So, we need to update our file!
+
+```
+svn update TCPEchoServer.java
+```
+
+but then...
+
+```
+C    TCPEchoServer.java
+Conflict discovered in 'TCPEchoServer.java'.
+Select: (p) postpone, (df) diff-full, (e) edit, (mc) mine-conflict, (tc) theirs-conflict
+```
+
+Uh oh! we got a conflict! So we need to manage it before proceeding. C (from conflict) marks the files that have conflicted information between the repository and our working copy.
+
+Additionally, SVN will create the following files in the working directory:
+
+```
+TCPEchoServer.java (file with conflict markers <<<<<< ====== >>>>>)
+TCPEchoServer.java.mine (our version before updating)
+TCPEchoServer.java.rOLDREV (the base revision)
+TCPEchoServer.java.rNEWREV (the repository version)
+```
+
+So, we must manually edit TCPEchoServer.java (with all the conflict markers) and when we're done, we mark it as resolved:
+
+```
+svn resolve --accept working TCPEchoServer.java
+```
+And finally, we can successfully commit our changes:
+
+```
+svn commit -m "Resolved conflicts and added lowercase count feature"
+```
+
+Great! now we can continue implementing the new features in the app.
+
+We transformed the output on the server side:
+
+```
+// String Reversal
+String reversedInputLine = stringReversal(inputLine);
+
+// String invert capitalization
+String stringInvertedCapitalization = invertCase(reversedInputLine);
+
+// Counting lower case characters
+int lowerCaseCount = numberOfLowerCaseChars(stringInvertedCapitalization);
+
+// Output
+out.println(stringInvertedCapitalization);
+out.println("[" + lowerCaseCount + " lowercase characters]");
+```
+
+And changed the client side to accommodate more outputs from the server side:
+
+```
+while ((userInput = stdIn.readLine()) != null) {
+                
+    out.println(userInput);
+
+    // Receives processed string
+    String processed = in.readLine();
+    System.out.println(processed);
+
+    // Receives lowercase count
+    System.out.println(in.readLine());
+
+}
+```
+
+And now we follow the standard procedure of compiling, testing, commiting and pushing our files, assuming that everything went smoothly:
+
+```
+1. javac TCPEchoServer.java TCPEchoClient.java
+2. java TCPEchoServer 8000 & (running the server in background in port 8000)
+3. java TCPEchoClient 127.0.0.1 8000 (opening the client using the loopback IP and port 8000)
+4. svn commit -m "integrated new lowercase count feature on the TCPEcho server and client" (after realizing that the code works)
+5. svn copy ^/CA1 ^/tags/1.3.0 -m "Tagging current revision as version 1.3.0"
+6. svn list ^/tags (to verify the new created tag)
+```
+
+We pretty much had our job done at this point, but let's also assume that after the commit, Marcelo found a bug and needed to revert his changes.
+
+What to do? We can start by refreshing the concepts learned at the [undoing and fixing in Subversion](#undoing-and-fixing-1) chapter.
+
+We should firstly identify the commit we want to revert to. For that we can run:
+
+```
+svn log
+```
+
+And we should get something similar to this at this point:
+
+```
+------------------------------------------------------------------------
+r11 | marcelosiro | 2025-11-18 02:26:42 +0000 (Ter, 18 Nov 2025) | 1 line
+
+Tagging current revision as version 1.3.0
+------------------------------------------------------------------------
+r10 | marcelosiro | 2025-11-18 02:26:42 +0000 (Ter, 18 Nov 2025) | 1 line
+
+integrated new lowercase count feature on the TCPEcho server and client
+------------------------------------------------------------------------
+r9 | marcelosiro | 2025-11-18 02:26:42 +0000 (Ter, 18 Nov 2025) | 1 line
+
+Resolved conflicts and added lowercase count feature
+------------------------------------------------------------------------
+r8 | vitorhsbarros | 2025-11-18 02:26:42 +0000 (Ter, 18 Nov 2025) | 1 line
+
+some small alterations in TCPEchoServer
+------------------------------------------------------------------------
+r7 | marcelosiro | 2025-11-18 01:20:57 +0000 (Ter, 18 Nov 2025) | 1 line
+
+Tagging current revision as version 1.2.0
+------------------------------------------------------------------------
+r6 | marcelosiro | 2025-11-18 02:26:42 +0000 (Ter, 18 Nov 2025) | 1 line
+
+implemented new string with capitalization swap on the TCPEchoServer
+------------------------------------------------------------------------
+r5 | vitorhsbarros | 2025-11-18 02:20:23 +0000 (Ter, 18 Nov 2025) | 1 line
+
+some formatting changes in README
+------------------------------------------------------------------------
+r4 | marcelosiro | 2025-11-18 01:20:57 +0000 (Ter, 18 Nov 2025) | 1 line
+
+Tagging current revision as version 1.1.0
+------------------------------------------------------------------------
+r3 | marcelosiro | 2025-11-18 02:19:49 +0000 (Ter, 18 Nov 2025) | 1 line
+
+implemented new string reversal feature on the TCPEchoServer
+------------------------------------------------------------------------
+r2 | marcelosiro | 2025-11-18 01:20:57 +0000 (Ter, 18 Nov 2025) | 1 line
+
+Tagging current revision as version 1.0.0
+------------------------------------------------------------------------
+r1 | marcelosiro | 2025-11-18 01:20:57 +0000 (Ter, 18 Nov 2025) | 1 line
+
+Added README, ignore .txt files and TCPEcho files
+```
+We can identify the commit with the bug with the hash 5221901. Since the commit was already pushed to the remote repository, our safest option is to use `git revert`.
+
+This will not rewrite our history, and we will instead fix the bug with a new commit. It is usually the standard practice in collaboration projects.
+
+So, we can run
+
+```
+1. git revert 5221901
+2. git push
+```
+Then, we can check again our log with
+
+```
+git log --graph --decorate
+```
+
+And we should get a similar result to this, showing the activity and different contributors:
+
+```
+* commit abcd1236ef13178a061579b69d97428c6d46d835
+| Author: Vitor Barros <1252009@isep.ipp.pt>
+| Date:   Thu Nov 13 15:00:15 2025 +0000
+| 
+|     Revert "integrated new lowercase count feature on the TCPEcho server and client"
+| 
+* commit 52219016ef13178a061579b69d97428c6d46d835 (tag: 1.3.0)
+| Author: Vitor Barros <1252009@isep.ipp.pt>
+| Date:   Thu Nov 13 15:00:15 2025 +0000
+| 
+|     integrated new lowercase count feature on the TCPEcho server and client
+| 
+*   commit da47995f89464b3b430e51693c984c457ccaf9aa
+|\  Merge: b278b6e 27dc9ca
+| | Author: Vitor Barros <1252009@isep.ipp.pt>
+| | Date:   Sun Nov 16 13:29:34 2025 +0000
+| | 
+| |     Merge branch 'master' of github.com:devops2526-1251995-1252009/devops2526-1251995-1252009
+| |     
+| |     Resolved pull conflicts
+| | 
+| * commit 5221901ceef5cc82e77efeb8b6433113f5c9342d
+| | Author: Vitor Barros <1251995@isep.ipp.pt>
+| | Date:   Thu Nov 13 16:45:28 2025 +0000
+| | 
+| |     implemented new lowercase count feature on the TCPEchoServer
+| | 
+* | commit b7fd3c0d7f3a3525e130b27c3f09d4fe9bb621e2 (tag: 1.2.0)
+|/  Author: Marcelo Rocha <1251995@isep.ipp.pt>
+|   Date:   Thu Nov 13 16:22:37 2025 +0000
+| 
+|     implemented new case reversal feature on the TCPEcho server side
+| 
+* commit 55fe2656ef13178a061579b69d97428c6d46d835 (tag: 1.1.0)
+| Author: Vitor Barros <1252009@isep.ipp.pt>
+| Date:   Thu Nov 13 15:00:15 2025 +0000
+| 
+|     implemented new string reversal feature on the TCPEcho server side
+| 
+* commit c6d90f810e1047e3209e9553f1d74c222ab6a3cd (tag: 1.0.0)
+| Author: Vitor Barros <1252009@isep.ipp.pt>
+| Date:   Wed Nov 12 19:07:04 2025 +0000
+| 
+|     added the required files for the exercise TCPEchoClient.java and TCPEchoServer to the repository.
+| 
+* commit c55b161310d79957935ae8e0ab8b8618edc666e5
+| Author: Marcelo Rocha <1251995@isep.ipp.pt>
+| Date:   Wed Nov 12 17:35:43 2025 +0000
+| 
+|     added .gitignore file to project
+| 
+* commit 6a516d958132163e023a9b8920f6749d3e4c191b
+  Author: vitorhsbarros <1252009@isep.ipp.pt>
+  Date:   Wed Nov 12 16:14:56 2025 +0000
+  
+      Initial commit
+```
+
 
 ## Last Considerations
 
+There are different ways of doing similar things, and for the sake of what's requested for the class assignment, it's important to state them:
 
 #### Show repository activity and contributors
 
@@ -1962,158 +2267,6 @@ svn log --quiet | awk -F '|' '{print $2}' | sort | uniq
 ## Summary of part 1 of CA1 (Subversion Workflow)
 
 
-
-# Glossary of Commands
-## Git
-
-🔹 Setup & Configuration
-
-git config --global user.name "Your Name"
-Set your global username.
-
-git config --global user.email "you@example.com"
-Set your global email.
-
-git config --global pull.rebase false
-Choose merge as default pull behavior.
-
-⸻
-
-🔹 Creating & Cloning Repos
-
-git init
-Creates a new local repository in the current folder.
-
-git clone <URL>
-Copies a remote repository (GitHub) to your computer.
-
-⸻
-
-🔹 Checking Status & History
-
-git status
-Shows changed files, staged files, and what’s going on.
-
-git log
-Shows the commit history.
-
-git log --oneline --graph --all
-Compact visual history of branches.
-
-⸻
-
-🔹 Adding & Committing
-
-git add <file>
-Stage a file to include in the next commit.
-
-git add .
-Stage all changes.
-
-git commit -m "message"
-Save staged changes as a commit.
-
-git commit --amend
-Modify the last commit (message or contents).
-
-⸻
-
-🔹 Working With Branches
-
-git branch
-List local branches.
-
-git branch <name>
-Create a new branch.
-
-git checkout <branch>
-Switch to another branch.
-
-git checkout -b <name>
-Create and switch to a new branch.
-
-git switch <branch>
-A newer/safer way to switch branches.
-
-⸻
-
-🔹 Pushing & Pulling
-
-git push
-Send your local commits to GitHub.
-
-git push -u origin <branch>
-Push a branch for the first time and set upstream.
-
-git pull
-Fetch changes from GitHub and merge them.
-
-git fetch
-Download remote changes without merging.
-
-⸻
-
-🔹 Merging & Rebasing
-
-git merge <branch>
-Combine another branch into your current branch.
-
-git rebase <branch>
-Rewrite your commits on top of another branch (advanced).
-
-⸻
-
-🔹 Undoing & Fixing
-
-git checkout -- <file>
-Discard changes in a file (restore from last commit).
-
-git restore <file>
-Newer version of the same thing.
-
-git restore --staged <file>
-Remove a file from staging (undo git add).
-
-git reset --hard
-Reset EVERYTHING to the last commit (⚠️ destructive).
-
-git reset --soft HEAD~1
-Undo last commit but keep the changes staged.
-
-⸻
-
-🔹 Stash
-
-git stash
-Temporarily hide your changes.
-
-git stash pop
-Apply stashed changes and remove them from stash.
-
-⸻
-
-🔹 Remote Repos
-
-git remote -v
-Show remote URLs (like GitHub).
-
-git remote add origin <URL>
-Connect a local repo to GitHub.
-
-⸻
-
-🔹 Tags (versioning)
-
-git tag <name>
-Create a lightweight tag.
-
-git tag -a <name> -m "message"
-Annotated tag.
-
-git push --tags
-Push all tags to GitHub.
-
-<hr style="height:2px; background-color:dodgerblue;">
 
 # Comandos usados no subversion
 
