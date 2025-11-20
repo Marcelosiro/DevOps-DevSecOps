@@ -62,13 +62,13 @@ public class TCPEchoServer {
 
                     out.println(stringInvertedCapitalization);
                     out.println("[" + lowerCaseCount + " lowercase characters]");
-                    //out.println(lowerCaseCount);
-                    //
-                    //for (int i = 0; i < lowerCaseCount; i++) {
-                    //
-                    //    out.println("DevOps is cool!");
-                    //
-                    //}
+                    out.println(lowerCaseCount);
+
+                    for (int i = 0; i < lowerCaseCount; i++) {
+
+                        out.println("DevOps is cool!");
+
+                    }
 
 
                 }
