@@ -64,7 +64,7 @@ public class TCPEchoServer {
 
                     out.println("[" + lowerCaseCount + " lowercase characters]");
 
-
+                    //Algumas linhas extras para conflito
 
                 }
     
