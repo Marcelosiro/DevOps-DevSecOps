@@ -1965,7 +1965,7 @@ At this point, we can run `svn log` just to check out the history of our commits
 
 ```
 ------------------------------------------------------------------------
-r7 | marcelosiro | 2025-11-18 01:20:57 +0000 (Ter, 18 Nov 2025) | 1 line
+r7 | marcelosiro | 2025-11-18 02:30:57 +0000 (Ter, 18 Nov 2025) | 1 line
 
 Tagging current revision as version 1.2.0
 ------------------------------------------------------------------------
@@ -1977,15 +1977,15 @@ r5 | vitorhsbarros | 2025-11-18 02:20:23 +0000 (Ter, 18 Nov 2025) | 1 line
 
 some formatting changes in README
 ------------------------------------------------------------------------
-r4 | marcelosiro | 2025-11-18 01:20:57 +0000 (Ter, 18 Nov 2025) | 1 line
+r4 | marcelosiro | 2025-11-18 02:13:57 +0000 (Ter, 18 Nov 2025) | 1 line
 
 Tagging current revision as version 1.1.0
 ------------------------------------------------------------------------
-r3 | marcelosiro | 2025-11-18 02:19:49 +0000 (Ter, 18 Nov 2025) | 1 line
+r3 | marcelosiro | 2025-11-18 01:50:49 +0000 (Ter, 18 Nov 2025) | 1 line
 
 implemented new string reversal feature on the TCPEchoServer
 ------------------------------------------------------------------------
-r2 | marcelosiro | 2025-11-18 01:20:57 +0000 (Ter, 18 Nov 2025) | 1 line
+r2 | marcelosiro | 2025-11-18 01:40:40 +0000 (Ter, 18 Nov 2025) | 1 line
 
 Tagging current revision as version 1.0.0
 ------------------------------------------------------------------------
@@ -1994,7 +1994,6 @@ r1 | marcelosiro | 2025-11-18 01:20:57 +0000 (Ter, 18 Nov 2025) | 1 line
 Added README, ignore .txt files and TCPEcho files
 
 ```
-
 
 ##### #Step 3 *Implementing the count of lower case characters*
 
@@ -2137,23 +2136,23 @@ And we should get something similar to this at this point:
 
 ```
 ------------------------------------------------------------------------
-r11 | marcelosiro | 2025-11-18 02:26:42 +0000 (Ter, 18 Nov 2025) | 1 line
+r11 | marcelosiro | 2025-11-18 02:55:42 +0000 (Ter, 18 Nov 2025) | 1 line
 
 Tagging current revision as version 1.3.0
 ------------------------------------------------------------------------
-r10 | marcelosiro | 2025-11-18 02:26:42 +0000 (Ter, 18 Nov 2025) | 1 line
+r10 | marcelosiro | 2025-11-18 02:51:42 +0000 (Ter, 18 Nov 2025) | 1 line
 
 integrated new lowercase count feature on the TCPEcho server and client
 ------------------------------------------------------------------------
-r9 | marcelosiro | 2025-11-18 02:26:42 +0000 (Ter, 18 Nov 2025) | 1 line
+r9 | marcelosiro | 2025-11-18 02:45:42 +0000 (Ter, 18 Nov 2025) | 1 line
 
 Resolved conflicts and added lowercase count feature
 ------------------------------------------------------------------------
-r8 | vitorhsbarros | 2025-11-18 02:26:42 +0000 (Ter, 18 Nov 2025) | 1 line
+r8 | vitorhsbarros | 2025-11-18 02:40:42 +0000 (Ter, 18 Nov 2025) | 1 line
 
 some small alterations in TCPEchoServer
 ------------------------------------------------------------------------
-r7 | marcelosiro | 2025-11-18 01:20:57 +0000 (Ter, 18 Nov 2025) | 1 line
+r7 | marcelosiro | 2025-11-18 02:30:57 +0000 (Ter, 18 Nov 2025) | 1 line
 
 Tagging current revision as version 1.2.0
 ------------------------------------------------------------------------
@@ -2165,15 +2164,15 @@ r5 | vitorhsbarros | 2025-11-18 02:20:23 +0000 (Ter, 18 Nov 2025) | 1 line
 
 some formatting changes in README
 ------------------------------------------------------------------------
-r4 | marcelosiro | 2025-11-18 01:20:57 +0000 (Ter, 18 Nov 2025) | 1 line
+r4 | marcelosiro | 2025-11-18 02:13:57 +0000 (Ter, 18 Nov 2025) | 1 line
 
 Tagging current revision as version 1.1.0
 ------------------------------------------------------------------------
-r3 | marcelosiro | 2025-11-18 02:19:49 +0000 (Ter, 18 Nov 2025) | 1 line
+r3 | marcelosiro | 2025-11-18 01:50:49 +0000 (Ter, 18 Nov 2025) | 1 line
 
 implemented new string reversal feature on the TCPEchoServer
 ------------------------------------------------------------------------
-r2 | marcelosiro | 2025-11-18 01:20:57 +0000 (Ter, 18 Nov 2025) | 1 line
+r2 | marcelosiro | 2025-11-18 01:40:40 +0000 (Ter, 18 Nov 2025) | 1 line
 
 Tagging current revision as version 1.0.0
 ------------------------------------------------------------------------
@@ -2181,83 +2180,76 @@ r1 | marcelosiro | 2025-11-18 01:20:57 +0000 (Ter, 18 Nov 2025) | 1 line
 
 Added README, ignore .txt files and TCPEcho files
 ```
-We can identify the commit with the bug with the hash 5221901. Since the commit was already pushed to the remote repository, our safest option is to use `git revert`.
+We can identify the commit with the bug as r10. Since the commit was already pushed to the remote repository, our safest option is to use a reverse merge: `svn merge -c`.
 
-This will not rewrite our history, and we will instead fix the bug with a new commit. It is usually the standard practice in collaboration projects.
+This will do permanent changes in the repository, but will keep the history intact. After, we can just do a new commit the reverse merge, and our repository will be reverted to the revision that we did the reverse merge.
 
-So, we can run
+So, if we want to do a reverse merge in revision 10, we can run:
 
 ```
-1. git revert 5221901
-2. git push
+svn merge -c -10 https://eu-subversion.assembla.com/svn/devops2526-1251995-1252009^devops2526-1251995-1252009.devops2526-1251995-1252009/
+svn commit -m "Reverted revision 10"
 ```
 Then, we can check again our log with
 
 ```
-git log --graph --decorate
+svn log
 ```
 
-And we should get a similar result to this, showing the activity and different contributors:
+And we should get a similar result to this, indicating our reverse merge:
 
 ```
-* commit abcd1236ef13178a061579b69d97428c6d46d835
-| Author: Vitor Barros <1252009@isep.ipp.pt>
-| Date:   Thu Nov 13 15:00:15 2025 +0000
-| 
-|     Revert "integrated new lowercase count feature on the TCPEcho server and client"
-| 
-* commit 52219016ef13178a061579b69d97428c6d46d835 (tag: 1.3.0)
-| Author: Vitor Barros <1252009@isep.ipp.pt>
-| Date:   Thu Nov 13 15:00:15 2025 +0000
-| 
-|     integrated new lowercase count feature on the TCPEcho server and client
-| 
-*   commit da47995f89464b3b430e51693c984c457ccaf9aa
-|\  Merge: b278b6e 27dc9ca
-| | Author: Vitor Barros <1252009@isep.ipp.pt>
-| | Date:   Sun Nov 16 13:29:34 2025 +0000
-| | 
-| |     Merge branch 'master' of github.com:devops2526-1251995-1252009/devops2526-1251995-1252009
-| |     
-| |     Resolved pull conflicts
-| | 
-| * commit 5221901ceef5cc82e77efeb8b6433113f5c9342d
-| | Author: Vitor Barros <1251995@isep.ipp.pt>
-| | Date:   Thu Nov 13 16:45:28 2025 +0000
-| | 
-| |     implemented new lowercase count feature on the TCPEchoServer
-| | 
-* | commit b7fd3c0d7f3a3525e130b27c3f09d4fe9bb621e2 (tag: 1.2.0)
-|/  Author: Marcelo Rocha <1251995@isep.ipp.pt>
-|   Date:   Thu Nov 13 16:22:37 2025 +0000
-| 
-|     implemented new case reversal feature on the TCPEcho server side
-| 
-* commit 55fe2656ef13178a061579b69d97428c6d46d835 (tag: 1.1.0)
-| Author: Vitor Barros <1252009@isep.ipp.pt>
-| Date:   Thu Nov 13 15:00:15 2025 +0000
-| 
-|     implemented new string reversal feature on the TCPEcho server side
-| 
-* commit c6d90f810e1047e3209e9553f1d74c222ab6a3cd (tag: 1.0.0)
-| Author: Vitor Barros <1252009@isep.ipp.pt>
-| Date:   Wed Nov 12 19:07:04 2025 +0000
-| 
-|     added the required files for the exercise TCPEchoClient.java and TCPEchoServer to the repository.
-| 
-* commit c55b161310d79957935ae8e0ab8b8618edc666e5
-| Author: Marcelo Rocha <1251995@isep.ipp.pt>
-| Date:   Wed Nov 12 17:35:43 2025 +0000
-| 
-|     added .gitignore file to project
-| 
-* commit 6a516d958132163e023a9b8920f6749d3e4c191b
-  Author: vitorhsbarros <1252009@isep.ipp.pt>
-  Date:   Wed Nov 12 16:14:56 2025 +0000
-  
-      Initial commit
+------------------------------------------------------------------------
+r12 | marcelosiro | 2025-11-18 03:10:42 +0000 (Ter, 18 Nov 2025) | 1 line
+
+Reverted revision 10
+------------------------------------------------------------------------
+r11 | marcelosiro | 2025-11-18 02:55:42 +0000 (Ter, 18 Nov 2025) | 1 line
+
+Tagging current revision as version 1.3.0
+------------------------------------------------------------------------
+r10 | marcelosiro | 2025-11-18 02:51:42 +0000 (Ter, 18 Nov 2025) | 1 line
+
+integrated new lowercase count feature on the TCPEcho server and client
+------------------------------------------------------------------------
+r9 | marcelosiro | 2025-11-18 02:45:42 +0000 (Ter, 18 Nov 2025) | 1 line
+
+Resolved conflicts and added lowercase count feature
+------------------------------------------------------------------------
+r8 | vitorhsbarros | 2025-11-18 02:40:42 +0000 (Ter, 18 Nov 2025) | 1 line
+
+some small alterations in TCPEchoServer
+------------------------------------------------------------------------
+r7 | marcelosiro | 2025-11-18 02:30:57 +0000 (Ter, 18 Nov 2025) | 1 line
+
+Tagging current revision as version 1.2.0
+------------------------------------------------------------------------
+r6 | marcelosiro | 2025-11-18 02:26:42 +0000 (Ter, 18 Nov 2025) | 1 line
+
+implemented new string with capitalization swap on the TCPEchoServer
+------------------------------------------------------------------------
+r5 | vitorhsbarros | 2025-11-18 02:20:23 +0000 (Ter, 18 Nov 2025) | 1 line
+
+some formatting changes in README
+------------------------------------------------------------------------
+r4 | marcelosiro | 2025-11-18 02:13:57 +0000 (Ter, 18 Nov 2025) | 1 line
+
+Tagging current revision as version 1.1.0
+------------------------------------------------------------------------
+r3 | marcelosiro | 2025-11-18 01:50:49 +0000 (Ter, 18 Nov 2025) | 1 line
+
+implemented new string reversal feature on the TCPEchoServer
+------------------------------------------------------------------------
+r2 | marcelosiro | 2025-11-18 01:40:40 +0000 (Ter, 18 Nov 2025) | 1 line
+
+Tagging current revision as version 1.0.0
+------------------------------------------------------------------------
+r1 | marcelosiro | 2025-11-18 01:20:57 +0000 (Ter, 18 Nov 2025) | 1 line
+
+Added README, ignore .txt files and TCPEcho files
 ```
 
+After this reversal process, we can redo the code and proceed with business as usual by committing files to our repository.
 
 ## Last Considerations
 
@@ -2265,116 +2257,79 @@ There are different ways of doing similar things, and for the sake of what's req
 
 #### Show repository activity and contributors
 
-Branch working on
+We can use more specific commands to pinpoint specific information about the project.
 
-In SVN, there isn’t a concept of a “default branch” in the same way as Git. 
+In SVN, there isn’t a concept of a “default branch” in the same way as Git.
 SVN is directory-based, and the default/main line of development is simply whatever folder you choose to treat as your main branch — usually trunk (by convention) or the repository root if trunk doesn’t exist.
 
+Let's run the command:
 
+```
 svn info
-•	URL → shows which path in the repository your working copy is tracking.
-•	The folder you checked out (e.g., CA1) is the branch you are working on.
-•	If you want to see the default/main branch, look at ^/trunk or the root.
+```
 
+This gives us a lot of information about the repository:
 
-last commit
+```
+Path: .
+Working Copy Root Path: /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009_svn/devops2526-1251995-1252009^devops2526-1251995-1252009.devops2526-1251995-1252009
+URL: https://eu-subversion.assembla.com/svn/devops2526-1251995-1252009%5Edevops2526-1251995-1252009.devops2526-1251995-1252009
+Relative URL: ^/
+Repository Root: https://eu-subversion.assembla.com/svn/devops2526-1251995-1252009%5Edevops2526-1251995-1252009.devops2526-1251995-1252009
+Repository UUID: 4cd83213-068e-45b9-b7df-4b0596e35894
+Revision: 12
+Node Kind: directory
+Schedule: normal
+Last Changed Author: vitorhsbarros
+Last Changed Rev: 12
+Last Changed Date: 2025-11-18 23:26:05 +0000 (Ter, 18 Nov 2025)
+```
 
+We can tell the default branch of our local repository by checking URL, which gives us the full path to our working copy in the repository (devops2526-1251995-1252009^devops2526-1251995-1252009.devops2526-1251995-1252009)
+
+to know when the last commit was made, we can run `git log`, or more specifically:
+
+```
 svn log -r HEAD
+```
 
-uniq contributors
+And get the latest commit made in the repository. Ex:
 
-svn log --quiet
+```
+------------------------------------------------------------------------
+r20 | vitorhsbarros | 2025-11-18 23:47:18 +0000 (Ter, 18 Nov 2025) | 1 line
+
+Tagging revision 6 as version 1.3.0
+------------------------------------------------------------------------
+```
+
+To show how many unique contributors have commited to the repository, we can run a combination of commands with the `svn log --quiet`. We can do:
+
+```
 svn log --quiet | awk -F '|' '{print $2}' | sort | uniq
+```
+
+This will get the second argument of the list (name of the contributors), sort them and show only the unique results.
+
+We will get a similar result to this:
+
+```
+ marcelosiro 
+ vitorhsbarros 
+```
 
 ## Summary of part 1 of CA1 (Subversion Workflow)
 
+All done! With this SVN tutorial we:
 
+- learned how to set up and configure a SVN repository;
+- understood SVN's workflow and main commands;
+- learned how to resolve conflicts in SVN;
+- developed and implemented all the required app features by using SVN with only one branch;
+- used the `svn log` command to view the commit history of our repository;
+- reverted the changes to a specific commit;
+- used `svn info`, a command that shows detailed information about our repository;
+- used `svn log -r HEAD` to pinpoint the latest commit made;
+- used a combination of commands based on `svn log --quiet` to identify unique contributors to the repository.
 
-# Comandos usados no subversion
-
-O SVN lê a configuração do directório do utilizador
-
-cria pasta .subversion se nao existir
-```
-mkdir -p ~/.subversion
-```
-
-cria o ficheiro config
-```
-nano ~/.subversion/config
-```
-configurar o editor de texto
-```
-[helpers]
-editor-cmd = nano
-```
-o SVN (Subversion) não é necessário configurar username e email localmente como no Git.
-
-O autor do commit é determinado pelo username que usaste para autenticar no servidor SVN
-
-Não existe configuração local de email ou nome no cliente SVN.
-
-<hr style="height:2px; background-color:dodgerblue;">
-
-
-
-
-## Criar uma conexao ssh com o assemble
-```
-ssh-keygen -t ed25519 -C "1251995@isep.ipp.pt"
-```
-damos um nome ao ficheiro e pass
-
-configuramos o ficheiro de configuraçao SSH
-```
-nano ~/.ssh/config
-```
-adicionamos ao ficheiro de configuraçao ssh
-e colocamos o username criado no Assembla
-podemos ver aqui a confugraçao que fizemos para SSH do Git
-```
-#GitHub
-Host github.Host github.com
-  HostName github.com
-  User git
-  AddKeysToAgent yes
-  IdentityFile ~/.ssh/id_rsa
-
-#Assembla
-Host assembla
-    HostName subversion.assembla.com
-    User marcelosiro
-    IdentityFile ~/.ssh/ssh-key-assembla
-```
-Adiciona a tua chave privada ao ssh-agente
-``` 
-eval "$(ssh-agent -s)"
-ssh-add --apple-use-keychain ~/.ssh/ssh-key-assembla
-```
-
-
-
-<hr style="height:2px; background-color:dodgerblue;">
-
-## HTTPS connection
-
-comando para criar um clone do repositorio remoto assembla por HTTPS
-```
-svn checkout https://eu-subversion.assembla.com/svn/devops2526-1251995-1252009^devops2526-1251995-1252009.devops2526-1251995-1252009/
-```
-pass do utilizador mac
-
-username no assembla
-
-pass no assembla
-
-<hr style="height:2px; background-color:dodgerblue;">
-
-## Ficheiro .svnignore
-
-Criar o ficheiro oculto .svnignore, com parametros a ignorar.
-O ficheiro ignore funciona diferente no Subversion, é necessario aplicar o ficheiro no SVN para funcionar
-```
-svn propset svn:ignore -F .svnignore .
-```
-
+We are now ready for part 2!
