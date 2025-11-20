@@ -52,16 +52,24 @@ public class TCPEchoClient {
 
             while ((userInput = stdIn.readLine()) != null) {
 
-                //System.out.println(in.readLine());
-
                 out.println(userInput);
 
+                // Receives processed string
                 String processed = in.readLine();
                 System.out.println(processed);
 
+                // Receives lowercase count
                 System.out.println(in.readLine());
 
-
+                // Receices lowercase number of messages from server
+                //int count = Integer.parseInt(in.readLine());
+                //
+                //for (int i = 0; i < count; i++) {
+                //
+                //    String message = in.readLine();
+                //    System.out.println(message);
+                //
+                //}
 
             }
 
