@@ -17,6 +17,8 @@ This document is divided in three chapters:
 3. **Subversion** 
 - And finally, the third part will be focusing on the implementation of one selected alternative VCS on the same software development pipeline from the first part of this document - **Subversion**
 
+This technical report is shaped like a tutorial. We invite the reader to only refer to the chapters and subchapters needed. If any additional info is needed to perform a task, some references will be present for other parts of this document.
+
 >Note: All the members of this group use Mac computers, so every command and action taken on this technical report are based on the assumption that the reader is on a macOS environment.
 
 <hr style="height:2px; background-color:navajowhite;">
@@ -518,6 +520,7 @@ Changes from the branch you are merging
 To solve these conflicts we need first to:
 
 - identify the conflicted files by using `git status`;
+- eventually check what are the differences between files by using `git diff`;
 - open the conflicted files and edit them manually;
 - decide what to keep (keep our version, the remote version or a combination of both);
   - We need to delete all conflict markers (<<<<<<<, =======,>>>>>>>) after resolving;
@@ -528,7 +531,73 @@ After this process, Git will create a merge commit of our resolved files.
 
 There is also the possibility of aborting the merge by running `git merge --abort`.
 
-<hr style="height:2px; background-color:dodgerblue;">
+___
+
+#### Managing Branches
+
+It's very rare nowadays in software development to have a single development branch in a repository. New features and fixes are worked on different branches before being merged into the main branch.
+
+The main branch is usually reserved for true and tested working versions of the application we are developing, and thus we should create other branches to implement new features that are not ready to see the light of day yet.
+
+It's also important to notice that Git,  when creating new branch, does not create full duplicates of the project we are working on. A branch is simply a pointer to a commit and only new commits diverge. In summary, a branch is simply a file that stores the 40-character SHA-1 hash of the commit it refers to.
+
+Moving between branches **will restore the working directory to the snapshot referenced by the branch we moved to**.
+
+So, let's learn a few commands to create, verify and navigate branches on Git:
+
+- `git branch <name of new branch>`will create a new branch with a name of our choice;
+- `git switch -c <name of new branch>` will create a new branch and switch to it in one single command;
+- `git branch` will give us the list of available branches and indicate the one we are currently on with a `*`;
+- `git log` (an old faithful!) will also indicate the current location of our branches and the HEAD pointer reference (which branch we are working on);
+- `git switch <name of branch>` will switch between our current branch and the one we chose;
+- `git checkout <name of branch>` allows us to do the same, but it's an overload command that can control different unrelated behaviours (like branches, restoring files or moving to a specific commit), so it's maybe a good idea to stick with the simpler one.
+- `git branch -d <name of branch>` will delete the branch we are refering to.
+
+> It's important to notice that git won't allow you to switch branches if our working directory or staging area has uncommitted changes that conflict with the branch we want to checkout.
+
+In these situations we can:
+
+- `git stash` to temporarily save our work before switching branches;
+- `git stash apply` to restore the files but keep the stash in history;
+- `git stash pop` to restore the files and delete the stash;
+- `git stash list` to list our current stashes.
+
+To merge branches (bringing forked histories back together) we need to use `git switch` to the branch we want to update and then `git merge`to bring the changes into it:
+
+- `git switch <branch we want to update>` moving to the branch we want to update;
+- `git merge <branch with changes you want to bring to our current branch>` merging the branch we want with our current branch.
+
+If there aren't any divergent commits, Git will not create a new merge commit, and it will just advance the pointer (fast-forward merge). If there are [conflicts](#resolving-conflicts), they will need to be resolved and Git will create a new merge commit. 
+
+A merge commit is special because it has more than one parent.
+
+##### Sharing Branches
+
+Often times we need to share branches. 
+
+If we're working on a team, we will need to work on a separate branch from our main/master while working in this new feature!
+
+For that, there are some commands worth noticing:
+
+- To share a local branch:
+  - `git push <remote> <branch we want to share>` to send our local branch to our remote repository of choice (GitHub in our case);
+  - `git fetch` will give collaborates an updated version of the server with a reference to the newly created branch.
+
+Fetched branches don't automatically become local branches we can edit. For that we need to create a new local branch that tracks the remote branch.
+
+- `git switch -c <new branch name> <remote>/<remote branch>` will create a new local branch that starts from the same commit as the remote branch.
+
+Pulling from a remote branch and merging them into our existing local branch is a similar process to merging two branches, this time one being from the remote server:
+
+- `git switch <branch we want to update>` to switch to the branch (that tracks the repository branch) we want to update;
+- `git pull <remote> <remote branch>` to fetch and merge the remote branch with our current branch.
+
+> We always need to create a local tracking branch before pulling from the server, otherwise Git will not allow us to perform a pull operation from a remote branch.
+
+To delete a remote branch we can run the command:
+
+- `git push <remote> --delete <branch we want to delete>`
+___
 
 ## Final First Steps
 
