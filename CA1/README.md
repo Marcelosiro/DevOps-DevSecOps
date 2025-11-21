@@ -535,9 +535,9 @@ ___
 
 #### Managing Branches
 
-It's very rare nowadays in software development to have a single development branch in a repository. New features and fixes are worked on different branches before being merged into the main branch.
+It's very rare nowadays in software development to have a single development branch in a repository. New features and fixes are worked on different branches before being merged into the master branch.
 
-The main branch is usually reserved for true and tested working versions of the application we are developing, and thus we should create other branches to implement new features that are not ready to see the light of day yet.
+The master branch is usually reserved for true and tested working versions of the application we are developing, and thus we should create other branches to implement new features that are not ready to see the light of day yet.
 
 It's also important to notice that Git,  when creating new branch, does not create full duplicates of the project we are working on. A branch is simply a pointer to a commit and only new commits diverge. In summary, a branch is simply a file that stores the 40-character SHA-1 hash of the commit it refers to.
 
@@ -575,13 +575,13 @@ A merge commit is special because it has more than one parent.
 
 Often times we need to share branches. 
 
-If we're working on a team, we will need to work on a separate branch from our main/master while working in this new feature!
+If we're working on a team, we will need to work on a separate branch from our master/master while working in this new feature!
 
 For that, there are some commands worth noticing:
 
 - To share a local branch:
   - `git push <remote> <branch we want to share>` to send our local branch to our remote repository of choice (GitHub in our case);
-  - `git fetch` will give collaborates an updated version of the server with a reference to the newly created branch.
+  - `git fetch` updates your local repository with references to any new remote branches and commits, without modifying your working directory.
 
 Fetched branches don't automatically become local branches we can edit. For that we need to create a new local branch that tracks the remote branch.
 
@@ -1854,6 +1854,57 @@ Unlike Git, SVN will not create a special merge commit. Instead, the resolved ch
 There is also the possibility of aborting the merge by simply reverting the working copy `svn revert <file>`.
 
 This concludes the *setting up* phase of both our Subversion version control system, and we are now ready to advance to our Subversion case study!
+
+#### Managing Branches
+
+In Subversion, it’s also common to work on multiple branches rather than committing everything directly to the main line of development. Branches are often used for developing new features, fixing bugs, or maintaining stable releases.
+
+The main branch (usually called trunk) represents the stable, tested version of the project. New work is typically done in feature branches or release branches to avoid disturbing the main line until changes are ready.
+
+However, unlike Git, SVN branches are full copies of the project at a given revision. These copies are cheap and efficient because SVN internally stores differences rather than duplicating all files. However, Git is still king in this regard, as it is much cheaper and efficient. 
+
+Essentially, a branch in SVN is a separate directory in the repository, usually under /branches/<branch-name>.
+
+When you switch between branches using SVN commands, your working copy is updated to reflect the state of the branch you switched to.
+
+So, let's learn a few commands to create, verify and navigate branches on SVN:
+
+- `svn copy https://repo.url/trunk https://repo.url/branches/<branch-name> -m "Creating branch <branch-name>"` this is the act of creating a branch on SVN, where it basically copies the main branch directory (trunk) to a new directory (branches);
+- `svn checkout https://repo.url/branches/<branch-name>` this creates a new local working copy of the new branch;
+- `svn switch https://repo.url/branches/<branch-name>` to switch between branches in our local working copy;
+- `svn list https://repo.url/branches` to list the remote branches of the project;
+- `svn update` to sync our local working directory with the central repository;
+
+To merge branches we need to, similarly to Git:
+
+- `svn switch https://repo.url/trunk` switch to the branch we want to update;
+- `svn merge https://repo.url/branches/<feature-branch>` merge the changes from the feature branch;
+
+If any [conflicts](#resolving-conflicts-1) appear, they will need to be solved before moving on.
+
+Afterwards, we need to commit to finish the merging process:
+
+- `svn commit -m "Merged <feature-branch> into trunk"`
+
+Unlike Git, SVN will always record the changes in this merge as a normal revision in our history. This means that every commit to any branch is visible to the entire team immediately after commit.
+
+##### Sharing Branches
+
+This process is simpler than Git, since we are working with a centralized repository.
+
+We just need to checkout the branch we want (and this will create a new folder on the branches folder of our local working copy):
+
+- `svn checkout https://repo.url/branches/<branch-name>`
+
+Update the working copy:
+
+- `svn update` 
+
+And we are good to go!
+
+If we want to delete a branch in our repository, we can run the following command:
+
+- `svn delete https://repo.url/branches/<branch-name> -m "Deleting branch <branch-name>"`
 
 <hr style="height:2px; background-color:dodgerblue;">
 
