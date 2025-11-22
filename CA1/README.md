@@ -39,8 +39,10 @@ This technical report is shaped like a tutorial. We invite the reader to only re
         - [Checking status, history and differences](#checking-status-history-and-differences)
         - [Undoing and fixing](#undoing-and-fixing)
         - [Tags](#tags)
-        - [Resolving conflicts](#undoing-and-fixing)
+        - [Resolving conflicts](#resolving-conflicts)
+        - [Managing Branches](#managing-branches)
     - [Final first steps](#final-first-steps)
+    - [Sharing Branches](#sharing-branches)
   - [Implementing new features on the TCPEcho client/server apps](#implementing-new-features-on-the-tcpecho-clientserver-apps)
     - [Using Git with no Branches](#using-git-with-no-branches)
       - [Analysis of the problem](#analysis-of-the-problem)
@@ -49,10 +51,20 @@ This technical report is shaped like a tutorial. We invite the reader to only re
         - [#Step 1: Implementing a String reversal feature](#step-1-implementing-a-string-reversal-feature)
         - [#Step 2: Implementing a case reversal feature](#step-2-implementing-a-case-reversal-feature)
         - [#Step 3: Implementing the count of lower case characters of the output string](#step-3-implementing-the-count-of-lower-case-characters-of-the-output-string)
-      - [Last considerations](#last-considerations)
+      - [Last considerations](#last-considerations)    
         - [Alternative ways to revert specific changes within a commit](#alternative-ways-to-revert-specific-changes-within-a-commit)
         - [Show repository activity and contributors](#show-repository-activity-and-contributors)
     - [Summary of part 1 of CA1](#summary-of-part-1-of-ca1)
+  -[Implementing new features on TPEcho client/server apps with branches])(#)
+    - [Using git with branches]
+      - [Analysis of the problem]
+      - [Design of the solution]
+      - [Implementation]
+        -[#Step 1: Creating a local branch client]
+        - ds
+        - fd
+        - fe
+        - 
 - [Chapter 2 - An overview of alternative version control systems](#an-overview-of-alternative-version-control-systems)
   - [Local Version Control Systems](#local-version-control-systems-lvcs)
   - [Centralized Version Control Systems](#centralized-version-control-systems-cvcs)
@@ -65,40 +77,28 @@ This technical report is shaped like a tutorial. We invite the reader to only re
     - [5. Revision Control System](#5-revision-control-system-rcs)
   - [Situations Where They Might Be Used](#situations-where-they-might-be-used)
   - [Design of Solution With Alternative Tools](#design-of-solution-with-alternative-tools)
-    - [1. Mercurial](#1-mercurial)
+    - [1. Mercurial](#1-mercurial-hg)
     - [2. Perforce](#2-perforce)
     - [3. Revision Control System](#3-rcs)
-  - [Local Version Control Systems]()
-  - [Centralized Version Control Systems]()
-  - [Distributed Version Control Systems]()
-  - [Alternative Tools Compared to Git]()
-    - [1. Mercurial]()
-    - [2. Subversion]()
-    - [3. Fossil]()
-    - [4. Perforce]()
-    - [5. Revision Control System]()
-  - [Situations Where They Might Be Used]()
-  - [Design of Solution With Alternative Tools]()
-    - [1. Mercurial]()
-    - [2. Fossil]()
-    - [3. Revision Control System]()
-- [Chapter 3 - Subversion]()
+- [Chapter 3 - Subversion](#chapter-3---subversion)
   - [Before everything - Installing and Setting up Subversion](#before-everything---installing-and-setting-up-git)
       - [Creating a Subversion Repository](#creating-a-subversion-repository)
-      - [Checking out a repository](#)
-      - [README.md and ignored files](#)
-      - [Understanding Subversion Workflow](#)
-          - [Main Subversion commands](#)
-              - [Adding and commiting files](#)
-              - [Checking status, history and differences](#)
-              - [Undoing and fixing](#)
-              - [Tags](#)
-              - [Resolving conflicts](#)
-  - [Implementing new features on the TCPEcho client/server apps in Subversion](#)
-      - [Using Subversion with no Branches](#)
-          - [Analysis of the problem](#)
-          - [Design of the solution](#)
-          - [Implementation](#)
+      - [Checking out a repository](#checking-out-a-repository)
+      - [README.md and ignored files](#readme-and-configuring-ignored-files)
+      - [Understanding Subversion Workflow](#understanding-subversion-workflow)
+          - [Main Subversion commands](#main-subversion-commands)
+              - [Adding and commiting files](#adding-and-commiting-files-1)
+              - [Checking status, history and differences](#checking-status-history-and-differences-1)
+              - [Undoing and fixing](#undoing-and-fixing-1)
+              - [Tags](#tags-1)
+              - [Resolving conflicts](#resolving-conflicts-1)
+              - [Managing Branches](#managing-branches-1)
+              - [Sharing Branches](#sharing-branches-1)
+  - [Implementing new features on the TCPEcho client/server apps in Subversion](#implementing-new-features-on-the-tcpecho-clientserver-apps-in-subversion)
+      - [Using Subversion with no Branches](#using-subversion-with-no-branches)
+          - [Analysis of the problem](#analysis-of-the-problem-1)
+          - [Design of the solution](#design-of-the-solution-1)
+          - [Implementation](#implementation-1)
               - [#Step 1: Implementing a String reversal feature](#step-1-implementing-a-string-reversal-feature)
               - [#Step 2: Implementing a case reversal feature](#step-2-implementing-a-case-reversal-feature)
               - [#Step 3: Implementing the count of lower case characters of the output string](#step-3-implementing-the-count-of-lower-case-characters-of-the-output-string)
@@ -106,6 +106,7 @@ This technical report is shaped like a tutorial. We invite the reader to only re
               - [Alternative ways to revert specific changes within a commit](#alternative-ways-to-revert-specific-changes-within-a-commit)
               - [Show repository activity and contributors](#show-repository-activity-and-contributors)
       - [Summary of part 1 of CA1 - Subversion](#summary-of-part-1-of-ca1)
+  - 
 - [Glossary of commands]()
   - [Git]()
   - [Git]()
@@ -1221,6 +1222,294 @@ Et voilà! With this tutorial we:
 We are now ready for part 2!
 
 <hr style="height:2px;">
+
+## Using Git with branches
+
+In this part, we will use multiple Git branches to create a collaborative workflow, instead of working directly on the master branch.
+<hr style="height:2px;">
+
+#### Analysis of the Problem
+
+In this part of the assignment, the goal was to extend the TCPEcho applications by building on the features implemented in Part 1, while using Git branches to organize the development of the new feature.
+
+The new feature to be implemented consists of:
+- Sending the message "DevOps is cool!" from the server to the client.
+- Repeating this message a number of times equal to the count of lowercase characters in the processed input string (after reversal and capitalization inversion). 
+- Updating the client to correctly read and display all returned data from the server.
+
+The final stream of information in socket based client-server apps will look like the following:
+
+Server
+
+- Transformations (from Part 1):
+  - Reverse the characters of the input string;
+  - Invert the capitalization of the string;
+  - Count the number of lowercase characters.
+- New feature (Part 2):
+  - Send the message “DevOps is cool!” repeated according to the lowercase character count.
+
+Client
+- Receive all data sent by the server and display it in the correct order
+
+All main transformations and calculations occur on the server side, while the client is updated to properly receive, interpret, and present multiple outputs from the server.
+
+In addition, the assignment required us to:
+- Create a new branch named cool-devops to implement the new feature.
+- Merge the completed work into the main branch and tag the final version.
+- Introduce conflicting edits across branches to demonstrate Git’s merge conflict resolution process.
+
+#### Design of solution
+
+Let’s break down the requested task and our workflow into smaller parts, focusing on branches, implementation, and merging processes.
+
+As requested, for this part of the assignment, we created and used several branches to organize our work:
+- `master`: The main branch where  a stable version of the application is stored;
+- `client`: A branch created to implement client-side updates and separate the development from master;
+- `cool-devops`: A shared branch, where we implemented the new feature of sending the message “DevOps is cool!” multiple times.
+
+The `cool-devops` branch was shared so that both of members (Marcelo Rocha and Vítor Hugo Barros) could collaborate on the same feature simultaneously. This allowed us to work in parallel while keeping changes isolated from the main branch until they were tested and ready to be merged.
+
+For the implementation of the new feature, we reused the methods developed in Part 1, including:
+- `stringReversal(String input)` – reverses the characters of the input string;
+- `invertCase(String input)` – inverts the capitalization of each character;
+- `numberOfLowerCaseChars(String input)` – counts the number of lowercase characters.
+
+Once the new feature was implemented on the cool-devops and client branches, we merged both branches together, tested the integrated feature, and then merged the client branch into master.
+To synchronize our work with the remote repository, we created a pull request. This allowed us to review and integrate changes in a controlled manner, ensuring that the main branch always contained a stable and fully tested version of the application.
+
+
+For ease of implementation, we decided to divide the development of this assignment into several steps. We used GitHub's issues tool to create tasks and allocate them between the collaborators. 
+
+For this section of the assignment, the issues included:
+
+2. Develop new features for the TCPEcho app using Git with several branches: 
+   1. Create a local branch named client; 
+   2. Create and share the cool-devops branch;
+   3. Implement the “DevOps is cool!” message generator function on the cool-devops branch;
+   4. Update the TCPEchoClient to handle the new feature on the client branch;
+   5. Merge cool-devops into client and test the integrated feature;
+   6. Merge the client branch into master;
+   7. Perform a pull request on GitHub to integrate and finalize changes;
+   8. Update README.md.
+
+As in the previous part of the assignment, each issue was assigned to one or both collaborators, depending on the nature of the task.
+<hr style="height:2px;">
+
+#### Setup phase
+
+##### #Step 1: *Create a local branch named client*
+
+*This issue was allocated to both members*
+
+This was the setup phase. Before starting any new feature, we created a separate branch called client so we could update the TCPEchoClient file without affecting the master branch.
+```
+git branch client
+```
+___
+##### #Step 2: *Create and share the cool-devops branch*
+
+*This issue was allocated to Vitor Hugo Barros*
+
+Now let's create the cool-devops branch locally, which will be used to develop the server-side feature. 
+
+
+We can create the branch and switch to it using this comand:
+``` 
+git switch -c cool-devops
+``` 
+*Note: If you did not use this command to create the cool-devops branch, make sure you are in it before continuing.*
+
+Afterward, let's share the branch to the remote repository so that it is available for both collaborators:
+```
+git push -u origin cool-devops
+```
+This command pushes the local cool-devops branch to the remote repository `origin` and sets the upstream tracking, which means future `git push` and `git pull` commands will automatically know which remote branch to synchronize with.
+
+With this, we now have a shared branch.
+
+Now, The other collaborator should fetch the branch from the remote repository and switch to it locally so they can start working on it. **He should be on the master branch**.
+
+```
+git fetch origin
+git switch -c cool-devops origin/cool-devops
+```
+`git fetch origin` downloads all branches and updates from the remote.
+`git switch -c cool-devops origin/cool-devops` creates a local branch named cool-devops that tracks the remote branch and switches to it.
+___
+##### #Step 3: *Implement the “DevOps is cool!” message generator function*
+
+```javascript
+String inputLine;
+while ((inputLine = in.readLine()) != null){
+
+    System.out.println("server received " + inputLine.length() + " bytes");
+
+    // String Reversal 
+    String
+    reversedInputLine = stringReversal(inputLine);
+
+    // String invert capitalization
+    String
+    stringInvertedCapitalization = invertCase(reversedInputLine);
+
+    // Counting lower case characters
+    int
+    lowerCaseCount = numberOfLowerCaseChars(stringInvertedCapitalization);
+
+    // Output
+
+    out.println(stringInvertedCapitalization);
+    out.println("[" + lowerCaseCount + " lowercase characters]");
+    out.println(lowerCaseCount);
+
+    for (int i = 0;i < lowerCaseCount;i++){
+        
+        out.println("DevOps is cool!");
+        
+    }
+    
+}
+```
+
+
+
+___
+##### #Step 4: *Update the TCPEchoClient to handle the new feature*
+
+
+```javascript
+while ((userInput = stdIn.readLine()) != null) {
+
+    //System.out.println(in.readLine());
+
+    out.println(userInput);
+
+    // Receives processed string
+    String processed = in.readLine();
+    System.out.println(processed);
+
+    // Receives lowercase count
+    System.out.println(in.readLine());
+
+    // Receives lowercase number of messages from server
+    int count = Integer.parseInt(in.readLine());
+
+    for (int i = 0; i < count; i++) {
+
+        String message = in.readLine();
+        System.out.println(message);
+
+    }
+
+}
+```
+
+___
+##### #Step 5: *Merge cool-devops into client and test the integrated feature*
+
+
+___
+##### #Step 6: *Merge the client branch into master*
+
+___
+##### #Step 7: *Perform a pull request on GitHub to integrate and finalize changes*
+
+___
+
+___
+```   
+|  
+*    9364066 merged client with master
+|\   
+| *  f0fdee8 updated the protocol on the TCPEcho client
+* |    1bf0cbd merged cool-devops with master
+|\ \   
+| | | 
+| | |  
+| | |   
+| | |     
+| * | f20b0cd (tag: 2.1.0) implemented new fetuare that sends a message DevOps is cool! to TCPEchoServer file
+| * | db8aa05 some small modifications to TCPEcho client and server
+| |/  
+* / 86c246a some small change to TCPEcho Server to cause merging conflicts
+|/  
+* e0dfb63 (tag: ca1-part1) Completed CA1 - part1 of README file
+|
+```
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 # An overview of alternative version control systems
 
