@@ -55,16 +55,20 @@ This technical report is shaped like a tutorial. We invite the reader to only re
         - [Alternative ways to revert specific changes within a commit](#alternative-ways-to-revert-specific-changes-within-a-commit)
         - [Show repository activity and contributors](#show-repository-activity-and-contributors)
     - [Summary of part 1 of CA1](#summary-of-part-1-of-ca1)
-  -[Implementing new features on TPEcho client/server apps with branches])(#)
-    - [Using git with branches]
-      - [Analysis of the problem]
-      - [Design of the solution]
-      - [Implementation]
-        -[#Step 1: Creating a local branch client]
-        - ds
-        - fd
-        - fe
-        - 
+    - [Using git with branches](#using-git-with-branches)
+      - [Analysis of the problem](#analysis-of-the-problem-1)
+      - [Design of the solution](#design-of-solution)
+      - [Implementation](#implementation-1)
+        - [#Step 1: Creating a local branch client](#step-1-create-a-local-branch-named-client)
+        - [#Step 2: Create and share the cool-devops branch](#step-2-create-and-share-the-cool-devops-branch)
+        - [#Step 3: Implement the “DevOps is cool!” message generator function](#step-3-implement-the-devops-is-cool-message-generator-function)
+        - [#Step 4: Update the TCPEchoClient to handle the new feature](#step-4-update-the-tcpechoclient-to-handle-the-new-feature)
+        - [#Step 5: Merge cool-devops branch into client and test the feature](#step-5-merge-cool-devops-into-client-and-test-the-integrated-feature)
+        - [#Step 6: Merge client branch into master and perform a pull request](#step-6-merge-client-branch-into-master-and-perform-a-pull-request)
+        - [Repository log](#repository-log)
+    - [Last considerations](#last-considerations-1)
+      - [Show Local Branches and Their Remote Tracking Branches]()
+    - [Summary of part 2 of CA1](#summary-of-part-2-of-ca1-git-workflow)
 - [Chapter 2 - An overview of alternative version control systems](#an-overview-of-alternative-version-control-systems)
   - [Local Version Control Systems](#local-version-control-systems-lvcs)
   - [Centralized Version Control Systems](#centralized-version-control-systems-cvcs)
@@ -1237,19 +1241,17 @@ The new feature to be implemented consists of:
 - Repeating this message a number of times equal to the count of lowercase characters in the processed input string (after reversal and capitalization inversion). 
 - Updating the client to correctly read and display all returned data from the server.
 
-The final stream of information in socket based client-server apps will look like the following:
+By the end of the implementation, the server and client will exchange information in the following order:
+- Server
+  - Transformations (from Part 1):
+    - Reverse the characters of the input string;
+    - Invert the capitalization of the string;
+    - Count the number of lowercase characters.
+  - New feature (Part 2):
+    - Send the message “DevOps is cool!” repeated according to the lowercase character count.
 
-Server
-
-- Transformations (from Part 1):
-  - Reverse the characters of the input string;
-  - Invert the capitalization of the string;
-  - Count the number of lowercase characters.
-- New feature (Part 2):
-  - Send the message “DevOps is cool!” repeated according to the lowercase character count.
-
-Client
-- Receive all data sent by the server and display it in the correct order
+- Client
+  - Receive all data sent by the server and display it in the correct order
 
 All main transformations and calculations occur on the server side, while the client is updated to properly receive, interpret, and present multiple outputs from the server.
 
@@ -1257,6 +1259,8 @@ In addition, the assignment required us to:
 - Create a new branch named cool-devops to implement the new feature.
 - Merge the completed work into the main branch and tag the final version.
 - Introduce conflicting edits across branches to demonstrate Git’s merge conflict resolution process.
+
+___
 
 #### Design of solution
 
@@ -1288,14 +1292,13 @@ For this section of the assignment, the issues included:
    3. Implement the “DevOps is cool!” message generator function on the cool-devops branch;
    4. Update the TCPEchoClient to handle the new feature on the client branch;
    5. Merge cool-devops into client and test the integrated feature;
-   6. Merge the client branch into master;
-   7. Perform a pull request on GitHub to integrate and finalize changes;
-   8. Update README.md.
+   6. Merge client branch into master and perform a pull request; 
+   7. Update README.md.
 
 As in the previous part of the assignment, each issue was assigned to one or both collaborators, depending on the nature of the task.
 <hr style="height:2px;">
 
-#### Setup phase
+#### Implementation
 
 ##### #Step 1: *Create a local branch named client*
 
@@ -1333,50 +1336,62 @@ Now, The other collaborator should fetch the branch from the remote repository a
 git fetch origin
 git switch -c cool-devops origin/cool-devops
 ```
-`git fetch origin` downloads all branches and updates from the remote.
-`git switch -c cool-devops origin/cool-devops` creates a local branch named cool-devops that tracks the remote branch and switches to it.
+- `git fetch origin` downloads all branches and updates from the remote.
+- `git switch -c cool-devops origin/cool-devops` creates a local branch named cool-devops that tracks the remote branch and switches to it.
+
+If we run git branch now, we should see all the necessary branches available locally:
+```
+  client
+* cool-devops
+  master
+```
+
+To create merge conflicts with the client branch later, we add a small note in the TCPEchoClient.java and TCPEchoServer files.
 ___
+
 ##### #Step 3: *Implement the “DevOps is cool!” message generator function*
 
+*This issue was allocated to Marcelo Rocha*
+
+Firstly, let’s recall what we did in Part 1: in the server loop, we read the client’s input, reversed the string, inverted its capitalization, counted the lowercase characters, and sent both the transformed string and the lowercase count back to the client.
+
+Now, we need to extend this functionality with the new feature:
+
 ```javascript
-String inputLine;
-while ((inputLine = in.readLine()) != null){
-
-    System.out.println("server received " + inputLine.length() + " bytes");
-
-    // String Reversal 
-    String
-    reversedInputLine = stringReversal(inputLine);
-
-    // String invert capitalization
-    String
-    stringInvertedCapitalization = invertCase(reversedInputLine);
-
-    // Counting lower case characters
-    int
-    lowerCaseCount = numberOfLowerCaseChars(stringInvertedCapitalization);
-
     // Output
 
     out.println(stringInvertedCapitalization);
     out.println("[" + lowerCaseCount + " lowercase characters]");
     out.println(lowerCaseCount);
 
-    for (int i = 0;i < lowerCaseCount;i++){
+    for (int i = 0; i < lowerCaseCount; i++){
         
         out.println("DevOps is cool!");
         
     }
-    
-}
 ```
 
+- First, we send the processed string and the count of lowercase characters to the client;
+- Then, we send the number of lowercase characters so the client knows how many times to expect the message “DevOps is cool!”;
+- Finally, the server sends the message “DevOps is cool!” repeated that many times.
 
+After implementing the feature locally, we need to commit the changes on the cool-devops branch:
+```
+git add TCPEchoServer.java
+git commit -m "Implemented 'DevOps is cool!' message generator"
+```
+Next, we need to push the branch to the remote repository so the other collaborator can fetch it:
+```
+git push origin cool-devops
+```
 
+To create merge conflicts with the client branch later, we also add a small note in the TCPEchoClient.java file.
 ___
 ##### #Step 4: *Update the TCPEchoClient to handle the new feature*
 
+*This issue was allocated to Vitor Hugo Barros*
 
+To handle the new server feature, we need to updated the TCPEchoClient on the client branch so it can read and display all the extra data from the server. So:
 ```javascript
 while ((userInput = stdIn.readLine()) != null) {
 
@@ -1403,113 +1418,194 @@ while ((userInput = stdIn.readLine()) != null) {
 
 }
 ```
+Here’s what happens in a nutshell:
+- We send the user input to the server;
+- The client receives the processed string and prints it;
+- Then it reads how many lowercase characters were in the string;
+- Lastly, it prints each “DevOps is cool!” message — one for every lowercase letter.
 
+After implementing the feature locally, we need to commit the changes on the client branch:
+```
+git add TCPEchoClient.java
+git commit -m "Updated the protocol on the TCPEcho client"
+```
 ___
 ##### #Step 5: *Merge cool-devops into client and test the integrated feature*
 
+_This issue was allocated to Vitor Hugo Barros_
+
+After completing the server-side feature in the cool-devops branch and the client-side updates in the client branch, we need to integrate the two branches to test the feature.
+
+First, we switch to client branch:
+```
+git switch client
+```
+and then merge cool-devops branch to client:
+```
+git merge cool-devops
+```
+Since we previously added some small notes to the files, conflicts may appear. We resolve them by following the steps described in the [resolving conflicts](#resolving-conflicts) section of this document.
+
+Once resolved, we perform tests:
+```
+1. javac TCPEchoServer.java TCPEchoClient.java 
+2. java TCPEchoServer 8000 & (running the server in background in port 8000)
+3. java TCPEchoClient 127.0.0.1 8000 (opening the client using the loopback IP and port 8000)
+```
+Assuming that the tests will all work, there's nothing to commit.
 
 ___
-##### #Step 6: *Merge the client branch into master*
+##### #Step 6: *Merge client branch into master and perform a pull request*
 
-___
-##### #Step 7: *Perform a pull request on GitHub to integrate and finalize changes*
+_This issue was allocated to Marcelo Rocha_
 
-___
+Now that our new feature development is tested and finalized, we can integrate it into the operational line by merging it into the master branch!
+As before, some conflicts may appear during the merge, but we can resolve them just like we did previously.
 
-___
-```   
-|  
-*    9364066 merged client with master
-|\   
-| *  f0fdee8 updated the protocol on the TCPEcho client
-* |    1bf0cbd merged cool-devops with master
-|\ \   
-| | | 
-| | |  
-| | |   
-| | |     
-| * | f20b0cd (tag: 2.1.0) implemented new fetuare that sends a message DevOps is cool! to TCPEchoServer file
-| * | db8aa05 some small modifications to TCPEcho client and server
-| |/  
-* / 86c246a some small change to TCPEcho Server to cause merging conflicts
-|/  
-* e0dfb63 (tag: ca1-part1) Completed CA1 - part1 of README file
-|
+```
+git switch master
+git merge client
+```
+Congratulations! We have reached the end of the feature development and successfully integrated it into the working project.
+
+We can now mark this release with an annotated tag:
+```
+git tag -a v1.3.0 -m "Release version 1.3.0"
 ```
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+Finally, we can push our project to the remote repository to share the latest changes:
+```
+#push master and tags to remote
+it push origin master --tags 
+
+# To https://github.com/devops2526-1251995-1252009/devops2526-1251995-1252009.git
+#  ! [rejected]        master -> master (protected branch hook declined)
+# error: failed to push some refs to 'https://github.com/devops2526-1251995-1252009/devops2526-1251995-1252009.git'
+# hint: Updates were rejected because the branch 'master' is protected.
+# hint: You must open a pull request on GitHub and have it approved before changes can be merged.
+# hint: See https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/about-protected-branches
+```
+Well, that’s a surprise!
+
+If the repository is properly configured, any changes to the master branch are controlled to prevent errors from being introduced. Rulesets can be applied to ensure that any modification to a protected branch requires team approval.
+
+This is where a **pull request** comes in. It allows us to request that changes from a branch be merged into the master branch. Team members can review, discuss, and approve the changes before they are incorporated. This keeps the master branch stable and fully operational, while still enabling collaboration and controlled integration of new features.
+___
+
+#### Repository log
+
+To review the final state of our repository and see the complete history of commits, merges, and contributors, we can use the following command:
+
+```
+git log --graph --decorate
+```
+And we should get a similar result to this, showing the activity and contributors:
+```
+* commit d71049a40328e7318bdf6e9aec42066a049fa21e
+| Merge: 86c246a 77b3087
+| Author: Marcelo Rocha <1252009@isep.ipp.pt>
+| Date:   Thu Nov 21 18:11:34 2025 +0000
+|
+|     Pull request #23 to push to the remote repository
+|
+|
+*   commit 936406682da421f43bf86e37f670aabdc3a42c57 (tag: v1.3.0)
+|\  Merge: 1bf0cbd f0fdee8
+| | Author: Marcelo Rocha <1251995@isep.ipp.pt>
+| | Date:   Fri Nov 21 17:45:12 2025 +0000
+| | 
+| |     Final merge after resolving conflicts
+| | 
+| | 
+| *   commit 1bf0cbd9b5ecc3d420a3a92aff5e7f37f671db9b
+| |\  Merge: 86c246a f20b0cd
+| | | Author: Vitor Hugo Barros <1252009@isep.ipp.pt>
+| | | Date:   Fri Nov 21 16:40:19 2025 +0000
+| | | 
+| | |     Merged cool-devops into client and resolved conflicts
+| | | 
+| | | 
+| * | commit f20b0cd962bcdc7a990b464dfe4d1274d2362620
+| | | Author: Vitor Hugo Barros <1252009@isep.ipp.pt>
+| | | Date:   Fri Nov 21 16:37:29 2025 +0000
+| | | 
+| | |     Implemented client-side support for "DevOps is cool!" messages
+| | | 
+| | | 
+| | * commit f20b0cd962bcdc7a990b464dfe4d1274d2362620
+| | | Author: Marcelo Rocha <1251995@isep.ipp.pt>
+| | | Date:   Fri Nov 21 15:55:10 2025 +0000
+| | | 
+| | |     Added server feature: repeat "DevOps is cool!" N times
+| | | 
+| | |     TCPEchoClient file altered to trigger merge conflict
+| | | 
+| | | 
+* | | commit 4c2a8f1
+| | | Author: Marcelo Rocha <1251995@isep.ipp.pt>
+| | | Date:   Fri Nov 21 14:10:20 2025 +0000
+| | | 
+| | |     Created conflicting change on master to trigger merge conflict
+| | | 
+| |/  
+| * commit d8421a3
+| | Author: Vitor Hugo Barros <1252009@isep.ipp.pt>
+| | Date:   Fri Nov 21 13:40:02 2025 +0000
+| | 
+| |     Initial setup for client-side message reading
+| | 
+|/  
+* commit e0dfb63e9d8901c39b1b3255c31b40ac0381c7e3 (tag: ca1-part1)
+| Author: Vitor Barros <1252009@isep.ipp.pt>
+| Date:   Thu Nov 20 00:57:40 2025 +0000
+|
+|     Completed CA1 - part1 of README file
+```
+___
+
+### Last considerations
+
+#### Show Local Branches and Their Remote Tracking Branches
+
+To make sure both collaborators are on the right branches and can safely push or pull changes, we need to check our local and remote branches. Git commands can show which branches exist locally, which remote branches they track, and the latest commits, helping everyone stay aligned and avoid conflicts.
+
+As seen before, to get the list of local branches we can use `git branch` and the output should be:
+```
+  client
+  cool-devops
+* master
+```
+
+to see the local branches along with their corresponding remote tracking branches, we use:
+```
+git branch -vv
+```
+This command shows the local branches, the remote branch they track, and the last commit message on each branch.
+
+Based on our workflow, the output should look like:
+```
+  client        a24b567 Merged cool-devops into client and resolved conflicts
+  cool-devops   ecfa4e6 [origin/cool-devops] Added server feature: repeat "DevOps is cool!" N times
+* master        f3d4c50 [origin/master] Final merge after resolving conflicts
+```
+
+- client is a local branch, so it does show a tracked branch;
+- cool-devops is a branch that exists both locally and on the remote repository as origin/cool-devops;
+- master tracks origin/master, which is the main branch on the remote repository
+___
+
+## Summary of part 2 of CA1 (Git Workflow)
+
+With this tutorial we:
+- learned how to create and work with multiple branches;
+- shared branches with the remote repository and tracked them;
+- learned how to work on shared branches between team members;
+- develop and implemented a new feature “DevOps is cool!” on the server and updated the client to handle it;
+- merged branches and resolved conflicts;
+- learned how to keep local and remote branches in sync and maintain a stable main branch;
+- used pull requests to safely merge changes into master.
+
+<hr style="height:2px; background-color:dodgerblue;">
 
 # An overview of alternative version control systems
 
