@@ -51,7 +51,7 @@ This technical report is shaped like a tutorial. We invite the reader to only re
         - [#Step 1: Implementing a String reversal feature](#step-1-implementing-a-string-reversal-feature)
         - [#Step 2: Implementing a case reversal feature](#step-2-implementing-a-case-reversal-feature)
         - [#Step 3: Implementing the count of lower case characters of the output string](#step-3-implementing-the-count-of-lower-case-characters-of-the-output-string)
-      - [Last considerations](#last-considerations)    
+      - [Last considerations](#last-considerations)
         - [Alternative ways to revert specific changes within a commit](#alternative-ways-to-revert-specific-changes-within-a-commit)
         - [Show repository activity and contributors](#show-repository-activity-and-contributors)
     - [Summary of part 1 of CA1](#summary-of-part-1-of-ca1)
@@ -69,7 +69,7 @@ This technical report is shaped like a tutorial. We invite the reader to only re
     - [Last considerations](#last-considerations-1)
       - [Show Local Branches and Their Remote Tracking Branches]()
     - [Summary of part 2 of CA1](#summary-of-part-2-of-ca1-git-workflow)
-- [Chapter 2 - An overview of alternative version control systems](#an-overview-of-alternative-version-control-systems)
+- [Chapter 2 - An overview of alternative version control systems](#chapter-2---an-overview-of-alternative-version-control-systems)
   - [Local Version Control Systems](#local-version-control-systems-lvcs)
   - [Centralized Version Control Systems](#centralized-version-control-systems-cvcs)
   - [Distributed Version Control Systems](#distributed-version-control-systems-dvcs)
@@ -81,7 +81,7 @@ This technical report is shaped like a tutorial. We invite the reader to only re
     - [5. Revision Control System](#5-revision-control-system-rcs)
   - [Situations Where They Might Be Used](#situations-where-they-might-be-used)
   - [Design of Solution With Alternative Tools](#design-of-solution-with-alternative-tools)
-    - [1. Mercurial](#1-mercurial-hg)
+    - [1. Mercurial](#1-mercurial)
     - [2. Perforce](#2-perforce)
     - [3. Revision Control System](#3-rcs)
 - [Chapter 3 - Subversion](#chapter-3---subversion)
@@ -110,11 +110,7 @@ This technical report is shaped like a tutorial. We invite the reader to only re
               - [Alternative ways to revert specific changes within a commit](#alternative-ways-to-revert-specific-changes-within-a-commit)
               - [Show repository activity and contributors](#show-repository-activity-and-contributors)
       - [Summary of part 1 of CA1 - Subversion](#summary-of-part-1-of-ca1)
-  - 
-- [Glossary of commands]()
-  - [Git]()
-  - [Git]()
-- [Conclusion and self-evaluation]()
+- [Conclusion and self-evaluation](#conclusion-and-self-evaluation)
 
 <hr style="height:2px; background-color:navajowhite;">
 
@@ -410,7 +406,7 @@ Using a manufacturing analogy:
 
 Let's now learn some of the main commands we can use in our terminal to interact with the placement of files in our project.
 
-___
+<hr style="height:2px; background-color:dodgerblue;">
 
 ### Main Git commands
 
@@ -576,6 +572,8 @@ If there aren't any divergent commits, Git will not create a new merge commit, a
 
 A merge commit is special because it has more than one parent.
 
+___
+
 ##### Sharing Branches
 
 Often times we need to share branches. 
@@ -602,7 +600,7 @@ Pulling from a remote branch and merging them into our existing local branch is 
 To delete a remote branch we can run the command:
 
 - `git push <remote> --delete <branch we want to delete>`
-___
+<hr style="height:2px; background-color:dodgerblue;">
 
 ## Final First Steps
 
@@ -1132,7 +1130,9 @@ while ((userInput = stdIn.readLine()) != null) {
 ```
 
 After this reversal process, we can fix the remaining bugs in the code and proceed with business as usual by adding, committing and pushing files to our repositories.
-___
+
+<hr style="height:2px; background-color:navajowhite;">
+
 ### Last considerations
 
 There are different ways of doing similar things, and for the sake of what's requested for the class assignment, it's important to state them:
@@ -1225,7 +1225,7 @@ Et voilà! With this tutorial we:
 
 We are now ready for part 2!
 
-<hr style="height:2px;">
+<hr style="height:2px; background-color:navajowhite;">
 
 ## Using Git with branches
 
@@ -1607,7 +1607,7 @@ With this tutorial we:
 
 <hr style="height:2px; background-color:dodgerblue;">
 
-# An overview of alternative version control systems
+# Chapter 2 - An overview of alternative version control systems
 
 Before we dive into the different version control systems available, let’s quickly refresh our understanding of what a version control system actually is and how it functions.
 
@@ -1872,6 +1872,8 @@ That means that collaborators do not keep the full history of the project in the
 Every commit is stored in the online repository.
 Because of this fact, this system will provide us with a slightly different workflow compared to Git.
 
+<hr style="height:2px; background-color:navajowhite;">
+
 ### Before everything - Installing and Setting up Subversion
 
 The very first step to use a git workflow is to install Subversion on our machine.
@@ -1929,6 +1931,8 @@ There we can perform some common tweaks, such as enabling automatic properties o
 
 For the sake of this tutorial we will leave the configurations in their default state.
 
+<hr style="height:2px; background-color:navajowhite;">
+
 ### Creating a Subversion repository
 
 Unlike Git, Subversion is a centralized VCS. This means that we, and all other collaborators, will have one centralized repository (that can be hosted locally or remotely) and will only be working with copy of the project in our local machine.
@@ -1944,6 +1948,8 @@ With `svn checkout`, users download the latest snapshot of the centralized repos
 
 There are several web-based platforms for version control and collaboration that support Subversion (Assembla, Cloudforge or RiouxSVN, to name a few). The chosen one for this guide was **Assembla**.
 
+<hr style="height:2px; background-color:navajowhite;">
+
 ### Setting up a web-based repository on Assembla
 
 Setting up a web-based repository on Assembla turns out to be a very similar process to GitHub. 
@@ -1952,6 +1958,8 @@ There are some small changes in syntax for similar functions (issues vs ticket l
 the [setting up a web-based repository on Github](#setting-up-a-web-based-repository-on-github) section.
 
 Assembla also provides a good [get started](https://articles.assembla.com/en/articles/748176-get-started-with-svn) page to help you out with this process.
+
+<hr style="height:2px; background-color:navajowhite;">
 
 ### Connecting our local machine to Assembla
 
@@ -1964,6 +1972,8 @@ Currently, there are two ways to establish this connection:
 - SVN Credential Caching, by caching our credentials locally (less secure).
 
 We chose to work on our Assembla repository by establishing a **HTTPS** connection.
+
+<hr style="height:2px; background-color:navajowhite;">
 
 ### Checking out a repository
 
@@ -2025,6 +2035,8 @@ We can rest assured that the checking out was successful.
 At this point, ```svn checkout``` retrieved a working copy of the project from the remote repository in Assembla to our local machine in our specified directory.
 
 We're closer to start developing our app, but there are still some final important details to take care of.
+
+<hr style="height:2px; background-color:navajowhite;">
 
 ### README and configuring ignored files
 
@@ -2089,6 +2101,8 @@ And we should be getting the same list of files to not be tracked by Subversion 
 Our list of ignored files is now configured!
 
 Let's move on to...
+
+<hr style="height:2px; background-color:navajowhite;">
 
 ### Understanding Subversion workflow
 
@@ -2756,6 +2770,8 @@ Added README, ignore .txt files and TCPEcho files
 
 After this reversal process, we can redo the code and proceed with business as usual by committing files to our repository.
 
+<hr style="height:2px; background-color:navajowhite;">
+
 ## Last Considerations
 
 There are different ways of doing similar things, and for the sake of what's requested for the class assignment, it's important to state them:
@@ -2823,6 +2839,8 @@ We will get a similar result to this:
  vitorhsbarros 
 ```
 
+<hr style="height:2px; background-color:navajowhite;">
+
 ## Summary of part 1 of CA1 (Subversion Workflow)
 
 All done! With this SVN tutorial we:
@@ -2837,4 +2855,6 @@ All done! With this SVN tutorial we:
 - used `svn log -r HEAD` to pinpoint the latest commit made;
 - used a combination of commands based on `svn log --quiet` to identify unique contributors to the repository.
 
-We are now ready for part 2!
+<hr style="height:2px; background-color:navajowhite;">
+
+# Conclusion and self-evaluation
