@@ -19,6 +19,8 @@ This document is divided in three chapters:
 
 This technical report is shaped like a tutorial. We invite the reader to only refer to the chapters and subchapters needed. If any additional info is needed to perform a task, some references will be present for other parts of this document.
 
+The real repository will not match the steps of this tutorial, because this document is supposed to be an idealized version of a workflow. Lots of experimentation was present in the process of learning Git, which resulted in a more complex Git repository.
+
 >Note: All the members of this group use Mac computers, so every command and action taken on this technical report are based on the assumption that the reader is on a macOS environment.
 
 <hr style="height:2px; background-color:navajowhite;">
