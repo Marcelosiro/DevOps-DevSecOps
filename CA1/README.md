@@ -134,12 +134,12 @@ The very first step to use a git workflow is to install Git on our machine.
 
 Since we are in the macOS environment, we can just use brew to install Git, by running:
 
-```
+```bash
 brew install git
 ```
 After the installation process, check if the operation was successfull by running:
 
-```
+```bash
 git -- version
 ```
 
@@ -150,18 +150,18 @@ ___
 The second step is to configure it the right way on our machine.
 
 For that, on the command line of our terminal, we can use the command:
-```
+```bash
 git config -l
 ```
 to allow us to review our current git configurations.
 
 To set up our identity (username and email) we use the commands:
-```
+```bash
 git config --global user.name "Vitor Barros"
 git config --global user.email 1252009@isep.ipp.pt
 ```
 It's also important to set the default text editor. Nano has been the standard in our DEVOPS subject as it is a simple, but powerful editor. For that we need to run the following command to set it up: 
-```
+```bash
 git config --global core.editor nano
 ```
 
@@ -171,12 +171,12 @@ The safest is to fetch and merge, effectively creating a merge commit between ou
 
 We can set up this behaviour by running the command:
 
-```
+```bash
 git config --global pull.rebase false
 ```
 
 And lastly, it's best practice to define our default branch name. The convention is to use either *master* or *main* as the names for the default Git repository branch. For this tutorial, *master* was chosen:
-```
+```bash
 git config --global init.defaultBranch master
 ```
 
@@ -252,7 +252,7 @@ The first step towards establishing an SSH connection is to generate a pair of S
 
 We can use ssh-keygen to generate a key pair:
 
-```
+```bash
 ssh-keygen -t rsa -b 4096
 ```
 
@@ -269,7 +269,7 @@ The *Add new SSH key* will prompt us for three fields: title, key type and the k
 
 The best way to copy our public SSH key into GitHub is by running the following command on terminal
 
-```
+```bash
 cat ~/.ssh/id_rsa.pub
 ```
 and then copy the result of the command to the key section in the *Add new SSH key* page.
@@ -294,28 +294,28 @@ Now it's time to clone the online repository into our local machine.
 
 The first thing to do is to create or select a directory in our local machine to function as the root folder of the Git repository. Navigate into it:
 
-```
+```bash
 cd /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/
 ```
 Afterwards, we need a URL to access our repository on GitHub. On the **Code** tab, we go to the **Code** (green button) -> **local tab** -> **SSH** and copy the URL that is presented.
 
 Finally, let's clone our GitHub repository by using the ```git clone``` command, with the URL that we just copied and our destination directory (our current one in this case) marked with ```.```:
 
-```
+```bash
 git clone git@github.com:devops2526-1251995-1252009/devops2526-1251995-1252009.git .
 ```
 *Note: the directory needs to be empty (completely empty, without any hidden files) before running the command, or otherwise we will be getting an error message.*
 
 There are two ways we can confirm the success of this operation, either by running the command:   
 
-````
+````bash
 ls -a
 ````
 And noticing that there is a hidden **.git** file that was created. 
 
 Or alternatively, by running:
 
-```
+```bash
 git status
 ```
 and if the command results in this message:
@@ -610,13 +610,13 @@ Remember the .gitignore file that we created, but that is still in the root of o
 
 First we need to make sure Git is tracking our newly create file. For that, we add it to the staging area:
 
-```
+```bash
 git add .gitignore
 ```
 
 We can check it was staged with:
 
-```
+```bash
 git status
 ```
 
@@ -633,7 +633,7 @@ Good! Now let's commit the files, and add a relevant comment that can inform us 
 
 The file will now leave our staging area and enter our local repository with the command:
 
-```
+```bash
 git commit -m "added .gitignore file to project"
 ```
 
@@ -648,7 +648,7 @@ All clean! Makes sense, because we commited all the files that were in our stagi
 
 Now, if we review the commits history with:
 
-```
+```bash
 git log --oneline
 ```
 
@@ -661,7 +661,7 @@ c55b161 added .gitignore file to project
 
 Now, to send this file to our remote repository, we just need to run:
 
-```
+```bash
 git push
 ```
 
@@ -699,7 +699,7 @@ Before entering the two different workflows, we need to create the folder for th
 
 On the terminal, we could run:
 
-```
+```bash
 1. cd /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009
 2. mkdir ./CA1
 3. git mv README.md ./CA1
@@ -763,7 +763,7 @@ ___
 
 The first step was to develop a new method that will take a String as an input and returns the new String with the original String's characters reversed. So, in our IDE of choice (IntelliJ in this case):
 
-```
+```java
 public static String stringReversal (String word) {
 
         String reversedWord = "";
@@ -781,7 +781,7 @@ public static String stringReversal (String word) {
 
 Afterwards, let's apply it to the transformation of the input string, and send the new process to the server output:
 
-```
+```java
 // String Reversal
 String reversedInputLine = stringReversal(inputLine);
 
@@ -793,22 +793,22 @@ Time to compile our code, test it and, if it's working, add the updated files to
 
 Let's simulate the workflow on the terminal after writing the code:
 
-```
+```bash
 1. git add TCPEchoServer.java
 2. javac TCPEchoServer.java
-3. java TCPEchoServer 8000 & (running the server in background in port 8000)
-4. java TCPEchoClient 127.0.0.1 8000 (opening client using the loopback IP and port 8000)
+3. java TCPEchoServer 8000 & #(running the server in background in port 8000)
+4. java TCPEchoClient 127.0.0.1 8000 #(opening client using the loopback IP and port 8000)
 ```
 Let's pretend that the code was wrong in this test at this point. After the corrections we should:
 
-```
-5. git add TCPEchoServer.java (git add overwrites the previous staged version)
+```bash
+5. git add TCPEchoServer.java #(git add overwrites the previous staged version)
 6. javac TCPEchoServer.java
-7. java TCPEchoServer 8000 & (running the server in background in port 8000)
-8. java TCPEchoClient 127.0.0.1 8000 (opening the client using the loopback IP and port 8000)
-9. git commit -m "implemented new string reversal feature on the TCPEcho server side" (after realizing that the code works)
+7. java TCPEchoServer 8000 & #(running the server in background in port 8000)
+8. java TCPEchoClient 127.0.0.1 8000 #(opening the client using the loopback IP and port 8000)
+9. git commit -m "implemented new string reversal feature on the TCPEcho server side" #(after realizing that the code works)
 10. git push
-11. git tag 1.1.0 (new minor version with a new feature)
+11. git tag 1.1.0 #(new minor version with a new feature)
 12. git push --tags
 ```
 And that's the implementation of our first requested feature!
@@ -822,13 +822,13 @@ Let's assume that Marcelo waited until Vítor finished implementing his allocate
 
 The first thing to do was to pull the updated remote repository to the local repository in order to receive the changes made by Vítor to the TCPEchoServer.java file:
 
-```
+```bash
 git pull
 ```
 
 The second step was to develop a new method that would reverse the capitalization of the input string. For that we coded:
 
-```
+```java
 public static String invertCase (String word){
 
     String invertCase = "";
@@ -853,7 +853,7 @@ public static String invertCase (String word){
 
 Similarly to step #1, we apply it on the previously reversed string, and send the new processed string to the server output:
 
-```
+```java
 // String Reversal
 String reversedInputLine = stringReversal(inputLine);
 
@@ -865,14 +865,14 @@ out.println(stringInvertedCapitalization);
 ```
 Assuming that the tests will all work, we could just do this on our terminal:
 
-```
+```bash
 1. git add TCPEchoServer.java
 2. javac TCPEchoServer.java
-3. java TCPEchoServer 8000 & (running the server in background in port 8000)
-4. java TCPEchoClient 127.0.0.1 8000 (opening the client using the loopback IP and port 8000)
-5. git commit -m "implemented new case reversal feature on the TCPEcho server side" (after realizing that the code works)
+3. java TCPEchoServer 8000 & #(running the server in background in port 8000)
+4. java TCPEchoClient 127.0.0.1 8000 #(opening the client using the loopback IP and port 8000)
+5. git commit -m "implemented new case reversal feature on the TCPEcho server side" #(after realizing that the code works)
 6. git push
-7. git tag 1.2.0 (new minor version with a new feature)
+7. git tag 1.2.0 #(new minor version with a new feature)
 8. git push --tags
 ```
 Another requested feature implemented!
@@ -885,7 +885,7 @@ For this last implementation, let's assume that Vítor started to work on this i
 
 So, immediately after step #1, Vítor created a new method for counting the lower case characters of a string:
 
-```
+```java
 public static int numberOfLowerCaseChars (String word) {
 
     int counter = 0;
@@ -907,7 +907,7 @@ public static int numberOfLowerCaseChars (String word) {
 
 And, before implementing the feature on the server's output, Vítor tried to commit his work in the local repository and then tried to do a push. So:
 
-```
+```bash
 1. git add TCPEchoServer.java
 2. git commit -m "implemented new lowercase count feature on the TCPEchoServer"
 3. git push
@@ -930,7 +930,7 @@ In these cases, Git refuses to overwrite the remote history and requires us to d
 
 So, let's try to pull from the remote repository:
 
-```
+```bash
 git pull
 ```
 And we got this output:
@@ -949,7 +949,7 @@ Let's assume we resolved all the conflicts, and then successfully merged and pus
 
 Now, we can finally integrate the new feature in the app, alongside Marcelo's code:
 
-```
+```java
 // String Reversal
 String reversedInputLine = stringReversal(inputLine);
 
@@ -969,7 +969,7 @@ from the server's side.
 
 For that we implemented this code:
 
-```
+```java
 while ((userInput = stdIn.readLine()) != null) {
                 
     out.println(userInput);
@@ -986,14 +986,14 @@ while ((userInput = stdIn.readLine()) != null) {
 
 And now we follow the standard procedure of compiling, testing, commiting and pushing our files, assuming that everything went smoothly:
 
-```
+```bash
 1. git add TCPEchoServer.java TCPEchoClient.java
 2. javac TCPEchoServer.java TCPEchoClient.java
-3. java TCPEchoServer 8000 & (running the server in background in port 8000)
-4. java TCPEchoClient 127.0.0.1 8000 (opening the client using the loopback IP and port 8000)
-5. git commit -m "integrated new lowercase count feature on the TCPEcho server and client" (after realizing that the code works)
+3. java TCPEchoServer 8000 & #(running the server in background in port 8000)
+4. java TCPEchoClient 127.0.0.1 8000 #(opening the client using the loopback IP and port 8000)
+5. git commit -m "integrated new lowercase count feature on the TCPEcho server and client" #(after realizing that the code works)
 6. git push
-7. git tag 1.3.0 (new minor version with a new feature)
+7. git tag 1.3.0 #(new minor version with a new feature)
 8. git push --tags
 ```
 
@@ -1003,7 +1003,7 @@ What to do? We can start by refreshing the concepts learned at the [undoing and 
 
 We should firstly identify the commit we want to revert to. For that we can run:
 
-```
+```bash
 git log --oneline --graph --decorate
 ```
 
@@ -1027,13 +1027,13 @@ This will not rewrite our history, and we will instead fix the bug with a new co
 
 So, we can run
 
-```
+```bash
 1. git revert 5221901
 2. git push
 ```
 Then, we can check again our log with
 
-```
+```bash
 git log --graph --decorate
 ```
 
@@ -1104,7 +1104,7 @@ That being said, these are the changes to the code that will be undone:
 
 On the server side:
 
-```
+```java
 // Counting lower case characters
 int lowerCaseCount = numberOfLowerCaseChars(stringInvertedCapitalization);
 
@@ -1114,7 +1114,7 @@ out.println("[There are " + lowerCaseCount + " lowercase characters] " + stringI
 
 And on the client side:
 
-```
+```java
 while ((userInput = stdIn.readLine()) != null) {
                 
     out.println(userInput);
@@ -1154,7 +1154,7 @@ Although we can use git log to show us a global overview of the project's histor
 
 to show which is the repository’s default branch we can run:
 
-```
+```bash
 git remote show origin
 ```
 
@@ -1177,7 +1177,7 @@ We can tell the default branch of our local repository by checking the HEAD bran
 
 to know when the last commit was made, we can run `git log`, or more specifically:
 
-```
+```bash
 git log -1
 ```
 
@@ -1193,7 +1193,7 @@ Date:   Sun Nov 16 20:28:40 2025 +0000
 
 To show how many unique contributors have commited to the repository, we can run the `git shortlog` command, which divides the commits by contributor. We can use the following version of the command:
 
-```
+```bash
 git shortlog -s -n
 ```
    
@@ -1208,7 +1208,7 @@ And get a similar result to this:
 ```
 ___  
 
-## Summary of part 1 of CA1 (Git Workflow)
+### Summary of part 1 of CA1 (Git Workflow)
 
 Et voilà! With this tutorial we:
 
@@ -1227,7 +1227,7 @@ We are now ready for part 2!
 
 <hr style="height:2px; background-color:navajowhite;">
 
-## Using Git with branches
+### Using Git with branches
 
 In this part, we will use multiple Git branches to create a collaborative workflow, instead of working directly on the master branch.
 <hr style="height:2px;">
@@ -1317,13 +1317,13 @@ Now let's create the cool-devops branch locally, which will be used to develop t
 
 
 We can create the branch and switch to it using this comand:
-``` 
+```bash
 git switch -c cool-devops
 ``` 
 *Note: If you did not use this command to create the cool-devops branch, make sure you are in it before continuing.*
 
 Afterward, let's share the branch to the remote repository so that it is available for both collaborators:
-```
+```bash
 git push -u origin cool-devops
 ```
 This command pushes the local cool-devops branch to the remote repository `origin` and sets the upstream tracking, which means future `git push` and `git pull` commands will automatically know which remote branch to synchronize with.
@@ -1332,7 +1332,7 @@ With this, we now have a shared branch.
 
 Now, The other collaborator should fetch the branch from the remote repository and switch to it locally so they can start working on it. **He should be on the master branch**.
 
-```
+```bash
 git fetch origin
 git switch -c cool-devops origin/cool-devops
 ```
@@ -1357,7 +1357,7 @@ Firstly, let’s recall what we did in Part 1: in the server loop, we read the c
 
 Now, we need to extend this functionality with the new feature:
 
-```javascript
+```java
     // Output
 
     out.println(stringInvertedCapitalization);
@@ -1376,12 +1376,12 @@ Now, we need to extend this functionality with the new feature:
 - Finally, the server sends the message “DevOps is cool!” repeated that many times.
 
 After implementing the feature locally, we need to commit the changes on the cool-devops branch:
-```
+```bash
 git add TCPEchoServer.java
 git commit -m "Implemented 'DevOps is cool!' message generator"
 ```
 Next, we need to push the branch to the remote repository so the other collaborator can fetch it:
-```
+```bash
 git push origin cool-devops
 ```
 
@@ -1392,10 +1392,9 @@ ___
 *This issue was allocated to Vitor Hugo Barros*
 
 To handle the new server feature, we need to updated the TCPEchoClient on the client branch so it can read and display all the extra data from the server. So:
-```javascript
+```java
 while ((userInput = stdIn.readLine()) != null) {
-
-    //System.out.println(in.readLine());
+    
 
     out.println(userInput);
 
@@ -1425,7 +1424,7 @@ Here’s what happens in a nutshell:
 - Lastly, it prints each “DevOps is cool!” message — one for every lowercase letter.
 
 After implementing the feature locally, we need to commit the changes on the client branch:
-```
+```bash
 git add TCPEchoClient.java
 git commit -m "Updated the protocol on the TCPEcho client"
 ```
@@ -1437,17 +1436,17 @@ _This issue was allocated to Vitor Hugo Barros_
 After completing the server-side feature in the cool-devops branch and the client-side updates in the client branch, we need to integrate the two branches to test the feature.
 
 First, we switch to client branch:
-```
+```bash
 git switch client
 ```
 and then merge cool-devops branch to client:
-```
+```bash
 git merge cool-devops
 ```
 Since we previously added some small notes to the files, conflicts may appear. We resolve them by following the steps described in the [resolving conflicts](#resolving-conflicts) section of this document.
 
 Once resolved, we perform tests:
-```
+```bash
 1. javac TCPEchoServer.java TCPEchoClient.java 
 2. java TCPEchoServer 8000 & (running the server in background in port 8000)
 3. java TCPEchoClient 127.0.0.1 8000 (opening the client using the loopback IP and port 8000)
@@ -1462,14 +1461,14 @@ _This issue was allocated to Marcelo Rocha_
 Now that our new feature development is tested and finalized, we can integrate it into the operational line by merging it into the master branch!
 As before, some conflicts may appear during the merge, but we can resolve them just like we did previously.
 
-```
+```bash
 git switch master
 git merge client
 ```
 Congratulations! We have reached the end of the feature development and successfully integrated it into the working project.
 
 We can now mark this release with an annotated tag:
-```
+```bash
 git tag -a v1.3.0 -m "Release version 1.3.0"
 ```
 
@@ -1496,7 +1495,7 @@ ___
 
 To review the final state of our repository and see the complete history of commits, merges, and contributors, we can use the following command:
 
-```
+```bash
 git log --graph --decorate
 ```
 And we should get a similar result to this, showing the activity and contributors:
@@ -1577,7 +1576,7 @@ As seen before, to get the list of local branches we can use `git branch` and th
 ```
 
 to see the local branches along with their corresponding remote tracking branches, we use:
-```
+```bash
 git branch -vv
 ```
 This command shows the local branches, the remote branch they track, and the last commit message on each branch.
@@ -1594,7 +1593,7 @@ Based on our workflow, the output should look like:
 - master tracks origin/master, which is the main branch on the remote repository
 ___
 
-## Summary of part 2 of CA1 (Git Workflow)
+### Summary of part 2 of CA1 (Git Workflow)
 
 With this tutorial we:
 - learned how to create and work with multiple branches;
@@ -1880,18 +1879,18 @@ The very first step to use a git workflow is to install Subversion on our machin
 
 Since we are in the macOS environment, we can just use brew to install Subversion (similarly to Git), by running:
 
-```
+```bash
 brew install subversion
 ```
 After the installation process, check if the operation was successfull by running:
 
-```
+```bash
 svn -- version
 ```
 
 if you get a similar result to 
 
-```
+```bash
 svn, version 1.14.5 (r1922182)
    compiled Nov 27 2024, 21:22:28 on arm-apple-darwin24.4.0
 
@@ -1923,7 +1922,7 @@ it means that we now have Subversion installed.
 
 Unlike Git, we do not have commands that directly alter our configurations and instead need to manually configure the default state of subversion by editing its config file:
 
-```
+```bash
 nano ~/.subversion/config
 ```
 
@@ -1981,20 +1980,20 @@ Now it's time to checkout (or in Git syntax, to clone) a working copy of the rem
 
 The first thing to do is to create or select a directory in our local machine to function as the root folder of the Subversion repository. Navigate into it:
 
-```
+```bash
 cd /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009_svn/
 ```
 Afterwards, we need a URL to access our repository on Assembla. On the **Checkout** tab of our Assembla hosted repository, we can select **HTTPS** and copy the URL that is presented.
 
 Let's checkout a working directory from our Assembla repository by using the ```svn checkout``` command, with the URL that we just copied and our destination directory (our current one in this case) marked with ```.```:
 
-```
+```bash
 svn checkout https://eu-subversion.assembla.com/svn/devops2526-1251995-1252009^devops2526-1251995-1252009.devops2526-1251995-1252009/ .
 ```
 
 and if the message shown after the command looks like this (you should have less items, as this is a `svn checkout` for a later revision):
 
-```
+```bash
 A    devops2526-1251995-1252009^devops2526-1251995-1252009.devops2526-1251995-1252009/CA1
 A    devops2526-1251995-1252009^devops2526-1251995-1252009.devops2526-1251995-1252009/CA1/CA1-ignore.txt
 A    devops2526-1251995-1252009^devops2526-1251995-1252009.devops2526-1251995-1252009/CA1/README.md
@@ -2006,18 +2005,18 @@ Checked out revision 9.
 ```
 This means the operation was successful. Nevertheless there are two more ways we can confirm the success of this operation, either by running the command:
 
-````
+````bash
 ls -a /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009_svn/devops2526-1251995-1252009^devops2526-1251995-1252009.devops2526-1251995-1252009
 ````
 And noticing that there is a hidden **.svn** directory that was created on our root project folder.
 
 Or alternatively, by running:
 
-```
+```bash
 svn info
 ```
 and if the command results in something similar:
-```
+```bash
 Working Copy Root Path: /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009_svn/devops2526-1251995-1252009^devops2526-1251995-1252009.devops2526-1251995-1252009
 URL: https://eu-subversion.assembla.com/svn/devops2526-1251995-1252009%5Edevops2526-1251995-1252009.devops2526-1251995-1252009
 Relative URL: ^/
@@ -2062,7 +2061,7 @@ Let's take the root folder as our example.
 
 First, we need to create a .txt file with the type of files we don't want SVN to track:
 
-```
+```bash
 nano -l root-igonore.txt
 ```
 
@@ -2087,13 +2086,13 @@ Save and exit the file.
 
 Now, we need to apply the configuration. Inside our root folder we can run:
 
-```
+```bash
 svn propset svn:ignore -F root-ignore.txt .
 ```
 
 To check the success of this operation, we can run:
 
-```
+```bash
 svn propget svn:ignore .
 ```
 And we should be getting the same list of files to not be tracked by Subversion as the ones we inserted in our .txt file.
@@ -2220,7 +2219,7 @@ Solving conflicts can be a somewhat more complex process compared to Git.
 
 If conflicts exist, when updating, SVN will **stop the process** and mark the conflicted files with special files in your working copy:
 
-```
+```bash
 filename.ext.rOLDREV    # Base version from last update
 filename.ext.mine       # Your local changes
 filename.ext.rNEWREV    # Changes from the repository
@@ -2228,7 +2227,7 @@ filename.ext.rNEWREV    # Changes from the repository
 
 The conflicted file itself (`filename.ext`) will contain conflict markers like:
 
-```
+```bash
 <<<<<<< .mine
 Your local changes
 
@@ -2329,21 +2328,21 @@ Before exploring different workflows, we still need to:
 
 On the terminal, using SVN commands, we could do:
 
-```
+```bash
 1. cd /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009_svn
 2. mkdir ./CA1
 3. touch ./CA1/README.md 
 4. mv /Users/vitorbarros/Downloads/tcp_echo/TCPEchoClient.java /Users/vitorbarros/Downloads/tcp_echo/TCPEchoServer.java ./CA1
-5. nano root-ignore.txt (populate with list of ignored files, save and exit)
-6. nano ./CA1/CA1-ignore.txt (populate with list of ignored files, save and exit)
+5. nano root-ignore.txt #(populate with list of ignored files, save and exit)
+6. nano ./CA1/CA1-ignore.txt #(populate with list of ignored files, save and exit)
 7. svn propset svn:ignore -F root-ignore.txt .
 8. svn propset svn:ignore -F ./CA1/CA1-ignore.txt ./CA1
-9. svn propget svn:ignore . (to check the sucess of the added ignored files in the root folder)
-10. svn propget svn:ignore ./CA1 (to check the sucess of the added ignored files in the CA1 folder)
+9. svn propget svn:ignore . #(to check the sucess of the added ignored files in the root folder)
+10. svn propget svn:ignore ./CA1 #(to check the sucess of the added ignored files in the CA1 folder)
 11. svn add CA1
 12. svn commit -m "Created README.md in CA1 folder and added TCPEchoClient.java and TCPEchoServer.java"
-13. svn list ^/ (make sure that the tags directory exists first)
-14. svn mkdir ^/tags -m "Create tags folder" (in case it did not exist before)
+13. svn list ^/ #(make sure that the tags directory exists first)
+14. svn mkdir ^/tags -m "Create tags folder" #(in case it did not exist before)
 15. svn copy ^/CA1 ^/tags/1.0.0 -m "Tagging initial version 1.0.0"
 16. svn update
 ```
@@ -2371,7 +2370,7 @@ Another thing to consider, because we are working in a centralised VCS, is that 
 
 The first step was to develop a new method that will take a String as an input and returns the new String with the original String's characters reversed. So, in our IDE of choice (IntelliJ in this case):
 
-```
+```java
 public static String stringReversal (String word) {
 
         String reversedWord = "";
@@ -2389,7 +2388,7 @@ public static String stringReversal (String word) {
 
 Afterwards, let's apply it to the transformation of the input string, and send the new process to the server output:
 
-```
+```java
 // String Reversal
 String reversedInputLine = stringReversal(inputLine);
 
@@ -2401,7 +2400,7 @@ Time to compile our code, test it and, if it's working, add the updated files to
 
 Let's simulate the workflow on the terminal after writing the code:
 
-```
+```bash
 1. svn update (to make sure our working copy is up to date)
 2. javac TCPEchoServer.java
 3. java TCPEchoServer 8000 & (running the server in background in port 8000)
@@ -2411,7 +2410,7 @@ Since we don't have a staging area, we do not need to constantly run commands to
 
 Let's pretend that everything was alright with the code, we proceed with:
 
-```
+```bash
 5. svn commit -m "implemented new string reversal feature on the TCPEchoServer" (after realizing that the code works)
 6. svn copy ^/CA1 ^/tags/1.1.0 -m "Tagging current revision as version 1.1.0"
 7. svn list ^/tags (to verify the new created tag)
@@ -2427,13 +2426,13 @@ Let's assume that Marcelo waited until Vítor finished implementing his allocate
 
 The first thing to do was to update our local working copy in order to receive the changes made by Vítor to the project, or otherwise SVN will not allow us to commit.
 
-```
+```bash
 svn update
 ```
 
 The second step was to develop a new method that would reverse the capitalization of the input string. For that we coded:
 
-```
+```java
 public static String invertCase (String word){
 
     String invertCase = "";
@@ -2458,7 +2457,7 @@ public static String invertCase (String word){
 
 Similarly to step #1, we apply it on the previously reversed string, and send the new processed string to the server output:
 
-```
+```java
 // String Reversal
 String reversedInputLine = stringReversal(inputLine);
 
@@ -2470,7 +2469,7 @@ out.println(stringInvertedCapitalization);
 ```
 Assuming that the tests will all work, we could just do this on our terminal:
 
-```
+```bash
 1. javac TCPEchoServer.java
 2. java TCPEchoServer 8000 & (running the server in background in port 8000)
 3. java TCPEchoClient 127.0.0.1 8000 (opening the client using the loopback IP and port 8000)
@@ -2522,7 +2521,7 @@ Let's assume that before Marcelo started to work on step 3 of the implementation
 
 A new method for counting the lower case characters of a string was created:
 
-```
+```java
 public static int numberOfLowerCaseChars (String word) {
 
     int counter = 0;
@@ -2544,14 +2543,14 @@ public static int numberOfLowerCaseChars (String word) {
 
 And, before implementing the feature on the server's output, Marcelo tried to commit his work. So:
 
-```
+```bash
 svn commit -m "implemented new lowercase count feature on the TCPEchoServer"
 
 ```
 
 And we got an output similar to this:
 
-```
+```bash
 svn: Commit failed (details follow):
 svn: Out of date: TCPEchoServer.java
 ```
@@ -2560,7 +2559,7 @@ SVN doesn't let us commit our files if someone else already updated the file we 
 
 So, we need to update our file!
 
-```
+```bash
 svn update TCPEchoServer.java
 ```
 
@@ -2577,20 +2576,20 @@ Uh oh! we got a conflict! So we need to manage it before proceeding. C (from con
 Additionally, SVN will create the following files in the working directory:
 
 ```
-TCPEchoServer.java (file with conflict markers <<<<<< ====== >>>>>)
-TCPEchoServer.java.mine (our version before updating)
-TCPEchoServer.java.rOLDREV (the base revision)
-TCPEchoServer.java.rNEWREV (the repository version)
+TCPEchoServer.java #(file with conflict markers <<<<<< ====== >>>>>)
+TCPEchoServer.java.mine #(our version before updating)
+TCPEchoServer.java.rOLDREV #(the base revision)
+TCPEchoServer.java.rNEWREV #(the repository version)
 ```
 
 So, we must manually edit TCPEchoServer.java (with all the conflict markers) and when we're done, we mark it as resolved:
 
-```
+```bash
 svn resolve --accept working TCPEchoServer.java
 ```
 And finally, we can successfully commit our changes:
 
-```
+```bash
 svn commit -m "Resolved conflicts and added lowercase count feature"
 ```
 
@@ -2598,7 +2597,7 @@ Great! now we can continue implementing the new features in the app.
 
 We transformed the output on the server side:
 
-```
+```java
 // String Reversal
 String reversedInputLine = stringReversal(inputLine);
 
@@ -2615,7 +2614,7 @@ out.println("[" + lowerCaseCount + " lowercase characters]");
 
 And changed the client side to accommodate more outputs from the server side:
 
-```
+```java
 while ((userInput = stdIn.readLine()) != null) {
                 
     out.println(userInput);
@@ -2632,13 +2631,13 @@ while ((userInput = stdIn.readLine()) != null) {
 
 And now we follow the standard procedure of compiling, testing, commiting and pushing our files, assuming that everything went smoothly:
 
-```
+```bash
 1. javac TCPEchoServer.java TCPEchoClient.java
-2. java TCPEchoServer 8000 & (running the server in background in port 8000)
-3. java TCPEchoClient 127.0.0.1 8000 (opening the client using the loopback IP and port 8000)
-4. svn commit -m "integrated new lowercase count feature on the TCPEcho server and client" (after realizing that the code works)
+2. java TCPEchoServer 8000 & #(running the server in background in port 8000)
+3. java TCPEchoClient 127.0.0.1 8000 #(opening the client using the loopback IP and port 8000)
+4. svn commit -m "integrated new lowercase count feature on the TCPEcho server and client" #(after realizing that the code works)
 5. svn copy ^/CA1 ^/tags/1.3.0 -m "Tagging current revision as version 1.3.0"
-6. svn list ^/tags (to verify the new created tag)
+6. svn list ^/tags #(to verify the new created tag)
 ```
 
 We pretty much had our job done at this point, but let's also assume that after the commit, Marcelo found a bug and needed to revert his changes.
@@ -2647,7 +2646,7 @@ What to do? We can start by refreshing the concepts learned at the [undoing and 
 
 We should firstly identify the commit we want to revert to. For that we can run:
 
-```
+```bash
 svn log
 ```
 
@@ -2705,13 +2704,13 @@ This will do permanent changes in the repository, but will keep the history inta
 
 So, if we want to do a reverse merge in revision 10, we can run:
 
-```
+```bash
 svn merge -c -10 https://eu-subversion.assembla.com/svn/devops2526-1251995-1252009^devops2526-1251995-1252009.devops2526-1251995-1252009/
 svn commit -m "Reverted revision 10"
 ```
 Then, we can check again our log with
 
-```
+```bash
 svn log
 ```
 
@@ -2785,7 +2784,7 @@ SVN is directory-based, and the default/main line of development is simply whate
 
 Let's run the command:
 
-```
+```bash
 svn info
 ```
 
@@ -2810,7 +2809,7 @@ We can tell the default branch of our local repository by checking URL, which gi
 
 to know when the last commit was made, we can run `git log`, or more specifically:
 
-```
+```bash
 svn log -r HEAD
 ```
 
@@ -2826,7 +2825,7 @@ Tagging revision 6 as version 1.3.0
 
 To show how many unique contributors have commited to the repository, we can run a combination of commands with the `svn log --quiet`. We can do:
 
-```
+```bash
 svn log --quiet | awk -F '|' '{print $2}' | sort | uniq
 ```
 
@@ -2834,7 +2833,7 @@ This will get the second argument of the list (name of the contributors), sort t
 
 We will get a similar result to this:
 
-```
+```bash
  marcelosiro 
  vitorhsbarros 
 ```
