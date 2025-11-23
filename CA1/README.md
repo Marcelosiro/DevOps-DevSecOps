@@ -1443,7 +1443,7 @@ and then merge cool-devops branch to client:
 ```bash
 git merge cool-devops
 ```
-Since we previously added some small notes to the files, conflicts may appear. We resolve them by following the steps described in the [resolving conflicts](#resolving-conflicts) section of this document.
+Since we previously added some small notes to the files, conflicts may appear. We resolve them by following the steps described in the [resolving conflicts](#resolving-conflicts) section of this document. After the resolution of this conflict we need to commit to complete the branch merging process.
 
 Once resolved, we perform tests:
 ```bash
