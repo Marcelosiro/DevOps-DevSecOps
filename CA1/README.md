@@ -69,7 +69,7 @@ The real repository will not match the steps of this tutorial, because this docu
         - [#Step 6: Merge client branch into master and perform a pull request](#step-6-merge-client-branch-into-master-and-perform-a-pull-request)
         - [Repository log](#repository-log)
       - [Last considerations](#last-considerations-1)
-        - [Show Local Branches and Their Remote Tracking Branches]()
+        - [Show Local Branches and Their Remote Tracking Branches](#show-local-branches-and-their-remote-tracking-branches)
       - [Summary of part 2 of CA1](#summary-of-part-2-of-ca1-git-workflow)
 - [Chapter 2 - An overview of alternative version control systems](#chapter-2---an-overview-of-alternative-version-control-systems)
   - [Local Version Control Systems](#local-version-control-systems-lvcs)
@@ -103,15 +103,26 @@ The real repository will not match the steps of this tutorial, because this docu
   - [Implementing new features on the TCPEcho client/server apps in Subversion](#implementing-new-features-on-the-tcpecho-clientserver-apps-in-subversion)
       - [Using Subversion with no Branches](#using-subversion-with-no-branches)
         - [Analysis of the problem](#analysis-of-the-problem-1)
-          - [Design of the solution](#design-of-the-solution-2)
-          - [Implementation](#implementation-1)
-              - [#Step 1: Implementing a String reversal feature](#step-1-implementing-a-string-reversal-feature)
-              - [#Step 2: Implementing a case reversal feature](#step-2-implementing-a-case-reversal-feature)
-              - [#Step 3: Implementing the count of lower case characters of the output string](#step-3-implementing-the-count-of-lower-case-characters-of-the-output-string)
-          - [Last considerations](#last-considerations)
-              - [Alternative ways to revert specific changes within a commit](#alternative-ways-to-revert-specific-changes-within-a-commit)
-              - [Show repository activity and contributors](#show-repository-activity-and-contributors)
+        - [Design of the solution](#design-of-the-solution-2)
+        - [Implementation](#implementation-1)
+          - [#Step 1: Implementing a String reversal feature](#step-1-implementing-a-string-reversal-feature)
+          - [#Step 2: Implementing a case reversal feature](#step-2-implementing-a-case-reversal-feature)
+          - [#Step 3: Implementing the count of lower case characters of the output string](#step-3-implementing-the-count-of-lower-case-characters-of-the-output-string)
+        - [Last considerations](#last-considerations)
+          - [Alternative ways to revert specific changes within a commit](#alternative-ways-to-revert-specific-changes-within-a-commit)
+          - [Show repository activity and contributors](#show-repository-activity-and-contributors)
           - [Summary of part 1 of CA1 - Subversion](#summary-of-part-1-of-ca1)
+      - [Using Subversion with branches](#using-subversion-with-branches)
+        - [Analysis of the problem](#analysis-of-the-problem-3)
+        - [Design of the solution](#design-of-the-solution-3)
+          - [Implementation](#implementation-3)
+            - [#Step 1: Create cool-devops branch and implement the “DevOps is cool!” message generator function](#step-1-create-cool-devops-branch-and-implement-the-devops-is-cool-message-generator-function)
+            - [#Step 2: Create client branch and update the TCPEchoClient to handle the new feature](#step-2-create-client-branch-and-update-the-tcpechoclient-to-handle-the-new-feature)
+            - [#Step 3: Merge cool-devops into client and test the integrated feature](#step-3-merge-cool-devops-into-client-and-test-the-integrated-feature)
+            - [#Step 4: Merge client branch into trunk and tag final commit](#step-4-merge-client-branch-into-trunk-and-tag-final-commit)
+            - [Repository log](#repository-log-1)
+        - [Last considerations](#last-considerations-3)
+          - [Show Local Branches and Their Remote Tracking Branches](#show-local-branches-and-their-remote-tracking-branches-1)
 - [Conclusion and self-evaluation](#conclusion-and-self-evaluation)
 
 <hr style="height:2px; background-color:navajowhite;">
@@ -2713,7 +2724,7 @@ svn commit -m "Reverted revision 10"
 Then, we can check again our log with
 
 ```bash
-svn log
+svn log ^/
 ```
 
 And we should get a similar result to this, indicating our reverse merge:
@@ -2858,7 +2869,7 @@ All done! With this SVN tutorial we:
 
 <hr style="height:2px; background-color:navajowhite;">
 
-### Using SVN with branches
+### Using Subversion with branches
 
 Now that we have explored how to use Subversion (SVN) without branches, it is time to design an optimal workflow that does take advantage of SVN's branching model. make it better
 
@@ -2887,7 +2898,7 @@ For this section of the assignment, the ticket list included:
    1. Create cool-devops branch and implement the “DevOps is cool!” message generator function; 
    2. Create client branch and update the TCPEchoClient to handle the new feature;
    3. Merge cool-devops into client and test the integrated feature; 
-   4. Merge client branch into master and tag final commit;
+   4. Merge client branch into trunk and tag final commit;
    5. Update README.md.
 
 <hr style="height:2px; background-color:navajowhite;">
@@ -2897,7 +2908,7 @@ For this section of the assignment, the ticket list included:
 Assuming that all necessary folders and subdirectories already exist, you can proceed with the implementation.
 
 If some folders are missing in your working copy, you can check them out from the repository using:
-```
+```bash
 # Checkout trunk
 svn checkout <trunk-URL> 
 
@@ -2912,20 +2923,20 @@ ___
 Now let's create the cool-devops branch, which will be used to develop the server-side feature.
 
 First, create the branch on the repository by copying trunk:
-```
-svn copy <URL-link>/trunk <URL-link>/branches/cool-devops -m "Creating cool-devops branch"
+```bash
+svn copy <URL-link>/trunk <URL-link>/branches/cool-devops -m "Creating cool-devops branch from trunk"
 ```
 This only creates the branch on the repository, our working copy is not affected yet.
 
 Let's checkout the branch locally so we can start working on it:
-```
+```bash
 svn checkout <trunk-URL>/branches/cool-devops cool-devops
 cd ^/cool-devops
 ```
 _The final `cool-devops`tells SVN the name of the foder we want to create._
 
 Now, we need to extend this functionality with the new feature:
-```javascript
+```java
 // Output
 
     out.println(stringInvertedCapitalization);
@@ -2940,7 +2951,7 @@ Now, we need to extend this functionality with the new feature:
 ```
 
 After implementing the feature locally, we need to send the changes to the repository, since is already under version control all we need to do is commit:
-```
+```bash
 svn commit -m "Implemented 'DevOps is cool!' message generator"
 ```
 To create merge conflicts with the client branch later, we added a small note in the TCPEchoClient.java file.
@@ -2952,13 +2963,13 @@ To create merge conflicts with the client branch later, we added a small note in
 *This issue was allocated to Vitor Barros*
 
 As we did before with the server branch, let's create the client branch on the repository and then check it out locally:
-```
-svn copy <URL-link>/trunk <URL-link>/branches/client -m "Creating client branch"
+```bash
+svn copy <URL-link>/trunk <URL-link>/branches/client -m "Creating client branch from trunk"
 svn checkout <trunk-URL>/branches/client client
 ``` 
 
 To handle the new server feature, we need to updated the TCPEchoClient. So:
-```javascript
+```java
 while ((userInput = stdIn.readLine()) != null) {
     
 
@@ -2990,92 +3001,181 @@ Here’s what happens in a nutshell:
 - Lastly, it prints each “DevOps is cool!” message, one for every lowercase letter.
 
 Finally, we commit the changes:
-```
-svn commit -m "Updated TCPEchoClient to handle 'DevOps is cool!' feature"
+```bash
+svn commit -m "Updated TCPEchoClient to handle new feature"
 ```
 
 <hr style="height:2px; background-color:navajowhite;">
 
-##### #Step3: *Merge cool-devops into client and test the integrated feature*
+##### #Step 3: *Merge cool-devops into client and test the integrated feature*
 
 *This issue was allocated to Marcelo Rocha*
 
 After completing the server-side feature in the cool-devops branch and the client-side updates in the client branch, we need to merge the two branches to test the feature.
 
-First, we must be to on client branch:
-````
+First, we must be to on client branch and make sure the copy is updated:
+````bash
 cd ^/client
+svn update
 ````
 and then merge cool-devops branch to client:
-```
+```bash
 svn merge <URL-link>/branches/cool-devops
 ```
 Since we previously added some small notes to the files, conflicts may appear. We resolve them by following the steps described in the [resolving conflicts section](#resolving-conflicts-1). After the resolution of this conflict we need to commit to complete the branch merging process.
-Once resolved, we perform tests:
 
+Once resolved,commit the merge to the repository:
+```bash
+svn commit -m "Merged cool-devops branch into client and resolved conflicts"
 ```
 
---- Merging r24 through r27 into '.':
-C    CA1/TCPEchoClient.java
-U    CA1/TCPEchoServer.java
---- Recording mergeinfo for merge of r24 through r27 into '.':
- U   .
-Summary of conflicts:
-  Text conflicts: 1
-Merge conflict discovered in file 'CA1/TCPEchoClient.java'.
-Select: (p) Postpone, (df) Show diff, (e) Edit file, (m) Merge,
-        (s) Show all options: 
-```  
-his is SVN telling you that the merge worked but there’s a conflict in 'CA1/TCPEchoClient.java'.
-
-neste caso vamos escolher a opçao e, para editar o fichiero.
-
-algo como isto devera aparecer dentro do teu ficheiro, na zona em conflito
+Lastly, we perform the tests:
+```bash
+1. javac TCPEchoServer.java TCPEchoClient.java 
+2. java TCPEchoServer 8000 & (running the server in background in port 8000)
+3. java TCPEchoClient 127.0.0.1 8000 (opening the client using the loopback IP and port 8000)
 ```
-<<<<<<< .working
-// your client changes
-=======
- // changes from cool-devops
->>>>>>> .merge-right.r27
-```
-Decide which changes to keep (or combine them), then remove the conflict markers.
-when finished exit and save
-```
-Select: (p) Postpone, (df) Show diff, (e) Edit file, (m) Merge,
-        (r) Mark as resolved, (s) Show all options: r
-```
-depois selecionamos a opçao r e finalizamos o merge.
-
-agora testasmos a nova feature e se tudo correbem podemos fazer commit para o repositorio.
-```
-javac TCPEchoClient.java TCPEchoServer.java 
-java TCPEchoServer 8000 &
-java TCPEchoClient 127.0.0.1 8000
+If the tests run successfully and no additional issues are found, we can tag the release version:
+```bash
+svn copy <URL-link>/trunk <URL-link>/tags/v1.3.0 -m "tagging release v1.4.0"
 ```
 
 <hr style="height:2px; background-color:navajowhite;">
 
-merge client branch into trunk
+##### #Step 4: *Merge client branch into trunk and tag final commit*
+*This issue was allocated to Vitor Barros*
 
+_To create merge conflicts with the client branch, we fist added a small note in the TCPEchoClient.java file._
 
-```
-svn commit -m "merged client branch into trunk"
-```
-tag
-```
-svn copy https://eu-subversion.assembla.com/svn/devops2526-1251995-1252009%5Edevops2526-1251995-1252009.devops2526-1251995-1252009/trunk https://eu-subversion.assembla.com/svn/devops2526-1251995-1252009%5Edevops2526-1251995-1252009.devops2526-1251995-1252009/tags/v1.3.0 -m "tagging release v1.3.0"
+Now that our new feature development is tested and finalized, we can integrate it into the operational line by merging it into the master branch! As before, some conflicts may appear during the merge, but we can resolve them just like we did previously.
+```bash
+cd ^/trunk
+svn merge ^/branches/client
+svn commit -m "Merged client branch into master and resolved conflicts"
 ```
 
-como visto anteriorment ao contrario do github o subversion nao tem pull request.
-svn mkdir "https://eu-subversion.assembla.com/svn/devops2526-1251995-1252009%5Edevops2526-1251995-1252009.devops2526-1251995-1252009/branches" -m "Created branches directory"
+After completing the merge, we tag the final commit to mark the release:
+```bash
+svn copy <URL-link>/trunk <URL-link>/tags/ca1-part2 -m "Tagging release ca1-part2"
+```
+This creates a snapshot of the trunk branch at its current state as a tag.
+
+As we saw earlier, in GitHub the master branch can be protected, requiring pull requests and approvals before changes can be merged. In Subversion, there are no pull requests or branch protection; all commits go directly to the repository. Any restrictions on who can commit must be managed through repository permissions.
+
+<hr style="height:2px; background-color:navajowhite;">
+
+##### Repository log
+
+To review the final state of our repository and see the complete history of resivions, merges, and contributors, we can use the following command:
+```bash
+svn log ^/
+```
+And we should get a similar result to this, showing the activity and contributors:
+```
+------------------------------------------------------------------------
+r20 | marcelosiro | 2025-11-24 02:53:49 +0000 (Mon, 24 Nov 2025) | 1 line
+
+Tagging release ca1-part2
+------------------------------------------------------------------------
+r19 | vitorhsbarros | 2025-11-24 02:53:07 +0000 (Mon, 21 Nov 2025) | 1 line
+
+Merged client branch into master and resolved conflicts
+------------------------------------------------------------------------
+r18 | marcelosiro | 2025-11-24 02:49:18 +0000 (Mon, 21 Nov 2025) | 1 line
+
+Tagging release v1.4.0
+------------------------------------------------------------------------
+r17 | marcelosiro | 2025-11-24 02:14:19 +0000 (Mon, 21 Nov 2025) | 1 line
+
+Merged cool-devops branch into client and resolved conflicts
+------------------------------------------------------------------------
+r16 | vitorhsbarros | 2025-11-24 01:45:27 +0000 (Mon, 21 Nov 2025) | 1 line
+
+Updated TCPEchoClient to handle new feature
+------------------------------------------------------------------------
+r15 | vitorhsbarros | 2025-11-24 01:14:22 +0000 (Mon, 21 Nov 2025) | 1 line
+
+Created client branch from trunk
+------------------------------------------------------------------------
+r14 | marcelosiro | 2025-11-21 01:08:19 +0000 (Fri, 21 Nov 2025) | 2 lines
+
+Implemented 'DevOps is cool!' message generator
+------------------------------------------------------------------------
+r13 | marcelosiro | 2025-11-21 01:02:27 +0000 (Fri, 21 Nov 2025) | 1 line
+
+Creating cool-devops branch from trunk
+------------------------------------------------------------------------
+r12 | marcelosiro | 2025-11-18 03:10:42 +0000 (Ter, 18 Nov 2025) | 1 line
+
+Reverted revision 10
+------------------------------------------------------------------------
+```
+<hr style="height:2px; background-color:navajowhite;">
+
+## Last Considerations
+
+#### Show Local Branches and Their Remote Tracking Branches
+
+In SVN, branches are different from Git. This can be consulted on [chapter 2 - alternatives tools](#2-subversion). But to be bref, every branch exists on the server, and the local working copy is just a checkout of a specific branch. SVN does not have remote tracking like Git.
+
+But if we want to see all branches on the repository:
+```bash
+svn list ^/branches
+```
+Based on our workflow, the output should look like:
+```bash
+client/
+cool-devops/
+```
+
+And if we want to see all the local directory's and no files we can use:
+```bash
+svn list -R ^/ | grep '/$'
+```
+
+And the output should look like:
+```
+branches/
+branches/client/
+branches/client/CA1/
+branches/cool-devops/
+branches/cool-devops/CA1/
+tags/
+tags/1.0.0/
+tags/1.0.0/CA1/
+tags/1.1.0/
+tags/1.1.0/CA1/
+tags/1.2.0/
+tags/1.2.0/CA1/
+tags/1.3.0/
+tags/1.3.0/CA1/
+tags/v1.3.0/
+tags/v1.3.0/CA1/
+tags/v1.4.0/
+tags/v1.4.0/CA1/
+tags/v1.4.0/trunk/
+tags/v1.4.0/trunk/CA1/
+trunk/
+trunk/CA1/
+```
+Finally, if we want compare local working copy with the latest version on the server:
+```
+svn status -u
+```
 
 <hr style="height:2px; background-color:navajowhite;">
 
 ## Summary of part 2 of CA1 (Subversion Workflow)
 
 All done! With this SVN tutorial we:
-- dsa
-- 
+- Understood the importance of organizing development using trunk, branches, and tags;
+- Learned to create and work with multiple branches;
+- Merged branches and resolved conflicts; 
+- Learned to keep branches in sync and maintain a stable main branch; 
+- Practiced parallel development without affecting the main branch; 
+- Gained experience with a centralized workflow where all branches exist on the server;
+- Coordinated branch strategies for smoother team collaboration.
+
 <hr style="height:2px; background-color:navajowhite;">
 
 # Conclusion and self-evaluation
