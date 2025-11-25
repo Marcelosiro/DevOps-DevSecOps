@@ -2797,7 +2797,7 @@ After this reversal process, we can redo the code and proceed with business as u
 
 <hr style="height:2px; background-color:navajowhite;">
 
-## Last Considerations
+### Last Considerations
 
 There are different ways of doing similar things, and for the sake of what's requested for the class assignment, it's important to state them:
 
@@ -2866,7 +2866,7 @@ We will get a similar result to this:
 
 <hr style="height:2px; background-color:navajowhite;">
 
-## Summary of part 1 of CA1 (Subversion Workflow)
+### Summary of part 1 of CA1 (Subversion Workflow)
 
 All done! With this SVN tutorial we:
 
@@ -2935,18 +2935,18 @@ ___
 
 Now let's create the cool-devops branch, which will be used to develop the server-side feature.
 
-First, create the branch on the repository by copying trunk:
+First, create the branch on the repository by copying trunk to a new directory called cool-devops:
 ```bash
 svn copy <URL-link>/trunk <URL-link>/branches/cool-devops -m "Creating cool-devops branch from trunk"
 ```
 This only creates the branch on the repository, our working copy is not affected yet.
 
-Let's checkout the branch locally so we can start working on it:
+Lets checkout the branch locally so we can start working on it:
 ```bash
 svn checkout <trunk-URL>/branches/cool-devops cool-devops
 cd ^/cool-devops
 ```
-_The final `cool-devops`tells SVN the name of the foder we want to create._
+_The final argument `cool-devops` in the first command tells SVN the name of the foder we want to create._
 
 Now, we need to extend this functionality with the new feature:
 ```java
@@ -2975,7 +2975,7 @@ To create merge conflicts with the client branch later, we added a small note in
 
 *This ticket was allocated to Vitor Barros*
 
-As we did before with the server branch, let's create the client branch on the repository and then check it out locally:
+As we did before with the server branch, let's create the client branch (by copying trunk into a new directory called client) on the repository and then check it out locally:
 ```bash
 svn copy <URL-link>/trunk <URL-link>/branches/client -m "Creating client branch from trunk"
 svn checkout <trunk-URL>/branches/client client
@@ -3045,8 +3045,8 @@ svn commit -m "Merged cool-devops branch into client and resolved conflicts"
 Lastly, we perform the tests:
 ```bash
 1. javac TCPEchoServer.java TCPEchoClient.java 
-2. java TCPEchoServer 8000 & (running the server in background in port 8000)
-3. java TCPEchoClient 127.0.0.1 8000 (opening the client using the loopback IP and port 8000)
+2. java TCPEchoServer 8000 & #(running the server in background in port 8000)
+3. java TCPEchoClient 127.0.0.1 8000 #(opening the client using the loopback IP and port 8000)
 ```
 If the tests run successfully and no additional issues are found, we can tag the release version:
 ```bash
@@ -3123,13 +3123,18 @@ r12 | marcelosiro | 2025-11-18 03:10:42 +0000 (Ter, 18 Nov 2025) | 1 line
 Reverted revision 10
 ------------------------------------------------------------------------
 ```
+
+As we can see, unlike Git, SVN has a linear revision history. Since branches in SVN are basically directory copies inside the repository, we don't really natively have the same level of graphical information as in Git about collaborator's commits and their branch locations. 
+
+However, it would be possible to use external tools to get the same level of branching history as in Git, if so required. 
+
 <hr style="height:2px; background-color:navajowhite;">
 
-## Last Considerations
+### Last Considerations
 
 #### Show Local Branches and Their Remote Tracking Branches
 
-In SVN, branches are different from Git. This can be consulted on [chapter 2 - alternatives tools](#2-subversion). But to be bref, every branch exists on the server, and the local working copy is just a checkout of a specific branch. SVN does not have remote tracking like Git.
+In SVN, branches are different from Git. This can be consulted on [chapter 2 - alternatives tools](#2-subversion). But to be brief, every branch exists on the server, and the local working copy is just a checkout of a specific branch. SVN does not have remote tracking like Git.
 
 But if we want to see all branches on the repository:
 ```bash
@@ -3171,14 +3176,14 @@ tags/v1.4.0/trunk/CA1/
 trunk/
 trunk/CA1/
 ```
-Finally, if we want compare local working copy with the latest version on the server:
-```
+Finally, if we want compare the local working copy with the latest version on the server:
+```bash
 svn status -u
 ```
 
 <hr style="height:2px; background-color:navajowhite;">
 
-## Summary of part 2 of CA1 (Subversion Workflow)
+### Summary of part 2 of CA1 (Subversion Workflow)
 
 All done! With this SVN tutorial we:
 - Understood the importance of organizing development using trunk, branches, and tags;
@@ -3192,3 +3197,7 @@ All done! With this SVN tutorial we:
 <hr style="height:2px; background-color:navajowhite;">
 
 # Conclusion and self-evaluation
+
+As part of a class assignment focused on technologies that support smooth team workflows, we believe we successfully learned and applied the concepts involved. We explored different tools and implemented two of them (Git and SVN) while dividing and coordinating all the tasks required both for developing the new features in the application and for creating this technical report.
+
+Given the balanced distribution of work, each team member contributed equally, resulting in a pure 50% / 50% split.
