@@ -17,9 +17,9 @@ This document is divided in three chapters:
 3. **Subversion** 
 - And finally, the third part will be focusing on the implementation of one selected alternative VCS on the same software development pipeline from the first part of this document - **Subversion**
 
-This technical report is shaped like a tutorial. We invite the reader to only refer to the chapters and subchapters needed. If any additional info is needed to perform a task, some references will be present for other parts of this document.
+This technical report is shaped like a tutorial. We invite the reader to only refer to the chapters and subchapters needed. If any additional info is needed to perform a task, links will be provided for other parts of this document.
 
-The real repository will not match the steps of this tutorial, because this document is supposed to be an idealized version of a workflow. Lots of experimentation was present in the process of learning Git, which resulted in a more complex Git repository.
+The real repositories will not match the steps of this tutorial. This document is supposed to be an idealized version of a workflow. Lots of experimentation was present in the process of learning Version Control Systems, which resulted in a more complex Git/Subversion repository histories
 
 >Note: All the members of this group use Mac computers, so every command and action taken on this technical report are based on the assumption that the reader is on a macOS environment.
 
@@ -1253,7 +1253,7 @@ By the end of the implementation, the server and client will exchange informatio
     - Send the message “DevOps is cool!” repeated according to the lowercase character count.
 
 - Client
-  - Receive all data sent by the server and display it in the correct order
+  - Update the protocol to receive all data sent by the server and display it in the correct order
 
 All main transformations and calculations occur on the server side, while the client is updated to properly receive, interpret, and present multiple outputs from the server.
 
@@ -1281,7 +1281,10 @@ For the implementation of the new feature, we reused the methods developed in Pa
 - `numberOfLowerCaseChars(String input)` – counts the number of lowercase characters.
 
 Once the new feature was implemented on the cool-devops and client branches, we merged both branches together, tested the integrated feature, and then merged the client branch into master.
-To synchronize our work with the remote repository, we created a pull request. This allowed us to review and integrate changes in a controlled manner, ensuring that the main branch always contained a stable and fully tested version of the application.
+
+We understand that in a professional context, there would a ruleset implemented on the repository that would automatically create pull requests everytime that someone would try to push or merge into the main/master branch in order to start a code review process. 
+
+So, to simulate that workflow and synchronize our work with the remote repository, we created a pull request. This allowed us to review and integrate changes in a controlled manner, ensuring that the master branch always contained a stable and fully tested version of the application.
 
 
 For ease of implementation, we decided to divide the development of this assignment into several steps. We used GitHub's issues tool to create tasks and allocate them between the collaborators. 
@@ -1307,7 +1310,8 @@ As in the previous part of the assignment, each issue was assigned to one or bot
 *This issue was allocated to both members*
 
 This was the setup phase. Before starting any new feature, we created a separate branch called client so we could update the TCPEchoClient file without affecting the master branch.
-```
+
+```bash
 git branch client
 ```
 ___
@@ -1318,21 +1322,22 @@ ___
 Now let's create the cool-devops branch locally, which will be used to develop the server-side feature. 
 
 
-We can create the branch and switch to it using this comand:
+We can create the branch and switch to it using this command:
+
 ```bash
 git switch -c cool-devops
 ``` 
-*Note: If you did not use this command to create the cool-devops branch, make sure you are in it before continuing.*
+*Note: If you did not use this command to create the cool-devops branch, make sure you are in the cool-devops branch before continuing.*
 
 Afterward, let's share the branch to the remote repository so that it is available for both collaborators:
 ```bash
 git push -u origin cool-devops
 ```
-This command pushes the local cool-devops branch to the remote repository `origin` and sets the upstream tracking, which means future `git push` and `git pull` commands will automatically know which remote branch to synchronize with.
+This command pushes the local cool-devops branch to the remote repository `origin` and sets the upstream tracking, which means future `git push` and `git pull` commands will automatically know which remote branch to synchronize (track) with.
 
 With this, we now have a shared branch.
 
-Now, The other collaborator should fetch the branch from the remote repository and switch to it locally so they can start working on it. **He should be on the master branch**.
+Now, The other collaborator should fetch the branch from the remote repository, create a new branch that tracks the new remote branch and switch to it locally so they can start working on it. **He should be on the master branch**.
 
 ```bash
 git fetch origin
@@ -1348,7 +1353,7 @@ If we run git branch now, we should see all the necessary branches available loc
   master
 ```
 
-To create merge conflicts with the client branch later, we add a small note in the TCPEchoClient.java and TCPEchoServer files.
+In order to simulate merge conflicts with the client branch later, we add a small note in the TCPEchoClient.java and TCPEchoServer files.
 ___
 
 ##### #Step 3: *Implement the “DevOps is cool!” message generator function*
@@ -1393,7 +1398,7 @@ ___
 
 *This issue was allocated to Vitor Hugo Barros*
 
-To handle the new server feature, we need to updated the TCPEchoClient on the client branch so it can read and display all the extra data from the server. So:
+To handle the new server feature, we need to update the protocol in TCPEchoClient on the client branch so it can read and display all the extra data from the server. So:
 ```java
 while ((userInput = stdIn.readLine()) != null) {
     
@@ -1445,13 +1450,13 @@ and then merge cool-devops branch to client:
 ```bash
 git merge cool-devops
 ```
-Since we previously added some small notes to the files, conflicts may appear. We resolve them by following the steps described in the [resolving conflicts](#resolving-conflicts) section of this document. After the resolution of this conflict we need to commit to complete the branch merging process.
+Since we previously added some small notes to the files, conflicts may appear. We resolve them by following the steps described in the [resolving conflicts](#resolving-conflicts) section of this document. After the resolution of this conflict we need to commit to complete the branch merging process. If there would be no conflicts, we wouldn't need to commit to complete the merge (we would have a fast-forward merge).
 
 Once resolved, we perform tests:
 ```bash
 1. javac TCPEchoServer.java TCPEchoClient.java 
-2. java TCPEchoServer 8000 & (running the server in background in port 8000)
-3. java TCPEchoClient 127.0.0.1 8000 (opening the client using the loopback IP and port 8000)
+2. java TCPEchoServer 8000 & #(running the server in background in port 8000)
+3. java TCPEchoClient 127.0.0.1 8000 #(opening the client using the loopback IP and port 8000)
 ```
 Assuming that the tests will all work, there's nothing to commit.
 
@@ -1471,7 +1476,7 @@ Congratulations! We have reached the end of the feature development and successf
 
 We can now mark this release with an annotated tag:
 ```bash
-git tag -a v1.3.0 -m "Release version 1.3.0"
+git tag 1.4.0 -m "Release version 1.4.0"
 ```
 
 Finally, we can push our project to the remote repository to share the latest changes:
@@ -1488,9 +1493,9 @@ it push origin master --tags
 ```
 Well, that’s a surprise!
 
-If the repository is properly configured, any changes to the master branch are controlled to prevent errors from being introduced. Rulesets can be applied to ensure that any modification to a protected branch requires team approval.
+If the ruleset of the repository is properly configured, any changes to the master branch are controlled to prevent errors from being introduced. Rulesets can be applied to ensure that any modification to a protected branch requires team approval.
 
-This is where a **pull request** comes in. It allows us to request that changes from a branch be merged into the master branch. Team members can review, discuss, and approve the changes before they are incorporated. This keeps the master branch stable and fully operational, while still enabling collaboration and controlled integration of new features.
+This is where a **pull request** comes in. It allows us to request that changes from a branch be merged into the master branch. Team members can review the code, discuss, and approve the changes before they are incorporated. This keeps the master branch stable and fully operational, while still enabling collaboration, shared responsibility and controlled integration of new features.
 ___
 
 #### Repository log
@@ -1500,7 +1505,7 @@ To review the final state of our repository and see the complete history of comm
 ```bash
 git log --graph --decorate
 ```
-And we should get a similar result to this, showing the activity and contributors:
+And we should get a similar result to this, showing the branches, activity and contributors:
 ```
 * commit d71049a40328e7318bdf6e9aec42066a049fa21e
 | Merge: 86c246a 77b3087
