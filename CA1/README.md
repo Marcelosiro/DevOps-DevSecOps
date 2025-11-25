@@ -1036,7 +1036,7 @@ And we should get something similar to this at this point:
 ```
 We can identify the commit with the bug with the hash 5221901. Since the commit was already pushed to the remote repository, our safest option is to use `git revert`.
 
-This will not rewrite our history, and we will instead fix the bug with a new commit. It is usually the standard practice in collaboration projects.
+This will not rewrite our history, and we will instead fix the bug with a new commit that reverts to the state of a previous commit of our choice. It is usually the standard practice in collaboration projects.
 
 So, we can run
 
@@ -1270,7 +1270,7 @@ All main transformations and calculations occur on the server side, while the cl
 
 In addition, the assignment required us to:
 - Create a new branch named cool-devops to implement the new feature.
-- Merge the completed work into the main branch and tag the final version.
+- Merge the completed work into the master branch and tag the final version.
 - Introduce conflicting edits across branches to demonstrate Git’s merge conflict resolution process.
 
 ___
@@ -1280,11 +1280,11 @@ ___
 Let’s break down the requested task and our workflow into smaller parts, focusing on branches, implementation, and merging processes.
 
 As requested, for this part of the assignment, we created and used several branches to organize our work:
-- `master`: The main branch where  a stable version of the application is stored;
+- `master`: The master branch where  a stable version of the application is stored;
 - `client`: A branch created to implement client-side updates and separate the development from master;
 - `cool-devops`: A shared branch, where we implemented the new feature of sending the message “DevOps is cool!” multiple times.
 
-The `cool-devops` branch was shared so that both of members (Marcelo Rocha and Vítor Hugo Barros) could collaborate on the same feature simultaneously. This allowed us to work in parallel while keeping changes isolated from the main branch until they were tested and ready to be merged.
+The `cool-devops` branch was shared so that both of members (Marcelo Rocha and Vítor Hugo Barros) could collaborate on the same feature simultaneously. This allowed us to work in parallel while keeping changes isolated from the master branch until they were tested and ready to be merged.
 
 For the implementation of the new feature, we reused the methods developed in Part 1, including:
 - `stringReversal(String input)` – reverses the characters of the input string;
@@ -1293,7 +1293,7 @@ For the implementation of the new feature, we reused the methods developed in Pa
 
 Once the new feature was implemented on the cool-devops and client branches, we merged both branches together, tested the integrated feature, and then merged the client branch into master.
 
-We understand that in a professional context, there would a ruleset implemented on the repository that would automatically create pull requests everytime that someone would try to push or merge into the main/master branch in order to start a code review process. 
+We understand that, in a professional context, repositories often have rulesets that automatically protect the main/master branch against changes, enforcing a pull request that will start a code review process. 
 
 So, to simulate that workflow and synchronize our work with the remote repository, we created a pull request. This allowed us to review and integrate changes in a controlled manner, ensuring that the master branch always contained a stable and fully tested version of the application.
 
@@ -1351,7 +1351,7 @@ With this, we now have a shared branch.
 <<<<<<< HEAD
 Now, the other collaborator should fetch the branch from the remote repository and switch to it locally so they can start working on it. **He should be on the master branch**.
 =======
-Now, The other collaborator should fetch the branch from the remote repository, create a new branch that tracks the new remote branch and switch to it locally so they can start working on it. **He should be on the master branch**.
+Now, The other collaborator should fetch the branch from the remote repository, create a local branch that tracks the remote branch and switch to it locally so they can start working on it. **He should be on the master branch**.
 >>>>>>> 202e5ee4e83cf8cceec5e8beaa1411e58936f329
 
 ```bash
@@ -1371,7 +1371,7 @@ If we run git branch now, we should see all the necessary branches available loc
 <<<<<<< HEAD
 To create merge conflicts with the client branch later, we added a small note in the TCPEchoClient.java and TCPEchoServer files.
 =======
-In order to simulate merge conflicts with the client branch later, we add a small note in the TCPEchoClient.java and TCPEchoServer files.
+To simulate merge conflicts with the client branch later, we add a small note in the TCPEchoClient.java and TCPEchoServer files.
 >>>>>>> 202e5ee4e83cf8cceec5e8beaa1411e58936f329
 ___
 
@@ -1501,7 +1501,7 @@ git tag 1.4.0 -m "Release version 1.4.0"
 Finally, we can push our project to the remote repository to share the latest changes:
 ```
 #push master and tags to remote
-it push origin master --tags 
+git push origin master --tags 
 
 # To https://github.com/devops2526-1251995-1252009/devops2526-1251995-1252009.git
 #  ! [rejected]        master -> master (protected branch hook declined)
@@ -1836,7 +1836,7 @@ However, because it lacks branching, merging, distributed collaboration, and mul
 <hr style="height:2px; background-color:dodgerblue;">
 
 ## Design of Solution With Alternative Tools
-In this section, we will explore different workflows, each representing a different type of version control system, to see how they handle the assignment development and collaboration.
+In this section, we will explore different workflows, each representing a different type of version control system, to see how they handle the class assignment.
 ###  1. Mercurial
 
 **#Step1: Person A – _Initial Setup_**
@@ -1857,6 +1857,12 @@ In this section, we will explore different workflows, each representing a differ
 **#Step4: Person B – _Arbitrary Length Strings & Lowercase Count_**
 - Person B pulls Person A’s changes;
 - Implements the arbitrary length string and the lowercase character counting features;
+- Commits the changes and pushes them to the remote repository;
+
+**#Step5: Person A – _Send lowercase character count times message "DevOps is cool!" _**
+- Person A pulls Person B’s changes;
+- Implements the function that generate the required number of "DevOps is cool!" messages and updates the protocol on the server side;
+- Updates the protocol on the client side;
 - Both team members test the final version;
 - Commits, adds final tag and pushes the final changes;
 
@@ -1878,12 +1884,19 @@ _Note: Since RCS works locally, only one person can edit at a time, so the team 
 **#Step3: _Person A – Capitalization Swap_**
 - Person A takes over the computer after Person B finishes;
 - Implements the capitalization swap feature and saves the file;
+- Changes are saved;
 
 **#Step4: _Person B – Arbitrary Length Strings and Lowercase Count_**
 - Person B uses the computer again to implement arbitrary length strings and counting lowercase features;
-- Updates are saved;
-- Both members run tests;
-- After all features are tested, the final revision is tagged as ca1-part1;
+- Changes are saved;
+
+**#Step5: Person A – _Send lowercase character count times message "DevOps is cool!" _**
+- Person A takes over the computer after Person B finishes;
+- Implements the function that generate the required number of "DevOps is cool!" messages and updates the protocol on the server side;
+- Updates the protocol on the client side;
+- Both team members test the final version;
+- Changes are saved, implementation is done!
+
 
 <hr style="height:2px; background-color:dodgerblue;">
 
@@ -2076,7 +2089,7 @@ ___
 
 Unlike Git, Subversion does not support a file similar to .gitignore, where we can list all the files Git should ignore and not track for the entire project.
 
-Instead, we will need to configure them manually for **each directory**, as the `svn:ignore` command is directory specific.
+Instead, we will need to configure them manually for **each directory**, as the `svn:ignore` command is directory specific and all changes to the properties need to be commited separately and per directory.
 
 For ease of use, we decided to create a .txt file (you can decide to hide them or not), for each directory, with the list of files we want ignored. Afterwards we can add the content of those files 
 to the list of the SVN repository's ignored files. This way, we always have the ignored files list at hand, and we can quickly update and reconfigure the svn ignore files list.
@@ -2122,6 +2135,12 @@ To check the success of this operation, we can run:
 svn propget svn:ignore .
 ```
 And we should be getting the same list of files to not be tracked by Subversion as the ones we inserted in our .txt file.
+
+To finish off everything, we need to commit these changes:
+
+```bash
+svn commit -m "Configured ignore patterns"
+```
 
 Our list of ignored files is now configured!
 
@@ -2273,7 +2292,7 @@ To solve these conflicts we need first to:
 
 After this process, we commit our changes to the repository `svn commit -m "Resolved conflicts in <file>"`.
 
-Unlike Git, SVN will not create a special merge commit. Instead, the resolved changes are simply commited as a new revision of the project.
+Unlike Git, SVN will not create a special merge commit. Instead, the resolved changes are simply commited as a new revision of the project. SVN doesn't track merge history explicitly, just records the changes and not the relationship between branches.
 
 There is also the possibility of aborting the merge by simply reverting the working copy `svn revert <file>`.
 
@@ -2981,7 +3000,7 @@ svn copy <URL-link>/trunk <URL-link>/branches/client -m "Creating client branch 
 svn checkout <trunk-URL>/branches/client client
 ``` 
 
-To handle the new server feature, we need to updated the TCPEchoClient. So:
+To handle the new server feature, we need to update the TCPEchoClient. So:
 ```java
 while ((userInput = stdIn.readLine()) != null) {
     
@@ -3026,7 +3045,7 @@ svn commit -m "Updated TCPEchoClient to handle new feature"
 
 After completing the server-side feature in the cool-devops branch and the client-side updates in the client branch, we need to merge the two branches to test the feature.
 
-First, we must be to on client branch and make sure the copy is updated:
+First, we must be on the client branch and make sure the copy is updated:
 ````bash
 cd ^/client
 svn update
@@ -3050,7 +3069,7 @@ Lastly, we perform the tests:
 ```
 If the tests run successfully and no additional issues are found, we can tag the release version:
 ```bash
-svn copy <URL-link>/trunk <URL-link>/tags/v1.3.0 -m "tagging release v1.4.0"
+svn copy <URL-link>/trunk <URL-link>/tags/v1.4.0 -m "tagging release v1.4.0"
 ```
 
 <hr style="height:2px; background-color:navajowhite;">
@@ -3198,6 +3217,6 @@ All done! With this SVN tutorial we:
 
 # Conclusion and self-evaluation
 
-As part of a class assignment focused on technologies that support smooth team workflows, we believe we successfully learned and applied the concepts involved. We explored different tools and implemented two of them (Git and SVN) while dividing and coordinating all the tasks required both for developing the new features in the application and for creating this technical report.
+Given the distribution of work, each team member contributed roughly equally between writing the report and implementing the features of the app, resulting in a 50% / 50% workload split.
 
-Given the balanced distribution of work, each team member contributed equally, resulting in a pure 50% / 50% split.
+As part of a class assignment focused on technologies that support smooth team workflows, we believe we successfully learned and applied the concepts involved. We explored different tools and implemented two of them (Git and SVN) while dividing and coordinating all the tasks required both for developing the new features in the application and for creating this technical report.
