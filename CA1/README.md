@@ -3031,13 +3031,13 @@ First, we must be to on client branch and make sure the copy is updated:
 cd ^/client
 svn update
 ````
-and then merge cool-devops branch to client:
+and then merge cool-devops branch into client:
 ```bash
 svn merge <URL-link>/branches/cool-devops
 ```
 Since we previously added some small notes to the files, conflicts may appear. We resolve them by following the steps described in the [resolving conflicts section](#resolving-conflicts-1). After the resolution of this conflict we need to commit to complete the branch merging process.
 
-Once resolved,commit the merge to the repository:
+Once resolved, commit the merge to the repository:
 ```bash
 svn commit -m "Merged cool-devops branch into client and resolved conflicts"
 ```
