@@ -1469,7 +1469,7 @@ and then merge cool-devops branch to client:
 ```bash
 git merge cool-devops
 ```
-Since we previously added some small notes to the files, conflicts may appear. We resolve them by following the steps described in the [resolving conflicts](#resolving-conflicts) section of this document. After the resolution of this conflict we need to commit to complete the branch merging process. If there would be no conflicts, we wouldn't need to commit to complete the merge (we would have a fast-forward merge).
+Since we previously added some small notes to the files, conflicts may appear. We resolve them by following the steps described in the [resolving conflicts](#resolving-conflicts) section of this document. After the resolution of this conflict we need to commit to complete the branch merging process. If there are no conflicts, we wouldn't need to commit to complete the merge (we would have a fast-forward merge).
 
 Once resolved, we perform tests:
 ```bash
@@ -1601,7 +1601,7 @@ As seen before, to get the list of local branches we can use `git branch` and th
 * master
 ```
 
-to see the local branches along with their corresponding remote tracking branches, we use:
+To see the local branches along with their corresponding remote tracking branches, we use:
 ```bash
 git branch -vv
 ```
@@ -1634,7 +1634,7 @@ With this tutorial we:
 
 # Chapter 2 - An overview of alternative version control systems
 
-Before we dive into the different version control systems available, let’s quickly refresh our understanding of what a version control system actually is and how it functions.
+Before we dive into the different version control systems available, let’s quickly refresh our understanding of what a version control system is and how it functions.
 
 ## Version Control Systems
 
@@ -1642,13 +1642,13 @@ A Version Control System (VCS) is a tool that monitors changes of a project's fi
 
 It also enables developers to collaborate and work simultaneously on the same codebase without interfering with one another’s changes by using __branches__. 
 
-__Main__ or __master__ is where the stable and operational version of the project is. A __branch__ is a separate line of development within a repository, like a parallel timeline, where is possible to make changes without interfering with the main/master branch.
+__Main__ or __master__ is where the stable and operational version of the project is, denominations may vary depending on the VCS. A __branch__ is a separate line of development within a repository, like a parallel timeline, where is possible to make changes without interfering with the main/master branch.
 
 Teams can work on new features, bug fixes, or experiments in separate branches while keeping the main project stable and operational.
 ```
-main branch:            (A)---(B)----(E)-----(G)-----(I)-----(J)
+main branch:            (A)---(B)----(E)-------------(H)-----(I)
                                 \      \             /
-new feature branch:              \     (F)---------(H)
+new feature branch:              \     (F)---------(G)
                                   \
 test branch:                      (C)------(D)
 ```
@@ -2411,7 +2411,7 @@ Another thing to consider, because we are working in a centralised VCS, is that 
 
 ##### #Step 1 *Implementing a string reversal feature*
 
-*This issue was allocated to Marcelo Rocha*
+*This ticket was allocated to Marcelo Rocha*
 
 The first step was to develop a new method that will take a String as an input and returns the new String with the original String's characters reversed. So, in our IDE of choice (IntelliJ in this case):
 
@@ -2465,7 +2465,7 @@ And that's the implementation of our first requested feature!
 
 ##### #Step 2 *Implementing a case reversal feature*
 
-*This issue was allocated to Marcelo Rocha*
+*This ticket was allocated to Marcelo Rocha*
 
 Let's assume that Marcelo waited until Vítor finished implementing his allocated issue (let's imagine Vítor did some small formatting changes on the README file).
 
@@ -2560,7 +2560,7 @@ Added README, ignore .txt files and TCPEcho files
 
 ##### #Step 3 *Implementing the count of lower case characters*
 
-*This issue was allocated to Marcelo Rocha*
+*This ticket was allocated to Marcelo Rocha*
 
 Let's assume that before Marcelo started to work on step 3 of the implementation, Vitor altered some lines of code in the same file and then committed.
 
@@ -2909,7 +2909,7 @@ ___
 
 #### Analysis of the Problem
 
-The problem is identical to the one already analyzed for Git in [analysis of the problem in Chapter 1](#analysis-of-the-problem-1), so we recommend you to revisit the analysis of the problem.
+The problem is identical to the one already analyzed for Git in [analysis of the problem in Chapter 1](#analysis-of-the-problem-1), so we recommend you to revisit it.
 
 ___
 
@@ -2950,7 +2950,7 @@ svn checkout <branches-URL>
 ___
 ##### #Step 1: *Create cool-devops branch and implement the “DevOps is cool!” message generator function*
 
-*This issue was allocated to Marcelo Rocha*
+*This ticket was allocated to Marcelo Rocha*
 
 Now let's create the cool-devops branch, which will be used to develop the server-side feature.
 
@@ -2992,7 +2992,7 @@ To create merge conflicts with the client branch later, we added a small note in
 
 ##### #Step 2: *Create client branch and update the TCPEchoClient to handle the new feature*
 
-*This issue was allocated to Vitor Barros*
+*This ticket was allocated to Vitor Barros*
 
 As we did before with the server branch, let's create the client branch (by copying trunk into a new directory called client) on the repository and then check it out locally:
 ```bash
@@ -3041,7 +3041,7 @@ svn commit -m "Updated TCPEchoClient to handle new feature"
 
 ##### #Step 3: *Merge cool-devops into client and test the integrated feature*
 
-*This issue was allocated to Marcelo Rocha*
+*This ticket was allocated to Marcelo Rocha*
 
 After completing the server-side feature in the cool-devops branch and the client-side updates in the client branch, we need to merge the two branches to test the feature.
 
@@ -3050,13 +3050,13 @@ First, we must be on the client branch and make sure the copy is updated:
 cd ^/client
 svn update
 ````
-and then merge cool-devops branch to client:
+and then merge cool-devops branch into client:
 ```bash
 svn merge <URL-link>/branches/cool-devops
 ```
 Since we previously added some small notes to the files, conflicts may appear. We resolve them by following the steps described in the [resolving conflicts section](#resolving-conflicts-1). After the resolution of this conflict we need to commit to complete the branch merging process.
 
-Once resolved,commit the merge to the repository:
+Once resolved, commit the merge to the repository:
 ```bash
 svn commit -m "Merged cool-devops branch into client and resolved conflicts"
 ```
@@ -3075,7 +3075,7 @@ svn copy <URL-link>/trunk <URL-link>/tags/v1.4.0 -m "tagging release v1.4.0"
 <hr style="height:2px; background-color:navajowhite;">
 
 ##### #Step 4: *Merge client branch into trunk and tag final commit*
-*This issue was allocated to Vitor Barros*
+*This ticket was allocated to Vitor Barros*
 
 _To create merge conflicts with the client branch, we fist added a small note in the TCPEchoClient.java file._
 
