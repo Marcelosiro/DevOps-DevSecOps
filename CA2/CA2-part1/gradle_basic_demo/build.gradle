@@ -27,6 +27,7 @@ dependencies {
     implementation group: 'org.apache.logging.log4j', name: 'log4j-core', version: '2.11.2'
     implementation group: 'org.junit.jupiter', name: 'junit-jupiter', version: '5.10.0'
 }
+
 test {
     useJUnitPlatform()
 }
@@ -65,4 +66,15 @@ task runServer(type:JavaExec, dependsOn: classes){
     mainClass = 'basic_demo.ChatServerApp'
 
     args '59001'
+}
+
+task backupSrc(type:Copy) {
+    group = "DevOps"
+    description = "Copies the contents of src to a new folder"
+
+    from 'src'
+    println("Backing up src")
+    into 'backup'
+    println("Backup complete! :)")
+
 }
