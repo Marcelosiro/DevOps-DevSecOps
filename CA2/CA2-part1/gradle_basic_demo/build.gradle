@@ -25,7 +25,6 @@ dependencies {
     // Use Apache Log4J for logging
     implementation group: 'org.apache.logging.log4j', name: 'log4j-api', version: '2.11.2'
     implementation group: 'org.apache.logging.log4j', name: 'log4j-core', version: '2.11.2'
-//    implementation 'commons-io:commons-io:2.15.0'
 }
  
 jar {
@@ -52,48 +51,3 @@ task runClient(type:JavaExec, dependsOn: classes){
 
     args 'localhost', '59001'
 }
-
-task runClientISEP(type:JavaExec, dependsOn: classes){
-    group = "DevOps"
-    description = "Launches a chat client that connects to a server on 10.9.23.219:59001 "
-
-    classpath = sourceSets.main.runtimeClasspath
-
-    mainClass = 'basic_demo.ChatClientApp'
-
-    args '10.9.23.219', '59001'
-}
-
-//task runServer(type:JavaExec, dependsOn: classes){
-//    group = "DevOps"
-//    description = "Launches a chat server on port 59001"
-//
-//    classpath = sourceSets.main.runtimeClasspath
-//
-//    mainClass = 'basic_demo.ChatServerApp'
-//
-//    args '59001'
-//}
-
-//task backupSrc (type:Copy) {
-//    group = "DevOps"
-//    description = "Backups the src folder"
-//
-//
-//    from ´src´
-//    into "$buildDir/backup/src"
-//
-//
-//}
-
-//task zip (type: Zip) {
-//    group = "DevOps"
-//    description = "Creates a zip file of the entire build directory"
-
-//    archiveFileName = 'app-backup.zip'
-//    destinationDirectory = file("$buildDir/backups")
-//
-//    // files to include in the zip
-//    from "$buildDir/backup"
-//
-//}
