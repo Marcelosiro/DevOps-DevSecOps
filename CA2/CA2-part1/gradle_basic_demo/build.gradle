@@ -101,9 +101,11 @@ task archive(type:Zip) {
         println("Archiving...")
     }
 
-    archiveFileName = "backup.zip"
-    destinationDirectory = file "$buildDir/archives"
+    // Add a time variable
+    def timestamp = new Date().format("yyyyMMdd_HHmmss")
 
+    archiveFileName = "backup_${timestamp}.zip"
+    destinationDirectory = file "$buildDir/archives"
 
     doLast{
         println("Archiving completed! :p")
