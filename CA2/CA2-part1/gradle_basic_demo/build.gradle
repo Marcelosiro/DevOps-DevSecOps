@@ -78,3 +78,24 @@ task backupSrc(type:Copy) {
     println("Backup complete! :)")
 
 }
+
+task archive(type:Zip) {
+    group = "DevOps"
+    description = "Backups archive to a Zip file"
+
+    dependsOn backupSrc
+
+    from 'backup'
+
+    doFirst{
+        println("Archiving...")
+    }
+
+    archiveFileName = "backup.zip"
+    destinationDirectory = file "$buildDir/archives"
+
+
+    doLast{
+        println("Archiving completed! :p")
+    }
+}
