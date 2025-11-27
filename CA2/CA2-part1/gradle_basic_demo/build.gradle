@@ -72,9 +72,19 @@ task backupSrc(type:Copy) {
     group = "DevOps"
     description = "Copies the contents of src to a new folder"
 
+    doFirst {
+
+        println("Backing up src")
+
+    }
+
     from 'src'
-    println("Backing up src")
     into 'backup'
-    println("Backup complete! :)")
+
+    doLast {
+
+        println("Backup complete! :)")
+
+    }
 
 }
