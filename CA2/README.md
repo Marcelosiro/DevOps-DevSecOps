@@ -138,7 +138,7 @@ Make uses rules and dependencies. But, it does **not**:
 
 All automation must be written manually using shell commands.
 
-So, to run some simple build tasks, we would need to explicitly tell Make the comamnds to run in our terminal:
+So, to run some simple build tasks, we would need to explicitly tell Make (in the Makefile configuration file) the commands to run in our terminal:
 
 ```bash
 javac *.java # to compile a java file
@@ -155,6 +155,8 @@ Make does not have a native plugin system, but we can extend its functionality b
 
 ---
 
+##### vs Gradle
+
 Make was used mostly for C projects, and it did not fit Java's needs directly (classpath handling, dependency JARs, source/test separation, cross-platform JVM invocation). Also, it did not map cleanly to Make's assumptions.
 
 Make pretty much lacks everything that we would expect from a Java specific build tool out of the box! 
@@ -167,11 +169,13 @@ ___
 
 #### Apache Ant (2000)
 
-Ant (Another Neat Tool) was the first major Java oriented build tool. It replaced Make’s shell commands with Java tasks and uses XML for its configuration file, giving reproducible Java builds.
+Ant (Another Neat Tool) was the first major Java oriented build tool. It replaced Make’s shell commands with Java tasks and uses XML for its configuration file (build.xml), giving reproducible Java builds.
 
 ##### Build automation features
 
-Unlike Gradle (that it implies a default directory tree for Java projects), in Ant we need to specify *where* our respective directories are and *how* to do things. And that's the main difference between these two build tools: Ant uses an Imperative paradigm and Gradle uses a Declarative one (Configuration vs Convention). Because of this, Ant requires more configuration for common Java projects.
+Unlike Gradle (that it implies a default directory tree for Java projects), in Ant we need to specify *where* our respective directories are and *how* to do things. And that's the main difference between these two build tools: Ant uses an Imperative paradigm and Gradle uses a Declarative one (Configuration vs Convention). 
+
+Because of this, Ant requires more configuration for common Java projects, which can be seen as a minus from one side, but becomes more configurable and adaptable to the programmer's needs, which can be seen as a plus.
 
 Ant has strong built in support for Java compilation, copying, zipping, cleaning, etc. (All the things you would expect from a dedicated Java build tool);
 
@@ -181,7 +185,13 @@ However, it does not have built in dependency management (we must manually downl
 
 Ant has lots of built-in tasks, and is highly extensible with custom tasks written in Java.
 
-Plugins exist, but their management is less centralized than Gradle.
+For Ant, everything is a *task*. And we can create a custom tasks written in Java and then set them up in our XML configuration file.
+
+Ant does not have plugins *per se*, and instead we would need to use either **custom tasks** (everything is a task in Ant), or/and resort to **Antlibs** (which is the closest equivalent to a "plugin system" in Ant).
+
+We would typically need to download JAR files with custom tasks, load them in the build.xml file by using <taskdef> or <typedef> (for antlibs) and afterwards we can invoke the tasks to use in our XML configuration file just like we would with the built-in ones.
+
+Ant ships with many task libraries, but we can always add more, although in a more manual way compared to Gradle or even Maven.
 
 ---
 
@@ -193,33 +203,158 @@ Ivy does not perform build automation (programmable tasks) by itself, that's Ant
 
 However, Ivy integrates seamlessly into Ant through tasks and configurations, turning Ant into a fully capable dependency-aware build system.
 
-So, even though it strongly improves Ants dependency management capabilities, it still underperforms Gradle in other ares, such as custom tasks, ease of automation or incremental builds.
+> Plugins are extensions to our build tools, whereas dependencies are extensions to our application code.
+
+We can declare our dependencies in an ivy.xml file and run ivy tasks inside Ant. This will automatically download JARs from Maven repositories (like Maven Central) and then put them into a local lib directory or an Ant path.
+
+So, even though Ivy greatly improves Ant’s dependency management capabilities, it still does not allow Ant to outperform Gradle in other areas, such as ease of defining custom tasks, automation features, performance, or incremental builds.
 
 ___
 
+##### vs Gradle
+
 Ant XML build files are procedural (do this, then do that), which will result in significantly more verbose configuration files when compared to Gradle.
 
-This also means that they are harder to maintain and customize, and since we are not using any DSLs, we can't use any programming logic in the configuration file.
+This also means that they are harder to maintain and customize, and since we are not using any DSLs, our use of programming logic in the configuration file is extremely limited.
+
+On the other hand, being more customizable, it becomes more adaptable. Again, tools shine depending on their use cases.
+
+___
 
 #### Apache Maven (2004)
 
+Maven was introduced as a successor to Ant, with the goal of bringing a standard structure, convention and dependency management into Java project builds.
+
+It replaced the Imperative paradigm of Ant to a Declarative, convention-over-configuration, one (much like Gradle), reducing significantly boilerplate code for common Java project layouts.
+
+Like Ant, Maven uses XML for its configuration file (pom.xml - project object model). Unlike Ant, where we needed to describe *how* the project is built, in Maven we can just define *what* the project is, since the build process is driven by conventions, default lifecycle phases and standardized plugins.
+
+
+##### Build automation features
+
+Maven enforces a **standard directory structure**. As long as a project follows Maven's conventions, very little configuration is needed.
+
+For most Java projects, Maven’s conventions eliminate the need for custom scripting. Tasks such as compilation, testing, packaging, site generation, and installation are already part of the predefined lifecycle and automatically bound to the respective directories.
+
+Maven has dependency management built-in through its <dependencies> section and its integration with repositories such as Maven Central. This was one of the major improvements over Ant, which originally lacked dependency resolution until Ivy appeared.
+
+However, Maven’s strict lifecycle and XML-based configuration can become restrictive for more complex, unconventional builds—an area where Gradle’s flexible DSL typically performs better. Also, even though Maven and Gradle share the Declarative paradigm, Gradle allows us to configure non-standard projects more easily than Maven. So, we can say that Gradle is Declarative by default, but Imperative when needed.
+
+##### Extend new functionality
+
+Maven is highly extensible through its plugin system, which is fundamental to how Maven operates. Nearly every aspect of Maven—compiling code, running tests, packaging artifacts, generating reports—is handled by plugins.
+
+A Maven build is essentially:
+- a project model (pom.xml);
+- a lifecycle;
+- a set of plugins bound to lifecycle phases.
+
+> A default Maven lifecycle can look like this sequence of phases: `validate → compile → test → package → verify → install → deploy`
+
+To extend Maven, developers can:
+- use existing plugins by adding them to the POM;
+- write custom plugins in Java;
+- use plugin parameters to customize behavior;
+- bind plugins to different lifecycle phases;
+- override default plugin executions.
+
+Maven downloads plugins automatically from repositories, making the plugin ecosystem far easier to use than Ant’s manual JAR management. However, Maven plugins are themselves highly structured and follow Maven’s conventions. Creating or modifying them is often more rigid and verbose than writing custom Gradle tasks.
+
+___
+
+Maven was the first Java build tool with built-in dependency management, making it a major step forward.
+
+Dependencies are declared declaratively, with Maven handling:
+- downloading JARs;
+- resolving transitive dependencies;
+- managing version conflicts;
+- caching artifacts locally;
+- retrieving plugins.
+
+This makes dependency management far easier than Ant+Ivy, and more structured than most custom solutions.
+
+Gradle provides the same capabilities but with:
+- more flexible resolution rules;
+- richer dependency configurations;
+- better performance (e.g., incremental resolution, build caching);
+- shorter and more expressive syntax.
+
+So while Maven’s dependency model is powerful and standardized, Gradle extends the concept further.
+
+___
+
+##### vs Gradle
+
+Maven's declarative XML configuration and rigid workflow created a build tool that is predictable (convention driven) faster to configure and that cuts down on a lot of boilerplate code. However, it also makes it more restrictive:
+
+- The build lifecycle is fixed and difficult to customize;
+- XML is verbose and lacks expressive logic;
+- Lacks built-in scripting or DSL-like expressiveness;
+- Custom build logic almost always requires writing a plugin;
+- Performance is slower due to lack of incremental builds and less advanced caching.
+
+Gradle can follow the convention, but it can also break free from its chains whenever needed, making it more flexible. It also has better performance in its builds and, because it uses DSLs, can execute complex automations better than Maven.
+
+Maven is still widely adopted and can be a good reliable tool for many Java projects due its stability, convention and repeatability. But, if we are working in a more complex Java application, Gradle would most probably be a better build tool choise. 
+
+Thus, like Ant, the lesson remains the same: a tool’s value depends entirely on how effectively it is applied.
+
+___
+
 #### Apache Buildr (2007)
+
+##### Build automation features
+
+##### Extend new functionality
+
+##### vs Gradle
+
+___
 
 #### sbt (simple build tool) (2008)
 
-### Summary
+##### Build automation features
 
+##### Extend new functionality
+
+##### vs Gradle
+
+___
 
 
 ### Post Gradle build tools
 
 #### Mill (2010)
 
+##### Build automation features
+
+##### Extend new functionality
+
+##### vs Gradle
+
 #### Bazel (2015)
+
+##### Build automation features
+
+##### Extend new functionality
+
+##### vs Gradle
 
 #### Pants v2 (2020)
 
+##### Build automation features
+
+##### Extend new functionality
+
+##### vs Gradle
+
 #### Buck2 (2023)
+
+##### Build automation features
+
+##### Extend new functionality
+
+##### vs Gradle
 
 
 
