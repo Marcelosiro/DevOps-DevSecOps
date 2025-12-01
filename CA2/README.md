@@ -414,6 +414,8 @@ Over the last decade, the rise of cloud computing and the trend toward distribut
 
 This introduced new requirements for build tools: configurations must be reproducible, portable, and consistent across many different environments.
 
+___
+
 #### Mill (2010)
 
 Mill is a modern Scala-based build tool designed as a simpler and faster alternative to sbt. It replaces XML or Scala DSL configuration with concise, Scala scripts, giving reproducible builds while keeping the build definition readable and maintainable (build.sc).
@@ -448,30 +450,78 @@ Gradle, in contrast, is Java-first and multi-language, using a declarative Groov
 
 While both support dependency management and incremental builds, Mill emphasizes simplicity and speed for Scala projects, whereas Gradle is more versatile for larger, multi-language projects with broader tooling support.
 
+___
+
 #### Bazel (2015)
+
+Bazel is a high-performance build tool developed by Google for building and testing large-scale, multi-language projects. It uses a declarative build language called Starlark (a Python-like DSL) and emphasizes reproducible, hermetic builds and extreme scalability.
 
 ##### Build automation features
 
+Unlike Gradle, which assumes a default directory layout and convention-over-configuration approach, Bazel requires you to define your targets and dependencies explicitly in BUILD files, though it encourages consistent project structure for efficiency. Bazel treats everything as a target (library, binary, test, etc.) and executes builds in a sandboxed environment (running each build action or task in a controlled, isolated environment), ensuring that outputs depend only on declared inputs.
+
+Bazel has built-in support for compilation, testing, packaging, and caching of outputs. Its remote caching and execution capabilities allow very fast incremental and parallel builds, even across massive codebases.
+
+Dependency management is handled through external repositories and can integrate with Maven or other sources, but every dependency must be explicitly declared.
+
 ##### Extend new functionality
 
+Bazel is extensible via Starlark, which allows you to define custom rules and macros for your build. Unlike Gradle’s large plugin ecosystem, Bazel encourages creating reusable build rules instead of plugins, making builds predictable and consistent across teams.
+
+Because of its design, Bazel is ideal for monorepos or large projects with multiple languages, while Gradle offers a more general-purpose, convention-driven approach suitable for smaller projects or typical Java/Android builds.
+
 ##### vs Gradle
+
+While both handle dependency management and incremental builds, Gradle prioritizes flexibility and ease of use, whereas Bazel focuses on scalability, reproducibility, and build performance in large or monorepository environments.
+
+___
 
 #### Pants v2 (2020)
 
+Pants v2 is a modern, extensible build system designed for large polyglot codebases, especially monorepos. It uses a declarative configuration approach with pants.toml and lightweight BUILD files, and focuses on incremental, cache-heavy, parallel builds with strong Python, JVM, and Go support.
+
 ##### Build automation features
+
+Unlike Gradle, which relies on a declarative DSL and assumes a default directory layout, Pants requires developers to define targets explicitly in BUILD files but automates much of the structure and dependency inference. Pants v2’s major feature is its dependency inference, reducing boilerplate by detecting imports automatically, something Gradle typically requires plugins or manual configuration for.
+
+Pants has built-in support for compiling, testing, packaging, codegen, linting, and formatting across multiple languages. Its engine is designed for fine-grained caching, meaning it only rebuilds what is strictly necessary. Pants also supports remote caching and remote execution, enabling very fast incremental builds in large-scale or distributed environments.
+
+Dependency management uses the native tools of each ecosystem (e.g., pip for Python, Maven repos for JVM), coordinated through Pants’ own targets.
 
 ##### Extend new functionality
 
+Pants is extended through “goals” and custom rules written in Python. Instead of conventional plugins like in Gradle, Pants encourages rule-based extensions that operate within its dependency graph engine, providing reproducible and hermetic builds.
+
+Pants is particularly strong in monorepositories, where it can manage thousands of targets efficiently. Compared to Gradle, Pants focuses more on automatic dependency inference, hermetic execution, and cross-language consistency, while Gradle excels at DSL flexibility and ecosystem size.
+
 ##### vs Gradle
+
+So, to sum it up:
+
+While both handle dependency management and incremental builds, Gradle prioritizes flexibility and ease of use, whereas Pants focuses on scalability, reproducibility, and efficient management of large codebases.
+
+___
 
 #### Buck2 (2023)
 
+Buck2 is Facebook/Meta’s next-generation build system, a redesign of the original Buck, emphasizing performance, parallelization, remote execution, and hermetic builds. It uses a Starlark-based configuration language, similar to Bazel, aiming for reproducible builds at massive scale.
+
 ##### Build automation features
+
+While Gradle follows a convention-based, declarative DSL, Buck2 requires explicit definition of rules and targets inside BUCK files, giving developers tight control over dependencies and build actions. Buck2 executes builds through an aggressively parallel, sandboxed, dependency-aware engine, which ensures that only changed inputs trigger rebuilds.
+
+Buck2 supports compilation, testing, packaging, code generation, and more across multiple languages (Java, Kotlin, C++, Rust, Python, etc.). Its architecture centers on fine-grained actions, deep caching, and remote execution, making it extremely effective on large, multi-language codebases.
+
+Dependency management in Buck2 is typically done via external rule sets (e.g., Maven integration rules), and dependencies must be explicitly defined, similar to Bazel.
 
 ##### Extend new functionality
 
+Buck2 is extended with Starlark rules, allowing developers to define custom build behavior in a reproducible, sandboxed manner. Rather than a plugin system like Gradle’s, Buck2 emphasizes reusable rule sets and deterministic build steps.
+
+Buck2 excels in huge monorepos where speed, reproducibility, and incremental performance are critical. In contrast, Gradle offers more flexibility, wider ecosystem support, and easier adoption for typical Java/Android or general-purpose builds.
+
 ##### vs Gradle
 
-
+Buck2, in contrast, is designed for massive, multi-language codebases, using Starlark-based BUCK files and sandboxed, incremental execution. It emphasizes hermetic builds, fine-grained caching, and parallelism, making it ideal for large monorepos.
 
 ## Design of Solution With Alternative Tools
