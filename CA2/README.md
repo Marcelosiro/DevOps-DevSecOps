@@ -121,7 +121,7 @@ Before gradle, there was already a lot of development in what comes to Java spec
 
 Make was the default (and only practical) build automation tool for decades, and it was designed for C and other compiled languages. Early Java projects reused Make because it already existed and worked.
 
-It uses a `Makefile` rules based in file timestamps.
+It uses a `Makefile` and rules based in file timestamps.
 
 ##### Build automation features
 
@@ -229,6 +229,20 @@ It replaced the Imperative paradigm of Ant to a Declarative, convention-over-con
 
 Like Ant, Maven uses XML for its configuration file (pom.xml - project object model). Unlike Ant, where we needed to describe *how* the project is built, in Maven we can just define *what* the project is, since the build process is driven by conventions, default lifecycle phases and standardized plugins.
 
+Maven follows a standardized file strucutre:
+
+| Folder                  | Meaning                                 |
+|-------------------------|-----------------------------------------|
+| target                  | **Default work directory**               |
+| src                     | **All project source files go in this directory** |
+| src/main                | **All sources that go into primary artifact** |
+| src/test                | **All sources contributing to testing project** |
+| src/main/java           | **All Java source files**                |
+| src/main/webapp         | **All web source files**                 |
+| src/main/resources      | **All non compiled source files**        |
+| src/test/java           | **All Java test source files**           |
+| src/test/resources      | **All non compiled test source files**   |
+
 
 ##### Build automation features
 
@@ -295,7 +309,7 @@ Maven's declarative XML configuration and rigid workflow created a build tool th
 
 Gradle can follow the convention, but it can also break free from its chains whenever needed, making it more flexible. It also has better performance in its builds and, because it uses DSLs, can execute complex automations better than Maven.
 
-Maven is still widely adopted and can be a good reliable tool for many Java projects due its stability, convention and repeatability. But, if we are working in a more complex Java application, Gradle would most probably be a better build tool choise. 
+Maven is still widely adopted and can be a good reliable tool for many Java projects due its stability, convention and repeatability. But, if we are working in a more complex Java application, Gradle would most probably be a better build tool choice. 
 
 Thus, like Ant, the lesson remains the same: a tool’s value depends entirely on how effectively it is applied.
 
@@ -303,34 +317,136 @@ ___
 
 #### Apache Buildr (2007)
 
+Apache Buildr is a build system for Java (and other JVM languages) written in Ruby.
+It was designed to provide a simple, declarative, and convention-based way to build projects, while remaining highly extensible. Buildr integrates dependency management, project packaging, and common build tasks out of the box.
+
+In a very crude and oversimplified way, we can say that Buildr is pretty much Maven with Ruby DSLs instead of XML configuration(buildfile vs pom.xml).
+
+This allows more concise and expressive build scripts compared to Ant or Maven, while still leveraging conventions similar to Maven. Like Gradle, Buildr allows us to break from the convention when necessary.
+
+
 ##### Build automation features
+
+Like Maven, Buildr follows a Declarative, convention-over-configuration approach, similar to Gradle and Maven. By default, Buildr expects standard project structures as seen [before](#apache-maven-2004).
+
+Buildr handles compilation, packaging (JAR/WAR), running tests, and generating documentation automatically.
+
+It also includes built-in support for:
+- dependency resolution (Maven repositories);
+- project packaging;
+- testing integration (JUnit, TestNG);
+- artifact installation and deployment.
+
+Compared to Gradle, Buildr is less flexible for complex customizations, but it provides a very straightforward approach for standard Java projects. Its Ruby DSL makes scripting and custom tasks concise, though the Ruby dependency can be a barrier in environments strictly tied to Java.
 
 ##### Extend new functionality
 
+Buildr is extensible using custom tasks written in Ruby, which can manipulate projects, files, or integrate external tools.
+
+- Everything in Buildr is essentially a task.
+- You can define your own tasks and attach them to standard build phases, much like Gradle tasks.
+- Ruby’s full programming capabilities allow advanced logic directly in the build file, unlike Maven’s or Ant’s XML.
+
+Buildr also supports plugins, although the ecosystem is smaller than Gradle’s. 
+
+We can extend Buildr by requiring external Ruby libraries or creating reusable tasks that act like plugins. Unlike Maven or Ant, the Buildr DSL allows us to integrate logic seamlessly without writing compiled Java classes.
+
+___
+
+Buildr has built-in dependency management via Maven repositories. We can declare dependencies in the Buildfile.
+
+Like Maven, Buildr will automatically download the required JARs, handle transitive dependencies and cache artifacts locally.
+
+This makes dependency management as easy as Gradle, and more integrated than Ant+Ivy, though Gradle offers more flexible dependency resolution rules, conflict resolution, and caching mechanisms.
+
 ##### vs Gradle
+
+So, Buildr is one step closer to Gradle, by using a DSL in its Buildfile that allow us to use more advanced programming logic in its tasks and thus expanding the build tools capabilities.
+
+Also, like Maven, its convention driven approach makes it concise and easy to set up. 
+
+However, it has some downfalls compared to Gradle:
+
+- It has a smaller community and plugin ecosystem than Gradle;
+- Some advanced tasks require custom Ruby scripting, which may be unfamiliar to Java developers;
+- Incremental builds and performance optimizations are less advanced than Gradle;
+- Buildr is primarily focused on JVM languages; Gradle supports multi-language and polyglot builds more effectively.
+
+So, Buildr has more flexibility than Maven, and it can excel in small to medium projects that are based in JVM languages. Gradle however, excels in larger, more complex projects that require more automation and extensibility.
 
 ___
 
 #### sbt (simple build tool) (2008)
 
+sbt (Simple Build Tool) is a build tool primarily used for Scala projects, though it also supports Java. Scala is a programming language that runs on the JVM, and it can interoperate fully with Java.
+
+Although it's not a 100% Java focused build tool, we still decided to include it in our analysis.
+
+sbt replaced XML-based configuration with a DSL in Scala (build.sbt), allowing more programming control over builds while still supporting a Declarative style configuration.
+
 ##### Build automation features
+
+Unlike Gradle, which has a convention-over-configuration approach with a default Java project structure, sbt assumes less about your project layout but still provides defaults for common Scala/Java directories (src/main/scala, src/test/scala, etc.). sbt is both Declarative and Imperative: you can declare tasks and dependencies concisely, but you can also write Scala code to define custom build logic, giving it a flexibility that, for instance, Ant lacks.
+
+sbt has built-in support for compilation, testing, packaging, running applications, and incremental builds. Its incremental compiler only recompiles files that changed, which makes builds faster in large projects, a feature Gradle also offers but Ant lacks by default.
+
+Dependency management is built into sbt through integration with Maven/Ivy repositories, so unlike Ant, you don’t have to manually download JARs.
+
 
 ##### Extend new functionality
 
+sbt uses a plugin system, where new features can be added via community or custom plugins. Plugins can define new tasks or settings, much like Gradle plugins, but written in Scala.
+
+Custom tasks can also be added directly in the build.sbt file as Scala code, giving full flexibility to define what the build should do.
+
+Compared to Gradle, sbt is less about Declarative configuration syntax and more about combining Scala code and build DSL, which provides powerful extensibility but can be less approachable for simple projects.
+
 ##### vs Gradle
 
+sbt is a Scala-focused build tool, super flexible with programmatic Scala-based configuration and an incremental compiler, ideal for Scala projects. However, Gradle is Java-first, uses a declarative Groovy/Kotlin DSL, supports incremental builds, and has broader multi-language support and a larger plugin ecosystem.
 ___
-
 
 ### Post Gradle build tools
 
+As software projects continued to grow in size and complexity, new build tools emerged to address challenges that older tools could no longer handle effectively.
+
+Over the last decade, the rise of cloud computing and the trend toward distributed systems have changed how large projects are developed and built. Modern projects often need to be built across multiple machines: sometimes in CI pipelines, sometimes in remote systems, and sometimes across globally distributed teams.
+
+This introduced new requirements for build tools: configurations must be reproducible, portable, and consistent across many different environments.
+
 #### Mill (2010)
+
+Mill is a modern Scala-based build tool designed as a simpler and faster alternative to sbt. It replaces XML or Scala DSL configuration with concise, Scala scripts, giving reproducible builds while keeping the build definition readable and maintainable (build.sc).
+
+sbt is a feature-rich Scala build tool with a DSL and plugin ecosystem for complex builds, while Mill is simpler and faster, using programmatic Scala scripts, ideal for smaller or modular projects.
+
+Again, like sbt, although Mill is not a 100% Java focused build tool, we still decided to include it in our analysis since it has Java support.
 
 ##### Build automation features
 
+Unlike Gradle, which uses a declarative DSL and convention-over-configuration, Mill allows you to define modules and tasks in Scala, but it also provides sensible defaults for standard project structures (src, test, out) to simplify configuration.
+
+Mill supports compilation, testing, packaging, and running applications for both Scala and Java projects. It also has incremental compilation, only rebuilding the parts of the code that changed, making it faster for large projects. 
+
+Dependency management is built in via Maven/Ivy repositories, so we don’t have to manually manage JARs.
+
+Compared to Gradle, Mill’s syntax is more minimalistic and Scala centered, while still being flexible for more advanced builds. Its simplicity is a strong point, especially for smaller projects or developers familiar with Scala.
+
 ##### Extend new functionality
 
+Mill is designed around modules and tasks, where each module defines its sources, dependencies, and tasks. You can extend functionality by writing custom tasks in Scala, which can be easily composed with existing tasks.
+
+Unlike Gradle, Mill does not have a large plugin ecosystem, but its programmatic nature allows developers to implement custom tasks directly in the build file or via reusable libraries.
+
+Mill also supports cross-building for Scala versions, a feature that is more cumbersome in Gradle or sbt, making it especially suited for Scala library development.
+
 ##### vs Gradle
+
+Mill is a Scala-focused build tool that uses fully programmatic Scala scripts, providing incremental compilation, sensible defaults, and a minimalistic approach to project configuration. 
+
+Gradle, in contrast, is Java-first and multi-language, using a declarative Groovy or Kotlin DSL with a large plugin ecosystem and convention-over-configuration style.
+
+While both support dependency management and incremental builds, Mill emphasizes simplicity and speed for Scala projects, whereas Gradle is more versatile for larger, multi-language projects with broader tooling support.
 
 #### Bazel (2015)
 
