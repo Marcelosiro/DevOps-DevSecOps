@@ -151,7 +151,7 @@ Make can run anything we can type in a terminal, but it does not have Java-aware
 
 ##### Extend new functionality
 
-Make does not have a native plugin system, but we can extend its functionality by programming our own rules and macros. These rules can call any shell commands (bash, Python scripts, etc.), making Make as powerful as the scripts we create.
+Make is general-purpose and not Java-aware: everything must be scripted manually. Unlike Gradle, it lacks built-in dependency handling, project conventions, and Java-specific tasks.
 
 ---
 
@@ -213,11 +213,9 @@ ___
 
 ##### vs Gradle
 
-Ant XML build files are procedural (do this, then do that), which will result in significantly more verbose configuration files when compared to Gradle.
+Ant is imperative and XML-based, requiring explicit directory and task definitions. Compared to Gradle, it is more verbose and less DSL-friendly, but highly configurable for non-standard workflows.
 
-This also means that they are harder to maintain and customize, and since we are not using any DSLs, our use of programming logic in the configuration file is extremely limited.
-
-On the other hand, being more customizable, it becomes more adaptable. Again, tools shine depending on their use cases.
+Ivy adds dependency management to Ant, but it does not provide build automation. Gradle integrates both seamlessly, with richer resolution and caching features.
 
 ___
 
@@ -299,19 +297,7 @@ ___
 
 ##### vs Gradle
 
-Maven's declarative XML configuration and rigid workflow created a build tool that is predictable (convention driven) faster to configure and that cuts down on a lot of boilerplate code. However, it also makes it more restrictive:
-
-- The build lifecycle is fixed and difficult to customize;
-- XML is verbose and lacks expressive logic;
-- Lacks built-in scripting or DSL-like expressiveness;
-- Custom build logic almost always requires writing a plugin;
-- Performance is slower due to lack of incremental builds and less advanced caching.
-
-Gradle can follow the convention, but it can also break free from its chains whenever needed, making it more flexible. It also has better performance in its builds and, because it uses DSLs, can execute complex automations better than Maven.
-
-Maven is still widely adopted and can be a good reliable tool for many Java projects due its stability, convention and repeatability. But, if we are working in a more complex Java application, Gradle would most probably be a better build tool choice. 
-
-Thus, like Ant, the lesson remains the same: a tool’s value depends entirely on how effectively it is applied.
+Maven standardizes builds with XML conventions and a plugin-based lifecycle. Compared to Gradle, it is more rigid, less performant for large or non-standard projects, and less expressive for custom logic.
 
 ___
 
@@ -361,18 +347,7 @@ This makes dependency management as easy as Gradle, and more integrated than Ant
 
 ##### vs Gradle
 
-So, Buildr is one step closer to Gradle, by using a DSL in its Buildfile that allow us to use more advanced programming logic in its tasks and thus expanding the build tools capabilities.
-
-Also, like Maven, its convention driven approach makes it concise and easy to set up. 
-
-However, it has some downfalls compared to Gradle:
-
-- It has a smaller community and plugin ecosystem than Gradle;
-- Some advanced tasks require custom Ruby scripting, which may be unfamiliar to Java developers;
-- Incremental builds and performance optimizations are less advanced than Gradle;
-- Buildr is primarily focused on JVM languages; Gradle supports multi-language and polyglot builds more effectively.
-
-So, Buildr has more flexibility than Maven, and it can excel in small to medium projects that are based in JVM languages. Gradle however, excels in larger, more complex projects that require more automation and extensibility.
+Buildr uses a Ruby DSL for declarative builds and dependency management. Unlike Gradle, its ecosystem is smaller, incremental builds are less advanced, and JVM focus is stronger.
 
 ___
 
@@ -403,7 +378,7 @@ Compared to Gradle, sbt is less about Declarative configuration syntax and more 
 
 ##### vs Gradle
 
-sbt is a Scala-focused build tool, super flexible with programmatic Scala-based configuration and an incremental compiler, ideal for Scala projects. However, Gradle is Java-first, uses a declarative Groovy/Kotlin DSL, supports incremental builds, and has broader multi-language support and a larger plugin ecosystem.
+sbt is Scala-first, combining Declarative and programmatic configuration. Gradle is more Java-centric, with broader plugin support and multi-language flexibility.
 ___
 
 ### Post Gradle build tools
@@ -444,11 +419,7 @@ Mill also supports cross-building for Scala versions, a feature that is more cum
 
 ##### vs Gradle
 
-Mill is a Scala-focused build tool that uses fully programmatic Scala scripts, providing incremental compilation, sensible defaults, and a minimalistic approach to project configuration. 
-
-Gradle, in contrast, is Java-first and multi-language, using a declarative Groovy or Kotlin DSL with a large plugin ecosystem and convention-over-configuration style.
-
-While both support dependency management and incremental builds, Mill emphasizes simplicity and speed for Scala projects, whereas Gradle is more versatile for larger, multi-language projects with broader tooling support.
+Mill is simple, Scala-focused, and uses programmatic scripts for tasks. Gradle supports larger, multi-language projects with a richer plugin ecosystem and convention-over-configuration approach.
 
 ___
 
@@ -472,7 +443,7 @@ Because of its design, Bazel is ideal for monorepos or large projects with multi
 
 ##### vs Gradle
 
-While both handle dependency management and incremental builds, Gradle prioritizes flexibility and ease of use, whereas Bazel focuses on scalability, reproducibility, and build performance in large or monorepository environments.
+Bazel emphasizes explicit targets, sandboxed builds, and reproducibility at scale. Gradle is more flexible and easier to adopt for typical Java/Android projects but less tailored for massive monorepos.
 
 ___
 
@@ -496,9 +467,7 @@ Pants is particularly strong in monorepositories, where it can manage thousands 
 
 ##### vs Gradle
 
-So, to sum it up:
-
-While both handle dependency management and incremental builds, Gradle prioritizes flexibility and ease of use, whereas Pants focuses on scalability, reproducibility, and efficient management of large codebases.
+Pants focuses on large polyglot codebases with automatic dependency inference and fine-grained caching. Gradle excels in flexibility and DSL expressiveness, whereas Pants prioritizes hermetic, incremental builds at scale.
 
 ___
 
@@ -522,6 +491,6 @@ Buck2 excels in huge monorepos where speed, reproducibility, and incremental per
 
 ##### vs Gradle
 
-Buck2, in contrast, is designed for massive, multi-language codebases, using Starlark-based BUCK files and sandboxed, incremental execution. It emphasizes hermetic builds, fine-grained caching, and parallelism, making it ideal for large monorepos.
+Buck2 targets massive, multi-language monorepos with explicit rules, sandboxed execution, and aggressive parallelism. Gradle offers broader ecosystem support and ease of use for conventional projects, while Buck2 maximizes performance and reproducibility in huge codebases.
 
 ## Design of Solution With Alternative Tools
