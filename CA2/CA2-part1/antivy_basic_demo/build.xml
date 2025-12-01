@@ -1,0 +1,83 @@
+<project name="antIvy_basic_demo" default="runChatClient" basedir=".">
+
+    <!-- ==== Properties ==== -->
+    <property name="src.main" value="src/main/java"/>
+    <property name="src.test" value="src/test/java"/>
+    <property name="lib.dir" value="lib"/>
+    <property name="build.dir" value="build"/>
+    <property name="dist.dir" value="dist"/>
+    <property name="jar.name" value="MyProject.jar"/>
+
+    <!-- ==== Initialize project directories ==== -->
+    <target name="init">
+        <mkdir dir="${src.main}"/>
+        <mkdir dir="${src.test}"/>
+        <mkdir dir="${lib.dir}"/>
+        <mkdir dir="${build.dir}"/>
+        <mkdir dir="${dist.dir}"/>
+        <echo message="Project directories created!"/>
+    </target>
+
+    <!-- ==== Clean build and dist directories ==== -->
+    <target name="clean">
+        <delete dir="${build.dir}"/>
+        <delete dir="${dist.dir}"/>
+        <echo message="Cleaned build and dist directories"/>
+        <mkdir dir="${build.dir}"/>
+        <mkdir dir="${dist.dir}"/>
+    </target>
+
+    <!-- ==== Compile main sources ==== -->
+    <target name="compile" depends="init">
+        <javac srcdir="${src.main}" destdir="${build.dir}" includeantruntime="true">
+            <classpath>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+        </javac>
+        <echo message="Main compilation finished"/>
+    </target>
+
+    <!-- ==== Build jar ==== -->
+    <target name="build" depends="compile">
+        <mkdir dir="${dist.dir}"/>
+        <jar destfile="${dist.dir}/${jar.name}" basedir="${build.dir}">
+            <manifest>
+                <!-- You can choose a main class if needed -->
+                <attribute name="Main-Class" value="basic_demo.ChatClientApp"/>
+            </manifest>
+        </jar>
+        <echo message="Jar created at ${dist.dir}/${jar.name}"/>
+    </target>
+
+    <!-- ==== Run Chat Client (fixed localhost:59001) ==== -->
+    <target name="runClient" depends="compile">
+        <java classname="basic_demo.ChatClientApp" fork="true">
+            <classpath>
+                <!-- compiled classes root -->
+                <pathelement path="${build.dir}"/>
+                <!-- all jars in lib/ -->
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+            <!-- fixed arguments -->
+            <arg value="127.0.0.1"/>
+            <arg value="59001"/>
+        </java>
+    </target>
+
+    <!-- ==== Run Chat Server (fixed port at 59001) ==== -->
+    <target name="runServer" depends="compile">
+        <java classname="basic_demo.ChatServerApp" fork="true">
+            <classpath>
+                <!-- compiled classes root -->
+                <pathelement path="${build.dir}"/>
+                <!-- all jars in lib/ -->
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+            <!-- fixed arguments -->
+            <arg value="59001"/>
+        </java>
+    </target>
+
+
+
+</project>
