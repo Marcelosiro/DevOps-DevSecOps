@@ -1,4 +1,4 @@
-# Class Assignment 2 - Build Tools
+o# Class Assignment 2 - Build Tools
 #### Devops2526-1251995-1252009
 Authors: Marcelo Rocha and Vítor Hugo Barros
 
@@ -84,39 +84,136 @@ This technical report is shaped like a tutorial. We invite the reader to only re
   - [Summary of part 2 of CA2](#summary-of-part-2-of-ca1-git-workflow)
 
 - [Conclusion and self-evaluation](#conclusion-and-self-evaluation)
+<hr style="height:2px; background-color:navajowhite;">
+
+# Chapter 1 - Gradle
+
+### Before everything - What is a build tool?
+Before we dive into Gradle, it’s important to understand what build tools are and why they’re so helpful in software development.
+
+Build tools are applications that automate the compilation, testing, packaging, and even deployment of code. Modern projects involve many files and dependencies, making the manual process time-consuming and prone to errors, by utilizing this tools alot of the work and problems can be reduced.
+
+These tools simplify development by defining tasks and workflows that run consistently, managing dependencies, executing tests automatically, and reducing repetitive work.
+
+<hr style="height:2px; background-color:navajowhite;">
+
+### Gradle
+
+Now that we understand the role of build tools, we can take a closer look at Gradle, one of the most modern and flexible build systems used in the Java ecosystem.
+
+Gradle is a build automation tool valued for its flexibility in building software, that streamlines compiling, linking, packaging, testing, and deploying code, making the development process more consistent and reliable.
+
+It supports languages like Java, Scala, Groovy, Android, and C/C++. Unlike XML-based tools, it uses a Groovy-based or Kotlin-based Domain-Specific Language (DSL), making it easy to define and customize tasks. Gradle enables developers to efficiently build, test, and deploy software across multiple platforms.
+
+<hr style="height:2px; background-color:navajowhite;">
+
+### Gradle Wrapper
+
+The Gradle Wrapper ensures that a project always uses a specific Gradle version, regardless of what’s or if it's installed on a developer’s machine. It consists of a few files included in the project that automatically download and run the correct version when executing tasks.
+
+This makes it easy to share projects with developers who don’t have Gradle installed, ensures reproducible builds, and helps teams avoid version conflicts, guaranteeing that everyone builds and runs the project consistently.
+
+<hr style="height:2px; background-color:navajowhite;">
+
+### Main Gradle Commands
+
+#### Basic Gradle Commands
+- `gradle tasks` lists all available tasks in the project;
+- `gradle tasks --all` lists all tasks, including the ones Gradle uses internally;
+- `gradle help` shows general Gradle help information and documentation references;
+- `gradle wrapper` creates or updates the Gradle Wrapper files;
+- `./gradlew <task>` executes any task using the Gradle Wrapper.
+___
+#### Build Workflow & Project Cleaning
+- `gradle build` compiles source code, runs tests, and packages the application into a deliverable file (ex: Jar file);
+- `gradle assemble` creates the application’s build artifacts without running tests (useful for quick builds);
+- `gradle clean` removes the entire build/ directory, ensuring that no old artifacts interfere with the next build; 
+- `gradle clean build` performs a full cleanup and then rebuilds everything from scratch.
+___
+#### Source Compilation & Resource Processing
+- `gradle compileJava` compiles all Java source files into `.class` files;
+- `gradle processResources` processes and copies all resource files (ex: `.properties`, `.txt) into the output directory;
+- `gradle classes` generates all compiled classes and processed resources in one step.
+___
+#### Testing & Verification
+- `gradle test` runs all unit tests in the project and generates test reports;
+- `gradle test --info` runs tests with more detailed output (useful for understanding failures or debugging);
+- `gradle test --tests <testName>` runs a specific test class or test method.
+
+---
+#### Application Execution & Custom Tasks
+- `gradle run` runs the application’s main class (if using the Application plugin);
+- `gradle <taskName>` executes any custom task defined in `build.gradle`.
+___
+#### Debugging, Logging & Diagnostics
+- `gradle build --info` shows intermediate-level logs that provide insight into the build process (logs that are more detailed than the default output);
+- `gradle build --debug` prints very detailed logs (useful for debugging complex builds);
+- `gradle build --scan` generates a complete build scan with diagnostics, performance data, and warnings.
+___
+#### Dependency Analysis & Inspection
+- `gradle dependencies` displays the full dependency tree of the project, including transitive dependencies;
+- `gradle dependencyInsight --dependency <name>` shows detailed information about a specific dependency, including conflicts.
+
+___
+#### Environment, Toolchain & Version Information
+- `gradle javaToolchain` displays the Java toolchains detected or configured for the project, showing which JDK is being used for builds;
+- `gradle --version` shows the installed Gradle version and the environment it is running on;
+- `gradle properties` lists all project properties, including paths, plugins, and build configuration details.
+
 
 <hr style="height:2px; background-color:navajowhite;">
 
 ## Implementing new functionalities on a Gradle build
 
+Now that we have a basic understanding of Gradle and how it can be used to automate builds, let's put that knowledge into practice with a simple example.
+
+For this case study, the assignment will be developed in two parts, both should be developed **using branches**.
+
+Before starting, we need to download the sample application from https://github.com/lmpnogueira/gradle_basic_demo, create a folder for Part 1 of CA2 in our repository, move the project files into that folder, and commit them. 
+
+This initial commit will serve as the base for all further modifications, and we will need to tag it as the initial version.
+
+On the terminal, we could run:
+```bash
+1. cd ./devops2526-1251995-1252009
+2. mkdir ./CA2/CA2-part1
+3. mv ./Downloads/gradle_basic_demo-main ./CA2-part1
+4. git add .
+5. git commit -m "Added the required files for the exercise CA2-part1"
+6. git push
+7. git tag 1.0.0
+8. git push --tags
+```
 ___
 
 #### Analysis of the problem
+For this assignment, the task is to enhance a basic multithreaded chat server application by developing several Gradle-based features:
+- RunServer Gradle task to execute the server.
+- Add a unit test and update the Gradle build script to execute it.
+- Task of type Copy to make a backup of the sources of the application.
+- Task of type Zip to make an archive of the backup of the application.
 
-
+These changes should be made in the `build.gradle`file, which is the main configuration file for Gradle and it defines how the application is built, tested, and run. It's where dependencies and tasks are configured, ensuring that the server, backups, and zip files work in an integrated and consistent way for all developers.
 ___
 
 #### Design of the solution
 
 Lets breakdown the requested task and our workflow into smaller parts, focusing on branches, implementation, and merging processes.
 
+For this part of the assignment, we will use branches to organize our work efficiently:
 
-As requested, for this part of the assignment, we created and used several branches to organize our work:
+- `master` will store a stable version of the application at all times.
+- `CA2-part1` be the branch where both members will apply changes to the build.gradle file and implement new Gradle tasks.
+- `CA2-README`will be the branch where both members will work on the README.md file, keeping the master branch free of multiple minor commits updating documentation.
 
-- `master`: The master branch where a stable version of the application is stored;
-- `CA2-part1`: A branch created to implement client-side updates and separate the development from master;
-- `CA2-README`: A shared branch, where we implemented the new feature of sending the message “DevOps is cool!” multiple times.
-
-The CA2-README branch was shared so that both of members (Marcelo Rocha and Vítor Hugo Barros) could collaborate on the same feature simultaneously. This allowed us to work in parallel while keeping changes isolated from the master branch until they were tested and ready to be merged.
-
-So, to simulate that workflow and synchronize our work with the remote repository, we created a pull request. This allowed us to review and integrate changes in a controlled manner, ensuring that the master branch always contained a stable and fully tested version of the application.
+All merges into master will be made through pull requests. This will allow us to review and integrate changes in a controlled manner, ensuring that the master branch always contains a stable and fully tested version of the application.
 
 For ease of implementation, we decided to divide the development of this assignment into several steps. We used GitHub's issues tool to create tasks and allocate them between the collaborators.
 
 For this section of the assignment, the issues included:
 
 1. Develop new features for the TCPEcho app using Git
-   1. Create local branch CA2-part1 and push it to remote
+   1. Create local branch CA2-part1/others and push them to remote
    2. Add a new runServer Gradle task to execute the server
    3. Add a unit test and update the gradle build script to execute it
    4. Add a new task of type Copy to backup the sources of the app
@@ -126,16 +223,42 @@ ___
 
 #### Implementation
 
-##### #Step 1: *Create local branch CA2-part1/others and push it to remote*
+##### #Step 1: *Create local branch CA2-part1/others and push them to remote*
 
 *This issue was allocated to Vítor Hugo Barros*
 
+To start the development of Part 1, we will create dedicated branches to organize our work and keep the master branch stable.
 
+```
+git switch -c CA2-part1
+git push -u origin CA2-part1
+git switch -c CA2-README
+git push -u origin CA2-README
+```
 ___
 
 ##### #Step 2: *Add a new runServer Gradle task to execute the server*
 
 *This issue was allocated to Vítor Hugo Barros*
+
+
+```bash
+task runServer(type:JavaExec, dependsOn: classes){
+    group = "DevOps"
+    description = "Launches a chat server on port 59001"
+
+    classpath = sourceSets.main.runtimeClasspath
+
+    mainClass = 'basic_demo.ChatServerApp'
+
+    args '59001'
+}
+```
+we can execute this task to test it with:
+```bash
+./gradlew runServer
+```
+
 
 
 ___
@@ -146,12 +269,65 @@ ___
 
 
 
+^/gradle_basic_demo/build.gradle
+```bash
+implementation group: 'org.junit.jupiter', name: 'junit-jupiter', version: '5.10.0'
+}
+test {
+    useJUnitPlatform()
+}
+```
+
+
+
+novo ficheiro de testes
+```bash
+package basic_demo;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class AppTest() {
+
+    @Test
+    void testSoma{
+
+        int a = 20;
+        int b = 20;
+        int c = a+b;
+
+        assertEquals (c,40);
+    }
+}
+
+
+
+```
+
+
 ___
 
 ##### #Step 4: *Add a new task of type Copy to backup the sources of the app*
 
 *This issue was allocated to Vítor Hugo Barros*
 
+
+```bash
+task backupSrc(type:Copy) {
+    group = "DevOps"
+    description = "Copies the contents of src to a new folder"
+
+    doFirst {
+        println("Backing up src")
+    }
+    
+    from 'src'
+    into 'backup'
+    
+    doLast {
+        println("Backup complete! :)")
+    }
+}
+```
 
 
 ___
@@ -161,13 +337,36 @@ ___
 *This issue was allocated to Marcelo Rocha*
 
 ```bash
+task archive(type:Zip) {
+    group = "DevOps"
+    description = "Backups archive to a Zip file"
+
+    dependsOn backupSrc
+
+    from 'backup'
+
+    doFirst{
+        println("Archiving...")
+    }
+
+    archiveFileName = "backup.zip"
+    destinationDirectory = file "$buildDir/archives"
 
 
-
+    doLast{
+        println("Archiving completed! :p")
+    }
+}
 ```
 
-
 We also experimeted and added a option to create a new zip file without replacing the present
+```bash
+// Add a time variable
+    def timestamp = new Date().format("yyyyMMdd_HHmmss")
+
+    archiveFileName = "backup_${timestamp}.zip"
+```
+
 
 <hr style="height:2px; background-color:navajowhite;">
 
