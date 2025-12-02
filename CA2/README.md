@@ -58,7 +58,19 @@ This technical report is shaped like a tutorial. We invite the reader to only re
      - [Last considerations](#last-considerations-1)
    - [Summary of part 2 of CA2](#summary-of-part-2-of-ca1-git-workflow)
 - [Chapter 2 - An overview of alternative build tools](#chapter-2---an-overview-of-alternative-version-control-systems)
-    - [Situations Where They Might Be Used](#situations-where-they-might-be-used)
+    - [Alternative build tools compared to Gradle](#alternative-build-tools-compared-to-gradle)
+      - [Pre Gradle build tools](#pre-gradle-build-tools)
+        - [GNU Make](#gnu-make-1976)
+        - [Apache Ant](#apache-ant-2000)
+          - [Apache Ivy](#apache-ivy-2004)
+        - [Apache Maven](#apache-maven-2004)
+        - [Apache Buildr](#apache-buildr-2007)
+        - [sbt](#sbt-simple-build-tool-2008)
+      - [Post Gradle build tools](#post-gradle-build-tools)
+        - [Mill](#mill-2010)
+        - [Bazel](#bazel-2015)
+        - [Pants v2](#pants-v2-2020)
+        - [Buck2](#buck2-2023)
     - [Design of Solution With Alternative Tools](#design-of-solution-with-alternative-tools)
 - [Chapter 3 - Ant](#chapter-3---subversion)
   - [Implementing new functionalities on an Ant build](#implementing-new-features-on-the-tcpecho-clientserver-apps)
@@ -460,3 +472,412 @@ By combining the Gradle Wrapper and the JDK Toolchain, the project becomes self-
 
 All done! With this SVN tutorial we:
 - .
+
+
+
+
+# Chapter 2 - An overview of alternative build tools
+
+In Chapter 1 we understood [what is a build tool]() and what is it good for by using [Gradle]() for the case study of the Class Assignment.
+
+Now, let's take a look into other popular Java (and JVM ecosystem) build tools and how they compare to Gradle regarding:
+
+- its build automation features;
+- how they can be extended with new functionality (new plugins and tasks);
+- how some of the alternative tools could be used to achieve the same goals presented in the class assignment.
+
+
+
+___
+
+## Alternative build tools compared to Gradle
+
+Build tools were originally developed because software projects became bigger, more complex, more interconnected and needed more automation that what older tools could reliably provide. 
+
+Over the years, new Java build tools were developed to address Java specific issues that other, older build tools couldn't resolve so easily.
+
+Gradle was introduced in 2008 as a successor to earlier Java-oriented build tools, addressing many of their limitations. It also preceded a new generation of build systems created to solve problems that existing tools couldn’t handle effectively.
+
+___
+
+### Pre Gradle build tools
+
+Before gradle, there was already a lot of development in what comes to Java specific build tools that covered a lot of ground.
+
+#### GNU Make (1976)
+
+Make was the default (and only practical) build automation tool for decades, and it was designed for C and other compiled languages. Early Java projects reused Make because it already existed and worked.
+
+It uses a `Makefile` and rules based in file timestamps.
+
+##### Build automation features
+
+Make uses rules and dependencies. But, it does **not**: 
+
+- understand Java projects;
+- know about dependencies;
+- resolve JARs;
+- compile sources automatically;
+- detect the classpath;
+- run tests;
+- manage plugins;
+- generate artifacts;
+
+All automation must be written manually using shell commands.
+
+So, to run some simple build tasks, we would need to explicitly tell Make (in the Makefile configuration file) the commands to run in our terminal:
+
+```bash
+javac *.java # to compile a java file
+jar cf output.jar classes/ # to create a jar file called output.jar from the .class files present in classes/
+cp -r src backup/ # to copy the src directory to the backup directory (to backup our project)
+zip -r backup.zip backup/ # to create a zip file from our backup directory
+```
+
+Make can run anything we can type in a terminal, but it does not have Java-aware scripting or build logic capabilities like Gradle has. Make knows nothing about Java unless we specifically teach it, usually by writing shell commands inside Make rules.
+
+##### Extend new functionality
+
+Make is general-purpose and not Java-aware: everything must be scripted manually. Unlike Gradle, it lacks built-in dependency handling, project conventions, and Java-specific tasks.
+
+---
+
+##### vs Gradle
+
+Make was used mostly for C projects, and it did not fit Java's needs directly (classpath handling, dependency JARs, source/test separation, cross-platform JVM invocation). Also, it did not map cleanly to Make's assumptions.
+
+Make pretty much lacks everything that we would expect from a Java specific build tool out of the box! 
+
+It is very manual compared to Gradle, and it does not understand the requirements of a Java project.
+
+This need of creating a build tool specific to Java leads us to...
+
+___
+
+#### Apache Ant (2000)
+
+Ant (Another Neat Tool) was the first major Java oriented build tool. It replaced Make’s shell commands with Java tasks and uses XML for its configuration file (build.xml), giving reproducible Java builds.
+
+##### Build automation features
+
+Unlike Gradle (that it implies a default directory tree for Java projects), in Ant we need to specify *where* our respective directories are and *how* to do things. And that's the main difference between these two build tools: Ant uses an Imperative paradigm and Gradle uses a Declarative one (Configuration vs Convention). 
+
+Because of this, Ant requires more configuration for common Java projects, which can be seen as a minus from one side, but becomes more configurable and adaptable to the programmer's needs, which can be seen as a plus.
+
+Ant has strong built in support for Java compilation, copying, zipping, cleaning, etc. (All the things you would expect from a dedicated Java build tool);
+
+However, it does not have built in dependency management (we must manually download JARs), although that was later fixed when [Ivy](#apache-ivy-2004) was introduced.
+
+##### Extend new functionality
+
+Ant has lots of built-in tasks, and is highly extensible with custom tasks written in Java.
+
+For Ant, everything is a *task*. And we can create a custom tasks written in Java and then set them up in our XML configuration file.
+
+Ant does not have plugins *per se*, and instead we would need to use either **custom tasks** (everything is a task in Ant), or/and resort to **Antlibs** (which is the closest equivalent to a "plugin system" in Ant).
+
+We would typically need to download JAR files with custom tasks, load them in the build.xml file by using <taskdef> or <typedef> (for antlibs) and afterwards we can invoke the tasks to use in our XML configuration file just like we would with the built-in ones.
+
+Ant ships with many task libraries, but we can always add more, although in a more manual way compared to Gradle or even Maven.
+
+---
+
+##### Apache Ivy (2004)
+
+Apache Ivy is **not a build tool**, but a dependency management system that was created to complement Ant. It provides Maven-style dependency resolution for Ant projects or other build tools that prefer to not use Maven's conventions (which, like Gradle, are Declarative rather than Imperative). 
+
+Ivy does not perform build automation (programmable tasks) by itself, that's Ant's job.
+
+However, Ivy integrates seamlessly into Ant through tasks and configurations, turning Ant into a fully capable dependency-aware build system.
+
+> Plugins are extensions to our build tools, whereas dependencies are extensions to our application code.
+
+We can declare our dependencies in an ivy.xml file and run ivy tasks inside Ant. This will automatically download JARs from Maven repositories (like Maven Central) and then put them into a local lib directory or an Ant path.
+
+So, even though Ivy greatly improves Ant’s dependency management capabilities, it still does not allow Ant to outperform Gradle in other areas, such as ease of defining custom tasks, automation features, performance, or incremental builds.
+
+___
+
+##### vs Gradle
+
+Ant is imperative and XML-based, requiring explicit directory and task definitions. Compared to Gradle, it is more verbose and less DSL-friendly, but highly configurable for non-standard workflows.
+
+Ivy adds dependency management to Ant, but it does not provide build automation. Gradle integrates both seamlessly, with richer resolution and caching features.
+
+___
+
+#### Apache Maven (2004)
+
+Maven was introduced as a successor to Ant, with the goal of bringing a standard structure, convention and dependency management into Java project builds.
+
+It replaced the Imperative paradigm of Ant to a Declarative, convention-over-configuration, one (much like Gradle), reducing significantly boilerplate code for common Java project layouts.
+
+Like Ant, Maven uses XML for its configuration file (pom.xml - project object model). Unlike Ant, where we needed to describe *how* the project is built, in Maven we can just define *what* the project is, since the build process is driven by conventions, default lifecycle phases and standardized plugins.
+
+Maven follows a standardized file strucutre:
+
+| Folder                  | Meaning                                 |
+|-------------------------|-----------------------------------------|
+| target                  | **Default work directory**               |
+| src                     | **All project source files go in this directory** |
+| src/main                | **All sources that go into primary artifact** |
+| src/test                | **All sources contributing to testing project** |
+| src/main/java           | **All Java source files**                |
+| src/main/webapp         | **All web source files**                 |
+| src/main/resources      | **All non compiled source files**        |
+| src/test/java           | **All Java test source files**           |
+| src/test/resources      | **All non compiled test source files**   |
+
+
+##### Build automation features
+
+Maven enforces a **standard directory structure**. As long as a project follows Maven's conventions, very little configuration is needed.
+
+For most Java projects, Maven’s conventions eliminate the need for custom scripting. Tasks such as compilation, testing, packaging, site generation, and installation are already part of the predefined lifecycle and automatically bound to the respective directories.
+
+Maven has dependency management built-in through its <dependencies> section and its integration with repositories such as Maven Central. This was one of the major improvements over Ant, which originally lacked dependency resolution until Ivy appeared.
+
+However, Maven’s strict lifecycle and XML-based configuration can become restrictive for more complex, unconventional builds—an area where Gradle’s flexible DSL typically performs better. Also, even though Maven and Gradle share the Declarative paradigm, Gradle allows us to configure non-standard projects more easily than Maven. So, we can say that Gradle is Declarative by default, but Imperative when needed.
+
+##### Extend new functionality
+
+Maven is highly extensible through its plugin system, which is fundamental to how Maven operates. Nearly every aspect of Maven—compiling code, running tests, packaging artifacts, generating reports—is handled by plugins.
+
+A Maven build is essentially:
+- a project model (pom.xml);
+- a lifecycle;
+- a set of plugins bound to lifecycle phases.
+
+> A default Maven lifecycle can look like this sequence of phases: `validate → compile → test → package → verify → install → deploy`
+
+To extend Maven, developers can:
+- use existing plugins by adding them to the POM;
+- write custom plugins in Java;
+- use plugin parameters to customize behavior;
+- bind plugins to different lifecycle phases;
+- override default plugin executions.
+
+Maven downloads plugins automatically from repositories, making the plugin ecosystem far easier to use than Ant’s manual JAR management. However, Maven plugins are themselves highly structured and follow Maven’s conventions. Creating or modifying them is often more rigid and verbose than writing custom Gradle tasks.
+
+___
+
+Maven was the first Java build tool with built-in dependency management, making it a major step forward.
+
+Dependencies are declared declaratively, with Maven handling:
+- downloading JARs;
+- resolving transitive dependencies;
+- managing version conflicts;
+- caching artifacts locally;
+- retrieving plugins.
+
+This makes dependency management far easier than Ant+Ivy, and more structured than most custom solutions.
+
+Gradle provides the same capabilities but with:
+- more flexible resolution rules;
+- richer dependency configurations;
+- better performance (e.g., incremental resolution, build caching);
+- shorter and more expressive syntax.
+
+So while Maven’s dependency model is powerful and standardized, Gradle extends the concept further.
+
+___
+
+##### vs Gradle
+
+Maven standardizes builds with XML conventions and a plugin-based lifecycle. Compared to Gradle, it is more rigid, less performant for large or non-standard projects, and less expressive for custom logic.
+
+___
+
+#### Apache Buildr (2007)
+
+Apache Buildr is a build system for Java (and other JVM languages) written in Ruby.
+It was designed to provide a simple, declarative, and convention-based way to build projects, while remaining highly extensible. Buildr integrates dependency management, project packaging, and common build tasks out of the box.
+
+In a very crude and oversimplified way, we can say that Buildr is pretty much Maven with Ruby DSLs instead of XML configuration(buildfile vs pom.xml).
+
+This allows more concise and expressive build scripts compared to Ant or Maven, while still leveraging conventions similar to Maven. Like Gradle, Buildr allows us to break from the convention when necessary.
+
+
+##### Build automation features
+
+Like Maven, Buildr follows a Declarative, convention-over-configuration approach, similar to Gradle and Maven. By default, Buildr expects standard project structures as seen [before](#apache-maven-2004).
+
+Buildr handles compilation, packaging (JAR/WAR), running tests, and generating documentation automatically.
+
+It also includes built-in support for:
+- dependency resolution (Maven repositories);
+- project packaging;
+- testing integration (JUnit, TestNG);
+- artifact installation and deployment.
+
+Compared to Gradle, Buildr is less flexible for complex customizations, but it provides a very straightforward approach for standard Java projects. Its Ruby DSL makes scripting and custom tasks concise, though the Ruby dependency can be a barrier in environments strictly tied to Java.
+
+##### Extend new functionality
+
+Buildr is extensible using custom tasks written in Ruby, which can manipulate projects, files, or integrate external tools.
+
+- Everything in Buildr is essentially a task.
+- You can define your own tasks and attach them to standard build phases, much like Gradle tasks.
+- Ruby’s full programming capabilities allow advanced logic directly in the build file, unlike Maven’s or Ant’s XML.
+
+Buildr also supports plugins, although the ecosystem is smaller than Gradle’s. 
+
+We can extend Buildr by requiring external Ruby libraries or creating reusable tasks that act like plugins. Unlike Maven or Ant, the Buildr DSL allows us to integrate logic seamlessly without writing compiled Java classes.
+
+___
+
+Buildr has built-in dependency management via Maven repositories. We can declare dependencies in the Buildfile.
+
+Like Maven, Buildr will automatically download the required JARs, handle transitive dependencies and cache artifacts locally.
+
+This makes dependency management as easy as Gradle, and more integrated than Ant+Ivy, though Gradle offers more flexible dependency resolution rules, conflict resolution, and caching mechanisms.
+
+##### vs Gradle
+
+Buildr uses a Ruby DSL for declarative builds and dependency management. Unlike Gradle, its ecosystem is smaller, incremental builds are less advanced, and JVM focus is stronger.
+
+___
+
+#### sbt (simple build tool) (2008)
+
+sbt (Simple Build Tool) is a build tool primarily used for Scala projects, though it also supports Java. Scala is a programming language that runs on the JVM, and it can interoperate fully with Java.
+
+Although it's not a 100% Java focused build tool, we still decided to include it in our analysis.
+
+sbt replaced XML-based configuration with a DSL in Scala (build.sbt), allowing more programming control over builds while still supporting a Declarative style configuration.
+
+##### Build automation features
+
+Unlike Gradle, which has a convention-over-configuration approach with a default Java project structure, sbt assumes less about your project layout but still provides defaults for common Scala/Java directories (src/main/scala, src/test/scala, etc.). sbt is both Declarative and Imperative: you can declare tasks and dependencies concisely, but you can also write Scala code to define custom build logic, giving it a flexibility that, for instance, Ant lacks.
+
+sbt has built-in support for compilation, testing, packaging, running applications, and incremental builds. Its incremental compiler only recompiles files that changed, which makes builds faster in large projects, a feature Gradle also offers but Ant lacks by default.
+
+Dependency management is built into sbt through integration with Maven/Ivy repositories, so unlike Ant, you don’t have to manually download JARs.
+
+
+##### Extend new functionality
+
+sbt uses a plugin system, where new features can be added via community or custom plugins. Plugins can define new tasks or settings, much like Gradle plugins, but written in Scala.
+
+Custom tasks can also be added directly in the build.sbt file as Scala code, giving full flexibility to define what the build should do.
+
+Compared to Gradle, sbt is less about Declarative configuration syntax and more about combining Scala code and build DSL, which provides powerful extensibility but can be less approachable for simple projects.
+
+##### vs Gradle
+
+sbt is Scala-first, combining Declarative and programmatic configuration. Gradle is more Java-centric, with broader plugin support and multi-language flexibility.
+___
+
+### Post Gradle build tools
+
+As software projects continued to grow in size and complexity, new build tools emerged to address challenges that older tools could no longer handle effectively.
+
+Over the last decade, the rise of cloud computing and the trend toward distributed systems have changed how large projects are developed and built. Modern projects often need to be built across multiple machines: sometimes in CI pipelines, sometimes in remote systems, and sometimes across globally distributed teams.
+
+This introduced new requirements for build tools: configurations must be reproducible, portable, and consistent across many different environments.
+
+___
+
+#### Mill (2010)
+
+Mill is a modern Scala-based build tool designed as a simpler and faster alternative to sbt. It replaces XML or Scala DSL configuration with concise, Scala scripts, giving reproducible builds while keeping the build definition readable and maintainable (build.sc).
+
+sbt is a feature-rich Scala build tool with a DSL and plugin ecosystem for complex builds, while Mill is simpler and faster, using programmatic Scala scripts, ideal for smaller or modular projects.
+
+Again, like sbt, although Mill is not a 100% Java focused build tool, we still decided to include it in our analysis since it has Java support.
+
+##### Build automation features
+
+Unlike Gradle, which uses a declarative DSL and convention-over-configuration, Mill allows you to define modules and tasks in Scala, but it also provides sensible defaults for standard project structures (src, test, out) to simplify configuration.
+
+Mill supports compilation, testing, packaging, and running applications for both Scala and Java projects. It also has incremental compilation, only rebuilding the parts of the code that changed, making it faster for large projects. 
+
+Dependency management is built in via Maven/Ivy repositories, so we don’t have to manually manage JARs.
+
+Compared to Gradle, Mill’s syntax is more minimalistic and Scala centered, while still being flexible for more advanced builds. Its simplicity is a strong point, especially for smaller projects or developers familiar with Scala.
+
+##### Extend new functionality
+
+Mill is designed around modules and tasks, where each module defines its sources, dependencies, and tasks. You can extend functionality by writing custom tasks in Scala, which can be easily composed with existing tasks.
+
+Unlike Gradle, Mill does not have a large plugin ecosystem, but its programmatic nature allows developers to implement custom tasks directly in the build file or via reusable libraries.
+
+Mill also supports cross-building for Scala versions, a feature that is more cumbersome in Gradle or sbt, making it especially suited for Scala library development.
+
+##### vs Gradle
+
+Mill is simple, Scala-focused, and uses programmatic scripts for tasks. Gradle supports larger, multi-language projects with a richer plugin ecosystem and convention-over-configuration approach.
+
+___
+
+#### Bazel (2015)
+
+Bazel is a high-performance build tool developed by Google for building and testing large-scale, multi-language projects. It uses a declarative build language called Starlark (a Python-like DSL) and emphasizes reproducible, hermetic builds and extreme scalability.
+
+##### Build automation features
+
+Unlike Gradle, which assumes a default directory layout and convention-over-configuration approach, Bazel requires you to define your targets and dependencies explicitly in BUILD files, though it encourages consistent project structure for efficiency. Bazel treats everything as a target (library, binary, test, etc.) and executes builds in a sandboxed environment (running each build action or task in a controlled, isolated environment), ensuring that outputs depend only on declared inputs.
+
+Bazel has built-in support for compilation, testing, packaging, and caching of outputs. Its remote caching and execution capabilities allow very fast incremental and parallel builds, even across massive codebases.
+
+Dependency management is handled through external repositories and can integrate with Maven or other sources, but every dependency must be explicitly declared.
+
+##### Extend new functionality
+
+Bazel is extensible via Starlark, which allows you to define custom rules and macros for your build. Unlike Gradle’s large plugin ecosystem, Bazel encourages creating reusable build rules instead of plugins, making builds predictable and consistent across teams.
+
+Because of its design, Bazel is ideal for monorepos or large projects with multiple languages, while Gradle offers a more general-purpose, convention-driven approach suitable for smaller projects or typical Java/Android builds.
+
+##### vs Gradle
+
+Bazel emphasizes explicit targets, sandboxed builds, and reproducibility at scale. Gradle is more flexible and easier to adopt for typical Java/Android projects but less tailored for massive monorepos.
+
+___
+
+#### Pants v2 (2020)
+
+Pants v2 is a modern, extensible build system designed for large polyglot codebases, especially monorepos. It uses a declarative configuration approach with pants.toml and lightweight BUILD files, and focuses on incremental, cache-heavy, parallel builds with strong Python, JVM, and Go support.
+
+##### Build automation features
+
+Unlike Gradle, which relies on a declarative DSL and assumes a default directory layout, Pants requires developers to define targets explicitly in BUILD files but automates much of the structure and dependency inference. Pants v2’s major feature is its dependency inference, reducing boilerplate by detecting imports automatically, something Gradle typically requires plugins or manual configuration for.
+
+Pants has built-in support for compiling, testing, packaging, codegen, linting, and formatting across multiple languages. Its engine is designed for fine-grained caching, meaning it only rebuilds what is strictly necessary. Pants also supports remote caching and remote execution, enabling very fast incremental builds in large-scale or distributed environments.
+
+Dependency management uses the native tools of each ecosystem (e.g., pip for Python, Maven repos for JVM), coordinated through Pants’ own targets.
+
+##### Extend new functionality
+
+Pants is extended through “goals” and custom rules written in Python. Instead of conventional plugins like in Gradle, Pants encourages rule-based extensions that operate within its dependency graph engine, providing reproducible and hermetic builds.
+
+Pants is particularly strong in monorepositories, where it can manage thousands of targets efficiently. Compared to Gradle, Pants focuses more on automatic dependency inference, hermetic execution, and cross-language consistency, while Gradle excels at DSL flexibility and ecosystem size.
+
+##### vs Gradle
+
+Pants focuses on large polyglot codebases with automatic dependency inference and fine-grained caching. Gradle excels in flexibility and DSL expressiveness, whereas Pants prioritizes hermetic, incremental builds at scale.
+
+___
+
+#### Buck2 (2023)
+
+Buck2 is Facebook/Meta’s next-generation build system, a redesign of the original Buck, emphasizing performance, parallelization, remote execution, and hermetic builds. It uses a Starlark-based configuration language, similar to Bazel, aiming for reproducible builds at massive scale.
+
+##### Build automation features
+
+While Gradle follows a convention-based, declarative DSL, Buck2 requires explicit definition of rules and targets inside BUCK files, giving developers tight control over dependencies and build actions. Buck2 executes builds through an aggressively parallel, sandboxed, dependency-aware engine, which ensures that only changed inputs trigger rebuilds.
+
+Buck2 supports compilation, testing, packaging, code generation, and more across multiple languages (Java, Kotlin, C++, Rust, Python, etc.). Its architecture centers on fine-grained actions, deep caching, and remote execution, making it extremely effective on large, multi-language codebases.
+
+Dependency management in Buck2 is typically done via external rule sets (e.g., Maven integration rules), and dependencies must be explicitly defined, similar to Bazel.
+
+##### Extend new functionality
+
+Buck2 is extended with Starlark rules, allowing developers to define custom build behavior in a reproducible, sandboxed manner. Rather than a plugin system like Gradle’s, Buck2 emphasizes reusable rule sets and deterministic build steps.
+
+Buck2 excels in huge monorepos where speed, reproducibility, and incremental performance are critical. In contrast, Gradle offers more flexibility, wider ecosystem support, and easier adoption for typical Java/Android or general-purpose builds.
+
+##### vs Gradle
+
+Buck2 targets massive, multi-language monorepos with explicit rules, sandboxed execution, and aggressive parallelism. Gradle offers broader ecosystem support and ease of use for conventional projects, while Buck2 maximizes performance and reproducibility in huge codebases.
+
+## Design of Solution With Alternative Tools
