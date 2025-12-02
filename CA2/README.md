@@ -25,10 +25,10 @@ This technical report is shaped like a tutorial. We invite the reader to only re
 
 - [Overview](#overview)
 - [Table of contents](#table-of-contents)
-- [Before everything - What is a build tool?](#before-everything---installing-and-setting-up-git)
-- [Chapter 1 - Gradle](#chapter-1---git)
-   - [Gradle](#creating-a-git-repository)
-   - [Gradle Wrapper](#creating-a-git-repository)
+- [Before everything - What is a build tool?]()
+- [Chapter 1 - Gradle](#chapter-1---gradle)
+   - [Gradle](#gradle)
+   - [Gradle Wrapper](#gradle-wrapper)
    - [Main Gradle commands](#main-git-commands)
        - [???](#adding-and-commiting-files)
        - [???](#checking-status-history-and-differences)
@@ -117,20 +117,20 @@ This makes it easy to share projects with developers who don’t have Gradle ins
 
 ### Main Gradle Commands
 
-#### Basic Gradle Commands
+#### Core Gradle Commands
 - `gradle tasks` lists all available tasks in the project;
 - `gradle tasks --all` lists all tasks, including the ones Gradle uses internally;
 - `gradle help` shows general Gradle help information and documentation references;
 - `gradle wrapper` creates or updates the Gradle Wrapper files;
 - `./gradlew <task>` executes any task using the Gradle Wrapper.
 ___
-#### Build Workflow & Project Cleaning
+#### Build lifecycle & Cleaning
 - `gradle build` compiles source code, runs tests, and packages the application into a deliverable file (ex: Jar file);
 - `gradle assemble` creates the application’s build artifacts without running tests (useful for quick builds);
 - `gradle clean` removes the entire build/ directory, ensuring that no old artifacts interfere with the next build; 
 - `gradle clean build` performs a full cleanup and then rebuilds everything from scratch.
 ___
-#### Source Compilation & Resource Processing
+#### Compilation Tasks
 - `gradle compileJava` compiles all Java source files into `.class` files;
 - `gradle processResources` processes and copies all resource files (ex: `.properties`, `.txt) into the output directory;
 - `gradle classes` generates all compiled classes and processed resources in one step.
@@ -150,12 +150,12 @@ ___
 - `gradle build --debug` prints very detailed logs (useful for debugging complex builds);
 - `gradle build --scan` generates a complete build scan with diagnostics, performance data, and warnings.
 ___
-#### Dependency Analysis & Inspection
+#### Dependency Management & Inspection
 - `gradle dependencies` displays the full dependency tree of the project, including transitive dependencies;
 - `gradle dependencyInsight --dependency <name>` shows detailed information about a specific dependency, including conflicts.
 
 ___
-#### Environment, Toolchain & Version Information
+#### Toolchain & Environment Information
 - `gradle javaToolchain` displays the Java toolchains detected or configured for the project, showing which JDK is being used for builds;
 - `gradle --version` shows the installed Gradle version and the environment it is running on;
 - `gradle properties` lists all project properties, including paths, plugins, and build configuration details.
@@ -213,17 +213,17 @@ For ease of implementation, we decided to divide the development of this assignm
 For this section of the assignment, the issues included:
 
 1. Develop new features for the TCPEcho app using Git
-   1. Create local branch CA2-part1/others and push them to remote
-   2. Add a new runServer Gradle task to execute the server
-   3. Add a unit test and update the gradle build script to execute it
-   4. Add a new task of type Copy to backup the sources of the app
-   5. Add a new task of type Zip to make an archive of the backup of the app
-   6. Update README.md
+   1. Create local branches and push them to remote;
+   2. Add a new runServer Gradle task to execute the server;
+   3. Add a unit test and update the gradle build script to execute it;
+   4. Add a new task of type Copy to backup the sources of the app;
+   5. Add a new task of type Zip to make an archive of the backup of the app;
+   6. Update README.md.
 ___
 
 #### Implementation
 
-##### #Step 1: *Create local branch CA2-part1/others and push them to remote*
+##### #Step 1: *Create local branches and push them to remote
 
 *This issue was allocated to Vítor Hugo Barros*
 
@@ -241,6 +241,7 @@ ___
 
 *This issue was allocated to Vítor Hugo Barros*
 
+To make it easier to start the chat server during development, we can add a custom Gradle task called`runServer`, to launch the chat server directly from Gradle. This lets us start the server quickly without typing Java commands manually.
 
 ```bash
 task runServer(type:JavaExec, dependsOn: classes){
@@ -254,13 +255,22 @@ task runServer(type:JavaExec, dependsOn: classes){
     args '59001'
 }
 ```
-we can execute this task to test it with:
+Let's examine the task:
+- It uses JavaExec to run the `ChatServerApp` class, the server’s entry point;
+- It depends on `classes`, so Gradle compiles the project before starting the server;
+- It belongs to the DevOps group to keep tasks organized (visible with`gradle tasks`);
+- The argument `59001` sets the port where the server will listen for client connections.
+
+We can execute the task with:
 ```bash
 ./gradlew runServer
 ```
 
-
-
+If the task fails, first check for typos. Before running it again, we can perform a clean build to avoid issues caused by old files or previous builds:
+```bash
+gradle clean build
+./gradlew runServer
+```
 ___
 
 ##### #Step 3: *Add a unit test and update the gradle build script to execute it*
@@ -359,7 +369,7 @@ task archive(type:Zip) {
 }
 ```
 
-We also experimeted and added a option to create a new zip file without replacing the present
+We also experimented and added a option to create a new zip file without replacing the present
 ```bash
 // Add a time variable
     def timestamp = new Date().format("yyyyMMdd_HHmmss")
@@ -372,13 +382,76 @@ We also experimeted and added a option to create a new zip file without replacin
 
 ### Last considerations
 
-
-
-
 #### How the Gradle Wrapper and JDK Toolchain Ensure Correct Versions Automatically
 
+The Gradle Wrapper and the JDK Toolchain work together to guarantee that every build uses the correct Gradle and Java versions, no matter who runs the project or where it runs. This eliminates one of the most common development problems: “_It works on my machine, but not on yours._”
 
+Firstly, we recommend brushing up on the [Gradle Wrapper](#gradle-wrapper) concept that we covered earlier.
 
+But let's explore the process. When we run `./gradlew build` Gradle reads the wrapper configuration in gradle/wrapper/gradle-wrapper.properties, downloads the correct version if it’s missing, and uses it to execute the build with it. This ensures that everyone ( developers, CI servers, or teammates) runs the project the same way, without requiring anyone to install Gradle manually.
+
+The JDK Toolchain applies the same idea to Java. Instead of depending on the JDK version that the  developer has installed, we declare the required Java version in `build.gradle`:
+```bash
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+```
+Gradle makes sure that the correct JDK is used for compiling and running the project, and can automatically download it if missing, avoiding version mismatches like using Java 21 when Java 17 is required.
+
+We can check which JDK Gradle will use by running in the project root:
+```bash
+./gradlew -q javaToolchain
+```
+
+The output lists all detected JDKs and indicates which one Gradle will pick:
+```bash
++ Options
+     | Auto-detection:     Enabled
+     | Auto-download:      Enabled
+
++ Eclipse Temurin JDK 17.0.17+10
+     | Location:           /Users/marcelosirocha/.gradle/jdks/eclipse_adoptium-17-aarch64-os_x.2/jdk-17.0.17+10/Contents/Home
+     | Language Version:   17
+     | Vendor:             Eclipse Temurin
+     | Architecture:       aarch64
+     | Is JDK:             true
+     | Detected by:        Auto-provisioned by Gradle
+
++ Microsoft JDK 21.0.8+9-LTS
+     | Location:           /Users/marcelosirocha/Library/Java/JavaVirtualMachines/ms-21.0.8/Contents/Home
+     | Language Version:   21
+     | Vendor:             Microsoft
+     | Architecture:       aarch64
+     | Is JDK:             true
+     | Detected by:        IntelliJ
+
++ OpenJDK 25+36-3489
+     | Location:           /Users/marcelosirocha/Library/Java/JavaVirtualMachines/openjdk-25/Contents/Home
+     | Language Version:   25
+     | Vendor:             Oracle
+     | Architecture:       aarch64
+     | Is JDK:             true
+     | Detected by:        IntelliJ
+
++ Oracle JDK 21.0.9+7-LTS-338
+     | Location:           /Library/Java/JavaVirtualMachines/jdk-21.jdk/Contents/Home
+     | Language Version:   21
+     | Vendor:             Oracle
+     | Architecture:       aarch64
+     | Is JDK:             true
+     | Detected by:        Current JVM
+```
+From this output, we can see that:
+- Gradle auto-detects all installed JDKs (`Auto-detection: Enabled`);
+- It can download missing versions (`Auto-download: Enabled`); 
+- Eclipse Temurin JDK 17 is automatically selected because it matches our toolchain (`Detected by: Auto-provisioned by Gradle`);
+- Other installed JDKs are available but ignored by Gradle.
+
+This shows how the Gradle Wrapper and JDK Toolchain create a controlled, reproducible environment. Anyone can clone the project and build it, without worrying about local installations or version conflicts.
+
+By combining the Gradle Wrapper and the JDK Toolchain, the project becomes self-contained, predictable, and easier to maintain. This remove a lot of the usual headaches in team development and ensures that the project works consistently for everyone.
 
 <hr style="height:2px; background-color:navajowhite;">
 
