@@ -110,6 +110,20 @@
         </java>
     </target>
 
+    <!-- ==== Backup src directory ==== -->
+    <target name="backupSrc" description="Copies the contents from src to a new folder">
+        <!-- doFirst equivalent -->
+        <echo message="Backing up src"/>
+
+        <!-- Copy 'src' to 'backup' -->
+        <copy todir="backup">
+            <fileset dir="src"/>
+        </copy>
+
+        <!-- doLast equivalent -->
+        <echo message="Backup complete! :)"/>
+    </target>
+
 
 
 
