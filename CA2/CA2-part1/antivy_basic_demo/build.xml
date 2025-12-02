@@ -25,9 +25,9 @@
         <echo message="Cleaned build and dist directories"/>
         <mkdir dir="${build.dir}"/>
         <mkdir dir="${dist.dir}"/>
-    </target>
+       </target>
 
-    <!-- ==== Compile main sources ==== -->
+       <!-- ==== Compile main sources ==== -->
     <target name="compile" depends="init">
         <javac srcdir="${src.main}" destdir="${build.dir}" includeantruntime="true">
             <classpath>
@@ -77,6 +77,40 @@
             <arg value="59001"/>
         </java>
     </target>
+
+    <!-- ==== Compile tests ==== -->
+    <target name="compileTest" depends="compile">
+        <mkdir dir="${build.dir}/test"/>
+        <javac srcdir="${src.test}" destdir="${build.dir}/test" includeantruntime="false">
+            <classpath>
+                <pathelement path="${build.dir}"/>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+        </javac>
+        <echo message="Test compilation finished"/>
+    </target>
+
+    <!-- ==== Runs JUnit 5 tests ==== -->
+    <target name="test" depends="compileTest">
+        <echo message="Running JUnit 5 tests..." />
+
+        <java classname="org.junit.platform.console.ConsoleLauncher" fork="true">
+            <classpath>
+                <pathelement path="${build.dir}"/>
+                <pathelement path="${build.dir}/test"/>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+
+            <!-- Tell ConsoleLauncher to search for tests -->
+            <arg value="--scan-classpath"/>
+            <arg value="${build.dir}/test"/>
+
+            <!-- Optional: nicer output -->
+            <arg value="--details=tree"/>
+        </java>
+    </target>
+
+
 
 
 
