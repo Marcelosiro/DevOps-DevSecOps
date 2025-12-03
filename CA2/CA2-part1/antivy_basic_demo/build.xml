@@ -6,7 +6,7 @@
     <property name="lib.dir" value="lib"/>
     <property name="build.dir" value="build"/>
     <property name="dist.dir" value="dist"/>
-    <property name="jar.name" value="MyProject.jar"/>
+    <property name="jar.name" value="antIvy_basic_demo.jar"/>
 
     <!-- ==== Initialize project directories ==== -->
     <target name="init">
@@ -27,7 +27,7 @@
         <mkdir dir="${dist.dir}"/>
        </target>
 
-       <!-- ==== Compile main sources ==== -->
+    <!-- ==== Compile main sources ==== -->
     <target name="compile" depends="init">
         <javac srcdir="${src.main}" destdir="${build.dir}" includeantruntime="true">
             <classpath>
@@ -37,16 +37,53 @@
         <echo message="Main compilation finished"/>
     </target>
 
-    <!-- ==== Build jar ==== -->
-    <target name="build" depends="compile">
+    <!-- ==== Compile tests ==== -->
+    <target name="compileTest" depends="compile">
+        <mkdir dir="${build.dir}/test"/>
+        <javac srcdir="${src.test}" destdir="${build.dir}/test" includeantruntime="false">
+            <classpath>
+                <pathelement path="${build.dir}"/>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+        </javac>
+        <echo message="Test compilation finished"/>
+    </target>
+
+    <!-- ==== Runs JUnit 5 tests ==== -->
+    <target name="test" depends="compileTest">
+        <echo message="Running JUnit 5 tests..." />
+
+        <java classname="org.junit.platform.console.ConsoleLauncher" fork="true">
+            <classpath>
+                <pathelement path="${build.dir}"/>
+                <pathelement path="${build.dir}/test"/>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+
+            <!-- Tells ConsoleLauncher to search for tests -->
+            <arg value="--scan-classpath"/>
+            <arg value="${build.dir}/test"/>
+
+            <!-- Nicer output -->
+            <arg value="--details=tree"/>
+        </java>
+    </target>
+
+    <!-- ==== Create jar ==== -->
+    <target name="jar" depends="test">
         <mkdir dir="${dist.dir}"/>
         <jar destfile="${dist.dir}/${jar.name}" basedir="${build.dir}">
             <manifest>
-                <!-- You can choose a main class if needed -->
-                <attribute name="Main-Class" value="basic_demo.ChatClientApp"/>
+                <!-- Choice of main class -->
+                <attribute name="Main-Class" value="basic_demo.App"/>
             </manifest>
         </jar>
         <echo message="Jar created at ${dist.dir}/${jar.name}"/>
+    </target>
+
+    <!-- ==== Full Build ==== -->
+    <target name="build" depends="jar">
+        <echo message="Full build completed."/>
     </target>
 
     <!-- ==== Run Chat Client (fixed localhost:59001) ==== -->
@@ -78,38 +115,6 @@
         </java>
     </target>
 
-    <!-- ==== Compile tests ==== -->
-    <target name="compileTest" depends="compile">
-        <mkdir dir="${build.dir}/test"/>
-        <javac srcdir="${src.test}" destdir="${build.dir}/test" includeantruntime="false">
-            <classpath>
-                <pathelement path="${build.dir}"/>
-                <fileset dir="${lib.dir}" includes="**/*.jar"/>
-            </classpath>
-        </javac>
-        <echo message="Test compilation finished"/>
-    </target>
-
-    <!-- ==== Runs JUnit 5 tests ==== -->
-    <target name="test" depends="compileTest">
-        <echo message="Running JUnit 5 tests..." />
-
-        <java classname="org.junit.platform.console.ConsoleLauncher" fork="true">
-            <classpath>
-                <pathelement path="${build.dir}"/>
-                <pathelement path="${build.dir}/test"/>
-                <fileset dir="${lib.dir}" includes="**/*.jar"/>
-            </classpath>
-
-            <!-- Tell ConsoleLauncher to search for tests -->
-            <arg value="--scan-classpath"/>
-            <arg value="${build.dir}/test"/>
-
-            <!-- Optional: nicer output -->
-            <arg value="--details=tree"/>
-        </java>
-    </target>
-
     <!-- ==== Backup src directory ==== -->
     <target name="backupSrc" description="Copies the contents from src to a new folder">
         <!-- doFirst equivalent -->
@@ -124,8 +129,27 @@
         <echo message="Backup complete! :)"/>
     </target>
 
+    <!-- ==== Zip backup directory ==== -->
+    <target name="archive" description="Backups archive to a Zip file" depends="backupSrc">
+        <!-- doFirst equivalent -->
+        <echo message="Archiving..."/>
 
+        <!-- Generate a timestamp -->
+        <tstamp>
+            <format property="timestamp" pattern="yyyyMMdd_HHmmss"/>
+        </tstamp>
 
+        <!-- Destination Directory -->
+        <property name="archive.dir" value="archives"/>
+        <mkdir dir="${archive.dir}" />
 
+        <!-- Zips the archive -->
+        <zip destfile="${archive.dir}/backup_${timestamp}.zip">
+            <fileset dir="backup"/>
+        </zip>
+
+        <!-- doLast equivalent -->
+        <echo message="Archiving completed! :)"/>
+    </target>
 
 </project>

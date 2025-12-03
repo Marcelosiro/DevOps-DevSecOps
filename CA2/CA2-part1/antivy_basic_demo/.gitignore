@@ -11,7 +11,7 @@
 .mtj.tmp/
 
 # Package Files #
-*.jar
+#*.jar
 *.war
 *.nar
 *.ear
@@ -26,6 +26,8 @@ replay_pid*
 # Ignore Ant build output directory
 build
 dist
+archives
+backup
 
 
 # MacOS
