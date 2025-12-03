@@ -1,0 +1,24 @@
+<ivy-module version="2.0">
+    <info organisation="building_REST_services_with_spring" module="demo-app"/>
+
+    <dependencies>
+        <!-- Spring Boot starters -->
+        <dependency org="org.springframework.boot"
+                    name="spring-boot-starter-web"
+                    rev="latest.release"/>
+
+        <dependency org="org.springframework.boot"
+                    name="spring-boot-starter-data-jpa"
+                    rev="latest.release"/>
+
+        <dependency org="org.springframework.boot"
+                    name="spring-boot-starter-hateoas"
+                    rev="latest.release"/>
+
+        <!-- Database -->
+        <dependency org="com.h2database"
+                    name="h2"
+                    rev="latest.release"/>
+
+    </dependencies>
+</ivy-module>

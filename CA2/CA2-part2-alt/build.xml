@@ -1,0 +1,155 @@
+<project name="building_REST_services_with_spring" default="run" basedir=".">
+
+    <!-- ==== Properties ==== -->
+    <property name="src.main" value="src/main/java"/>
+    <property name="src.test" value="src/test/java"/>
+    <property name="lib.dir" value="lib"/>
+    <property name="build.dir" value="build"/>
+    <property name="dist.dir" value="dist"/>
+    <property name="jar.name" value="building_REST_services_with_spring.jar"/>
+
+    <!-- ==== Initialize project directories ==== -->
+    <target name="init">
+        <mkdir dir="${src.main}"/>
+        <mkdir dir="${src.test}"/>
+        <mkdir dir="${lib.dir}"/>
+        <mkdir dir="${build.dir}"/>
+        <mkdir dir="${dist.dir}"/>
+        <echo message="Project directories created!"/>
+    </target>
+
+    <!-- ==== Loads Ivy ==== -->
+    <taskdef name="ivy-configure" classname="org.apache.ivy.ant.IvyConfigure"
+             classpath="lib/ivy-2.5.2.jar"/>
+    <taskdef name="ivy-resolve"   classname="org.apache.ivy.ant.IvyResolve"
+             classpath="lib/ivy-2.5.2.jar"/>
+    <taskdef name="ivy-retrieve"  classname="org.apache.ivy.ant.IvyRetrieve"
+             classpath="lib/ivy-2.5.2.jar"/>
+
+    <!-- ==== Resolve dependencies ==== -->
+    <target name="resolve">
+        <ivy-configure file="ivysettings.xml"/>
+        <ivy-resolve/>
+        <ivy-retrieve pattern="lib/[artifact]-[revision](-[type]).[ext]" />
+    </target>
+
+    <!-- ==== Clean build and dist directories ==== -->
+    <target name="clean">
+        <delete dir="${build.dir}"/>
+        <delete dir="${dist.dir}"/>
+        <echo message="Cleaned build and dist directories"/>
+        <mkdir dir="${build.dir}"/>
+        <mkdir dir="${dist.dir}"/>
+    </target>
+
+    <!-- ==== Compile main sources ==== -->
+    <target name="compile" depends="init">
+        <javac srcdir="${src.main}" destdir="${build.dir}" includeantruntime="true">
+            <classpath>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+            <!-- Preserve parameter names -->
+            <compilerarg value="-parameters"/>
+        </javac>
+        <echo message="Main compilation finished"/>
+    </target>
+
+    <!-- ==== Compile tests ==== -->
+    <target name="compileTest" depends="compile">
+        <mkdir dir="${build.dir}/test"/>
+        <javac srcdir="${src.test}" destdir="${build.dir}/test" includeantruntime="false">
+            <classpath>
+                <pathelement path="${build.dir}"/>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+        </javac>
+        <echo message="Test compilation finished"/>
+    </target>
+
+    <!-- ==== Runs JUnit 5 tests ==== -->
+    <target name="test" depends="compileTest">
+        <echo message="Running JUnit 5 tests..." />
+
+        <java classname="org.junit.platform.console.ConsoleLauncher" fork="true">
+            <classpath>
+                <pathelement path="${build.dir}"/>
+                <pathelement path="${build.dir}/test"/>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+
+            <!-- Tells ConsoleLauncher to search for tests -->
+            <arg value="--scan-classpath"/>
+            <arg value="${build.dir}/test"/>
+
+            <!-- Nicer output -->
+            <arg value="--details=tree"/>
+        </java>
+    </target>
+
+    <!-- ==== Create jar ==== -->
+    <target name="jar" depends="test">
+        <mkdir dir="${dist.dir}"/>
+        <jar destfile="${dist.dir}/${jar.name}" basedir="${build.dir}">
+            <manifest>
+                <!-- Choice of main class -->
+                <attribute name="Main-Class" value="payroll.PayrollApplication"/>
+            </manifest>
+        </jar>
+        <echo message="Jar created at ${dist.dir}/${jar.name}"/>
+    </target>
+
+    <!-- ==== Full Build ==== -->
+    <target name="build" depends="jar">
+        <echo message="Full build completed."/>
+    </target>
+
+    <!-- ==== Backup src directory ==== -->
+    <target name="backupSrc" description="Copies the contents from src to a new folder">
+        <!-- doFirst equivalent -->
+        <echo message="Backing up src"/>
+
+        <!-- Copy 'src' to 'backup' -->
+        <copy todir="backup">
+            <fileset dir="src"/>
+        </copy>
+
+        <!-- doLast equivalent -->
+        <echo message="Backup complete! :)"/>
+    </target>
+
+    <!-- ==== Zip backup directory ==== -->
+    <target name="archive" description="Backups archive to a Zip file" depends="backupSrc">
+        <!-- doFirst equivalent -->
+        <echo message="Archiving..."/>
+
+        <!-- Generate a timestamp -->
+        <tstamp>
+            <format property="timestamp" pattern="yyyyMMdd_HHmmss"/>
+        </tstamp>
+
+        <!-- Destination Directory -->
+        <property name="archive.dir" value="archives"/>
+        <mkdir dir="${archive.dir}" />
+
+        <!-- Zips the archive -->
+        <zip destfile="${archive.dir}/backup_${timestamp}.zip">
+            <fileset dir="backup"/>
+        </zip>
+
+        <!-- doLast equivalent -->
+        <echo message="Archiving completed! :)"/>
+    </target>
+
+    <!-- ==== Runs the Spring Boot Application ==== -->
+
+    <target name="run" depends="test">
+        <echo message="Running Spring Boot application..." />
+        <java classname="payroll.PayrollApplication" fork="true">
+            <classpath>
+                <pathelement path="${build.dir}"/>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+        </java>
+    </target>
+
+</project>
