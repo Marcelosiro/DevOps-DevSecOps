@@ -1,4 +1,4 @@
-<project name="antIvy_basic_demo" default="runChatClient" basedir=".">
+<project name="antIvy_basic_demo" default="build" basedir=".">
 
     <!-- ==== Properties ==== -->
     <property name="src.main" value="src/main/java"/>
