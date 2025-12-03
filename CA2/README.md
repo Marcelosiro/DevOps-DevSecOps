@@ -25,15 +25,15 @@ This technical report is shaped like a tutorial. We invite the reader to only re
 
 - [Overview](#overview)
 - [Table of contents](#table-of-contents)
-- [Before everything - What is a build tool?]()
+- [Before everything - What is a build tool?](#before-everything---what-is-a-build-tool)
 - [Chapter 1 - Gradle](#chapter-1---gradle)
    - [Gradle](#gradle)
-   - [Gradle Wrapper](#gradle-wrapper)
-   - [Main Gradle commands](#main-git-commands)
-       - [???](#adding-and-commiting-files)
-       - [???](#checking-status-history-and-differences)
-       - [???](#undoing-and-fixing)
-   - [Implementing new functionalities on a Gradle build](#implementing-new-features-on-the-tcpecho-clientserver-apps)
+     - [Gradle Wrapper](#gradle-wrapper)
+     - [Main Gradle commands](#main-git-commands)
+         - [???](#adding-and-commiting-files)
+         - [???](#checking-status-history-and-differences)
+         - [???](#undoing-and-fixing)
+   - [Implementing new functionalities on a Gradle build](#implementing-new-functionalities-on-a-gradle-build)
        - [Analysis of the problem](#analysis-of-the-problem)
        - [Design of the solution](#design-of-the-solution)
        - [Implementation](#implementation)
@@ -106,6 +106,29 @@ Before we dive into Gradle, it’s important to understand what build tools are 
 Build tools are applications that automate the compilation, testing, packaging, and even deployment of code. Modern projects involve many files and dependencies, making the manual process time-consuming and prone to errors, by utilizing this tools alot of the work and problems can be reduced.
 
 These tools simplify development by defining tasks and workflows that run consistently, managing dependencies, executing tests automatically, and reducing repetitive work.
+```
+          ┌────────────────────────┐
+          │      Source Files      │
+          │   (code, resources)    │
+          └────────────────────────┘
+                      │
+                      v
+          ┌────────────────────────┐
+          │       Build Tool       │
+          │  (Gradle, Maven, etc.) │
+          └────────────────────────┘
+                      │
+      ┌---------------┼---------------┐
+      v               v               v
+┌───────────┐   ┌───────────┐   ┌───────────┐
+│  Compile  │   │   Test    │   │  Package  │
+└───────────┘   └───────────┘   └───────────┘
+                      │
+                      v
+             ┌─────────────────┐
+             │   Deploy / Run  │
+             └─────────────────┘
+```
 
 <hr style="height:2px; background-color:navajowhite;">
 
@@ -117,8 +140,76 @@ Gradle is a build automation tool valued for its flexibility in building softwar
 
 It supports languages like Java, Scala, Groovy, Android, and C/C++. Unlike XML-based tools, it uses a Groovy-based or Kotlin-based Domain-Specific Language (DSL), making it easy to define and customize tasks. Gradle enables developers to efficiently build, test, and deploy software across multiple platforms.
 
-<hr style="height:2px; background-color:navajowhite;">
+___
 
+### A Typical Gradle Project Layout
+
+To get a clearer picture of a Gradle project, it’s helpful to see how a typical Gradle directory layout. Gradle projects follow a clear directory structure that separates source code, test code, resources, build outputs, and configuration files. This makes it easy to find what we need, keeps things tidy, and helps Gradle handle compilation, testing, and packaging smoothly.
+
+Here’s a visual overview of a standard Gradle project layout:
+```bash
+my-gradle-project/
+│
+│
+├── 📄 gradlew                               # Gradle command (Linux/macOS)
+├── 📄 gradlew.bat                           # Gradle command (Windows)
+├── 📄 build.gradle                          # Main build script
+├── 📄 settings.gradle                       # Project settings
+│
+├── 📁 gradle/                               # Gradle Wrapper files
+│   └── 📁 wrapper/
+│       ├── 📄 gradle-wrapper.jar
+│       └── 📄 gradle-wrapper.properties
+│
+├── 📁 src/
+│   ├── 📁 main/
+│   │   ├── 📁 java/                         # Your application code
+│   │   └── 📁 resources/                    # Application resources (configs, images, etc.)
+│   │
+│   └── 📁 test/
+│       ├── 📁 java/                         # Test code (JUnit, etc.)
+│       └── 📁 resources/                    # Test resources
+│
+├── 📁 build/                                # Generated files (compiled classes, JARs, reports)
+└── 📁 libs/                                 # Optional: manually added libraries
+```
+Key concepts in this layout:
+- `src/main/java`this is where your main application code lives, the part that actually runs in production;
+- `src/main/resources` stores supporting files like configuration, images, or any other resources that our app needs;
+- `src/test/java` contains our test code (JUnit, etc.), kept separate from the main code for clarity and proper compilation;
+- `gradle/wrapper` and `gradlew` makes sure everyone uses the same Gradle version, so builds stay consistent and version conflicts are avoided;
+- `build/`is a folder that Gradle generates automatically for compiled classes, JARs, reports, and other build artifacts;
+- `libs/` contains libraries that we can add manually, but for bigger projects it’s better to use repositories like Maven Central to manage dependencies automatically.
+___
+
+### Understanding the Key Directories
+
+#### `src/main/java` – Our Main Application Code
+Gradle compiles the Java files in this directory into `.class files, which are later packaged into JARs, WARs, or other distributions depending on your project type. By keeping main code separate from tests and resources, Gradle can clearly understand what should be included in production builds.
+
+For example, in a chat application, all classes responsible for handling messages, connections, or data models belong here. It’s important not to mix test code here and void temporary or experimental code.
+
+#### `src/test/java` – Your Test Code
+All unit tests and integration tests go in this folder. Gradle treats this folder differently from main code, it compiles tests separately and it runs them automatically when we execute:
+```
+./gradlew test
+```
+
+
+___
+#### src/main/resources - – Application Resources
+
+
+___
+#### `build/` – Generated Files and Build Outputs
+
+
+___
+#### `libs/` – Optional Libraries
+
+
+
+___
 ### Gradle Wrapper
 
 The Gradle Wrapper ensures that a project always uses a specific Gradle version, regardless of what’s or if it's installed on a developer’s machine. It consists of a few files included in the project that automatically download and run the correct version when executing tasks.
@@ -176,10 +267,11 @@ ___
 <hr style="height:2px; background-color:navajowhite;">
 
 ## Implementing new functionalities on a Gradle build
-
 Now that we have a basic understanding of Gradle and how it can be used to automate builds, let's put that knowledge into practice with a simple example.
 
 For this case study, the assignment will be developed in two parts, both should be developed **using branches**.
+___
+#### Setup
 
 Before starting, we need to download the sample application from https://github.com/lmpnogueira/gradle_basic_demo, create a folder for Part 1 of CA2 in our repository, move the project files into that folder, and commit them. 
 
@@ -224,7 +316,7 @@ For ease of implementation, we decided to divide the development of this assignm
 
 For this section of the assignment, the issues included:
 
-1. Develop new features for the TCPEcho app using Git
+1. Develop new functionalities on a Gradle build:
    1. Create local branches and push them to remote;
    2. Add a new runServer Gradle task to execute the server;
    3. Add a unit test and update the gradle build script to execute it;
