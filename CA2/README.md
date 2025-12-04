@@ -44,7 +44,6 @@ This technical report is shaped like a tutorial. We invite the reader to only re
        - [Dependency Management & Inspection](#dependency-management--inspection)
        - [Toolchain & Environment Information](#toolchain--environment-information)
    - [Implementing new functionalities on a Gradle build](#implementing-new-functionalities-on-a-gradle-build)
-     - [Setup]()
      - [Analysis of the problem](#analysis-of-the-problem)
        - [Design of the solution](#design-of-the-solution)
        - [Implementation](#implementation)
