@@ -1,4 +1,4 @@
-o# Class Assignment 2 - Build Tools
+# Class Assignment 2 - Build Tools
 #### Devops2526-1251995-1252009
 Authors: Marcelo Rocha and Vítor Hugo Barros
 
@@ -28,22 +28,34 @@ This technical report is shaped like a tutorial. We invite the reader to only re
 - [Before everything - What is a build tool?](#before-everything---what-is-a-build-tool)
 - [Chapter 1 - Gradle](#chapter-1---gradle)
    - [Gradle](#gradle)
+     - [A Typical Gradle Project Layout](#a-typical-gradle-project-layout)
+       - [Understanding the Key Directories]()
+       - [Application Resources]()
+       - [Generated Files and Build Outputs]()
+       - [Optional Libraries]()
      - [Gradle Wrapper](#gradle-wrapper)
      - [Main Gradle commands](#main-git-commands)
-         - [???](#adding-and-commiting-files)
-         - [???](#checking-status-history-and-differences)
-         - [???](#undoing-and-fixing)
+       - [Core Gradle Commands]()
+       - [Build lifecycle & Cleaning]()
+       - [Compilation Tasks]()
+       - [Testing & Verification]()
+       - [Application Execution & Custom Tasks]()
+       - [Debugging, Logging & Diagnostics]()
+       - [Dependency Management & Inspection]()
+       - [Toolchain & Environment Information]()
    - [Implementing new functionalities on a Gradle build](#implementing-new-functionalities-on-a-gradle-build)
-       - [Analysis of the problem](#analysis-of-the-problem)
+     - [Setup]()
+     - [Analysis of the problem](#analysis-of-the-problem)
        - [Design of the solution](#design-of-the-solution)
        - [Implementation](#implementation)
-           - [#Step 1: ???](#step-1-implementing-a-string-reversal-feature)
-           - [#Step 2: ???](#step-2-implementing-a-case-reversal-feature)
-           - [#Step 3: ???](#step-3-implementing-the-count-of-lower-case-characters-of-the-output-string)
-       - [Last considerations](#last-considerations)
-           - [???](#alternative-ways-to-revert-specific-changes-within-a-commit)
-           - [???](#show-repository-activity-and-contributors)
-   - [Summary of part 1 of CA2](#summary-of-part-1-of-ca1)
+         - [#Step 1: Create local branches and push them to remote]()
+         - [#Step 2: Add a new runServer Gradle task to execute the server]()
+         - [#Step 3: Add a unit test and update the gradle build script to execute it]()
+         - [#Step 4: Add a new task of type Copy to backup the sources of the app]()
+         - [#Step 5: Add a new task of type Zip to make an archive of the backup of the app]()
+     - [Last considerations](#last-considerations)
+       - [How the Gradle Wrapper and JDK Toolchain Ensure Correct Versions Automatically]()
+   - [Summary of part 1 of CA2](#summary-of-part-1-of-ca2-)
    - [Convert a Spring Boot application from Maven to Gradle](#implementing-new-features-on-the-tcpecho-clientserver-apps)
      - [Analysis of the problem](#analysis-of-the-problem-1)
      - [Design of the solution](#design-of-the-solution-1)
@@ -96,9 +108,8 @@ This technical report is shaped like a tutorial. We invite the reader to only re
   - [Summary of part 2 of CA2](#summary-of-part-2-of-ca1-git-workflow)
 
 - [Conclusion and self-evaluation](#conclusion-and-self-evaluation)
-<hr style="height:2px; background-color:navajowhite;">
 
-# Chapter 1 - Gradle
+<hr style="height:2px; background-color:navajowhite;">
 
 ### Before everything - What is a build tool?
 Before we dive into Gradle, it’s important to understand what build tools are and why they’re so helpful in software development.
@@ -132,6 +143,8 @@ These tools simplify development by defining tasks and workflows that run consis
 
 <hr style="height:2px; background-color:navajowhite;">
 
+# Chapter 1 - Gradle
+
 ### Gradle
 
 Now that we understand the role of build tools, we can take a closer look at Gradle, one of the most modern and flexible build systems used in the Java ecosystem.
@@ -151,27 +164,27 @@ Here’s a visual overview of a standard Gradle project layout:
 my-gradle-project/
 │
 │
-├── 📄 gradlew                               # Gradle command (Linux/macOS)
-├── 📄 gradlew.bat                           # Gradle command (Windows)
-├── 📄 build.gradle                          # Main build script
-├── 📄 settings.gradle                       # Project settings
+├── gradlew                               # Gradle command (Linux/macOS)
+├── gradlew.bat                           # Gradle command (Windows)
+├── build.gradle                          # Main build script
+├── settings.gradle                       # Project settings
 │
-├── 📁 gradle/                               # Gradle Wrapper files
-│   └── 📁 wrapper/
-│       ├── 📄 gradle-wrapper.jar
-│       └── 📄 gradle-wrapper.properties
+├── gradle/                               # Gradle Wrapper files
+│     └── wrapper/
+│            ├── gradle-wrapper.jar
+│            └── gradle-wrapper.properties
 │
-├── 📁 src/
-│   ├── 📁 main/
-│   │   ├── 📁 java/                         # Your application code
-│   │   └── 📁 resources/                    # Application resources (configs, images, etc.)
-│   │
-│   └── 📁 test/
-│       ├── 📁 java/                         # Test code (JUnit, etc.)
-│       └── 📁 resources/                    # Test resources
+├── src/
+│    ├── main/
+│    │     ├── java/                         # Your application code
+│    │     └── resources/                    # Application resources (configs, images, etc.)
+│    │
+│    └── test/
+│          ├── java/                         # Test code (JUnit, etc.)
+│          └── resources/                    # Test resources
 │
-├── 📁 build/                                # Generated files (compiled classes, JARs, reports)
-└── 📁 libs/                                 # Optional: manually added libraries
+├── build/                                   # Generated files (compiled classes, JARs, reports)
+└── libs/                                    # Optional: manually added libraries
 ```
 Key concepts in this layout:
 - `src/main/java`this is where your main application code lives, the part that actually runs in production;
@@ -184,29 +197,36 @@ ___
 
 ### Understanding the Key Directories
 
-#### `src/main/java` – Our Main Application Code
-Gradle compiles the Java files in this directory into `.class files, which are later packaged into JARs, WARs, or other distributions depending on your project type. By keeping main code separate from tests and resources, Gradle can clearly understand what should be included in production builds.
+####  Our Main Application Code
+`src/main/java` gradle compiles the Java files in this directory into `.class` files, which are later packaged into JARs, WARs, or other distributions depending on your project type. By keeping main code separate from tests and resources, Gradle can clearly understand what should be included in production builds.
 
 For example, in a chat application, all classes responsible for handling messages, connections, or data models belong here. It’s important not to mix test code here and void temporary or experimental code.
 
-#### `src/test/java` – Your Test Code
-All unit tests and integration tests go in this folder. Gradle treats this folder differently from main code, it compiles tests separately and it runs them automatically when we execute:
+#### Our Test Code
+`src/test/java` all unit tests and integration tests go in this folder. Gradle treats this folder differently from main code, it compiles tests separately and it runs them automatically when we execute:
 ```
 ./gradlew test
 ```
+The tests are kept separate to ensure that they do not interfere with production code and allows for cleaner builds. This folder can include JUnit or TestNG tests, and even experimental implementations or test utilities. By structuring our tests correctly, we make it easier for other developers to understand what is tested and how.
+___
 
+### Application Resources
+`src/main/resources` folder is where we put all the extra files our application needs at runtime, such as configuration files, templates, icons, or any other non-Java files. Gradle will automatically add everything in this folder to the application’s classpath, meaning our program can load these files without any special setup.
+
+`src/test/resources` folder works in the same way, but it contains only resources for testing, like mock data, sample inputs or any files our tests rely. This clear distinction ensures that testing artifacts don’t leak into production code, keeping the project clean and organized.
+___
+### Generated Files and Build Outputs
+
+`build/` folder is fully managed by Gradle, is Gradle's own workspace. It stores compiled `.class` files, packaged JARs, test reports, and other outputs. Developers typically don’t edit this folder manually.
+
+Gradle creates it, fills it, cleans it, and recreates it whenever needed, ensuring that every build starts fresh, using the latest code and resources. This avoids problems caused by leftover files from previous builds and keeps the build process predictable and reproducible.
 
 ___
-#### src/main/resources - – Application Resources
+### Optional Libraries
 
+`libs/` folder contains external JARs added manually if our project needs it. This approach can be useful for small projects or libraries that aren’t available in public repositories like Maven Central.
 
-___
-#### `build/` – Generated Files and Build Outputs
-
-
-___
-#### `libs/` – Optional Libraries
-
+However, for larger projects, Gradle’s built-in dependency system is a much better system, which automatically downloads the right libraries, keeps versions consistent across all developers, and makes updates far easier.
 
 
 ___
@@ -263,7 +283,6 @@ ___
 - `gradle --version` shows the installed Gradle version and the environment it is running on;
 - `gradle properties` lists all project properties, including paths, plugins, and build configuration details.
 
-
 <hr style="height:2px; background-color:navajowhite;">
 
 ## Implementing new functionalities on a Gradle build
@@ -285,7 +304,7 @@ On the terminal, we could run:
 4. git add .
 5. git commit -m "Added the required files for the exercise CA2-part1"
 6. git push
-7. git tag 1.0.0
+7. git tag ca2-1.1.0
 8. git push --tags
 ```
 ___
@@ -323,14 +342,14 @@ For this section of the assignment, the issues included:
    4. Add a new task of type Copy to backup the sources of the app;
    5. Add a new task of type Zip to make an archive of the backup of the app;
    6. Update README.md.
+
 ___
 
 #### Implementation
 
-##### #Step 1: *Create local branches and push them to remote
+##### #Step 1: _Create local branches and push them to remote_
 
 *This issue was allocated to Vítor Hugo Barros*
-
 To start the development of Part 1, we will create dedicated branches to organize our work and keep the master branch stable.
 
 ```
@@ -366,13 +385,13 @@ Let's examine the task:
 - The argument `59001` sets the port where the server will listen for client connections.
 
 We can execute the task with:
-```bash
+```
 ./gradlew runServer
 ```
 
 If the task fails, first check for typos. Before running it again, we can perform a clean build to avoid issues caused by old files or previous builds:
-```bash
-gradle clean build
+```
+./gradlew clean build
 ./gradlew runServer
 ```
 ___
@@ -381,9 +400,8 @@ ___
 
 *This issue was allocated to Marcelo Rocha*
 
+To introduce automated testing into the project, we added support for JUnit 5 and created a simple test to make sure everything is working correctly. Gradle does not run JUnit tests by default, so the first step was to update the `build.gradle` file to include the JUnit dependency and configure Gradle to use the JUnit Platform:
 
-
-^/gradle_basic_demo/build.gradle
 ```bash
 implementation group: 'org.junit.jupiter', name: 'junit-jupiter', version: '5.10.0'
 }
@@ -391,10 +409,20 @@ test {
     useJUnitPlatform()
 }
 ```
+- The first line (implementation...) adds JUnit 5 as a dependency, letting Gradle download the library and include it on the classpath.
 
+- The second part `test {useJUnitPlatform()}` tells Gradle test task to use the JUnit Platform, which is required to run JUnit 5 tests. Without this, Gradle wouldn’t detect `@Test` annotations from JUnit Jupiter. Gradle will automatically compile tests in `src/test/java` and execute them when we run:
+```
+./gradlew test
+```
 
+After configuring the `build.gradle` script, we can create a new test file named `AppTest.java` inside the test directory:
+```
+src/test/java/basic_demo/AppTest.java
+```
 
-novo ficheiro de testes
+Inside we add a test. This test itself is simple, serving mainly to confirm that the setup of JUnit works within the project:
+
 ```bash
 package basic_demo;
 import org.junit.jupiter.api.Test;
@@ -405,26 +433,52 @@ class AppTest() {
     @Test
     void testSoma{
 
-        int a = 20;
-        int b = 20;
+        int a = 2;
+        int b = 2;
         int c = a+b;
 
-        assertEquals (c,40);
+        assertEquals (c,4);
     }
 }
+```
+key parts:
+- `package basic_demo` declares that this class belongs to the basic_demo package. Packages help organize your code and avoid name conflicts with other classes;
+- `import org.junit.jupiter.api.Test` allows using @Test to mark test methods;
+- `import static org.junit.jupiter.api.Assertions.*` gives access to assertion methods like assertEquals to verify results.
 
 
+This test performs a small calculation and verifies the expected result. While simple, it confirms that the testing setup is functioning correctly and establishes a clear foundation for adding more meaningful tests later. It also shows how JUnit assertions work and how test methods are structured.
 
+As we said before we should always clean the project and then execute. We can run the test with:
+```
+./gradlew clean build
+./gradlew test
+```
+If the test succeeds, the output sould be something similar to:
+```bash
+BUILD SUCCESSFUL
+1 tests passed
 ```
 
-
+If anything goes wrong check for typos, before testing again, it can help to clean the project first:
+```bash
+./gradlew clean test
+```
+Lastly we can send the changes to the repository:
+```bash
+git add build.gradle src/test/java/basic_demo/AppTest.java
+git commit -m "Ran a simple unit test"
+git push
+```
 ___
 
 ##### #Step 4: *Add a new task of type Copy to backup the sources of the app*
 
 *This issue was allocated to Vítor Hugo Barros*
 
+Now, let’s create a task to copy the project’s source files and save them in a backup folder. For this we added a new Gradle task called `backupSrc`, which uses Gradle’s built-in `Copy` type, which makes copying folders or files to another location simple.
 
+For what we codded:
 ```bash
 task backupSrc(type:Copy) {
     group = "DevOps"
@@ -441,14 +495,56 @@ task backupSrc(type:Copy) {
         println("Backup complete! :)")
     }
 }
+
+```
+Explanation:
+- `type: Copy`: used to copy files and folders;
+- `group & description`: categorized under DevOps with a short explanation;
+- `doFirst`: prints "Backing up src" before copying starts;
+- `from / into`: copies everything from `src/` into a new `backup/` folder (created automatically);
+- `doLast`: prints "Backup complete! :)" after copying.
+
+When we run the `backupSrc` task, Gradle automatically creates the `backup/` folder (if it doesn’t already exist). Then, it copies all the files from the `src/` folder into it. This gives us a quick snapshot of the current source code, making it easy to restore or reference previous versions without manual copying.
+
+We can execute the task with:
+```bash
+./gradlew clean build
+./gradlew backupSrc
+```
+
+The output should be similar to this:
 ```
 
 
+
+
+```
+
+Folder structure after running `backupSrc`:
+```bash
+my-gradle-project/
+├─ src/
+│    ├─ main/
+│    └─ test/
+└─ backup/
+     ├─ main/
+     └─ test/
+```
+We can see that all the main and test code from `src/` is duplicated inside `backup/`.
+
+Finally, after testing the task, we can commit and push it to the repository:
+```bash
+git add backup/. build.gradle 
+git commit -m "Added a new task of type Copy to backup the sources of the app"
+git push
+```
 ___
 
 ##### #Step 5: *Add a new task of type Zip to make an archive of the backup of the app*
 
 *This issue was allocated to Marcelo Rocha*
+
+For this last implementation, we need to create a compressed archive of our backup folder. For this, we added a Gradle task called `archive`, which uses Gradle’s built in `Zip` type. This task will allows us to easily bundle all backup files into a single `.zip` file, to store, share, or restore a previous project version. So:
 
 ```bash
 task archive(type:Zip) {
@@ -466,21 +562,46 @@ task archive(type:Zip) {
     archiveFileName = "backup.zip"
     destinationDirectory = file "$buildDir/archives"
 
-
     doLast{
         println("Archiving completed! :p")
     }
 }
 ```
+Explanation:
+- `type: Zip`: tells Gradle this task will create a ZIP archive.
+- `group & description`: categorize under DevOps and provide a short explanation.
+- `dependsOn backupSrc`: ensures the backupSrc task runs first, so the archive contains the latest source files.
+- `from backup`: tells Gradle which folder to include in the ZIP. 
+- `archiveFileName`: sets the name of the ZIP file (backup.zip).
+- `destinationDirectory`: specifies where the ZIP file will be saved (build/archives). 
+- `doFirst and doLast`: print messages before and after archiving.
 
-We also experimented and added a option to create a new zip file without replacing the present
+
+**Optional: Our group decided to add a timestamp to create unique archives**
+
+Instead of overwriting existing ZIP files,we added an option to generate a new archive each time by including a timestamp in the filename:
 ```bash
-// Add a time variable
-    def timestamp = new Date().format("yyyyMMdd_HHmmss")
+# Adds a time variable
+def timestamp = new Date().format("yyyyMMdd_HHmmss")
 
-    archiveFileName = "backup_${timestamp}.zip"
+archiveFileName = "backup_${timestamp}.zip"
+```
+After executing it, we'll find the archive in:
+```bash
+my-gradle-project/
+└─ build/
+     └─ archives/
+            └─ backup.zip (or backup_<timestamp>.zip)
 ```
 
+We can now commit, add a tag and push it to the repository:
+```bash
+git add build.gradle
+git commit -m "Added a new archive task"
+git tag -a v1.1 -m "Tagged ca2-part1"
+git push origin main --tags
+```
+The `.zip` file will not be sent to the repository because our `.gitignore` is configured to ignore this type of file.
 
 <hr style="height:2px; background-color:navajowhite;">
 
@@ -561,12 +682,21 @@ By combining the Gradle Wrapper and the JDK Toolchain, the project becomes self-
 
 ### Summary of part 1 of CA2 
 
-
 All done! With this SVN tutorial we:
+- Learned what build tools are and how they automate compilation, testing, packaging, and workflow tasks;
+- Understood what Gradle is and how it uses tasks, dependencies, and a DSL (Groovy/Kotlin) to automate builds;
+- Explored the standard Gradle project structure, including src/main, src/test, build/, and the Gradle Wrapper;
 - .
+- .
+- .
+- .
+- .
+- .
+- .
+- Learned how the Gradle Wrapper and JDK Toolchain guarantee consistent Gradle and Java versions across different machines.
 
-
-
+We are now ready for part 2!
+<hr style="height:2px; background-color:navajowhite;">
 
 # Chapter 2 - An overview of alternative build tools
 
@@ -577,8 +707,6 @@ Now, let's take a look into other popular Java (and JVM ecosystem) build tools a
 - its build automation features;
 - how they can be extended with new functionality (new plugins and tasks);
 - how some of the alternative tools could be used to achieve the same goals presented in the class assignment.
-
-
 
 ___
 
