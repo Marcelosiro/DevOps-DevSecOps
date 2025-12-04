@@ -69,3 +69,70 @@ task cleanDeployment (type: Delete) {
 
 }
 
+task copyMainApp (type: Copy) {
+    group= 'DEVOPS'
+    description = 'Copies the main artifact (Fat Jar) "app-version.jar"'
+
+    dependsOn build
+    mustRunAfter cleanDeployment
+
+    from ("$buildDir/libs")
+    include("app-${version}.jar")
+    into("build/deployment/dev")
+
+    doLast {
+        println("app.jar copied!")
+    }
+
+}
+
+task copyDependencies (type: Copy) {
+    group= 'DEVOPS'
+    description = 'Copies runtime dependencies (Fat jar) into a lib folder inside deployment/'
+
+    mustRunAfter copyMainApp
+
+    from(configurations.runtimeClasspath)
+    include("*.jar")
+    into("build/deployment/dev/lib")
+
+    doLast {
+        println("Dependencies were copied!")
+    }
+
+}
+
+task copyConfigurations(type: Copy) {
+    group = 'DEVOPS'
+    description = 'Copies config files with token replacement'
+
+    mustRunAfter copyDependencies
+
+    from("src/main/resources")
+    include("*.properties")
+    into("build/deployment/dev")
+
+    expand(
+            buildTime: new Date().format("yyyy-MM-dd_HH:mm:ss"),
+            version  : project.version
+    )
+
+    // This is optional, but ensures consistent encoding across all machines
+    filteringCharset = 'UTF-8'
+
+    doLast {
+        println("Configuration files copied!")
+    }
+}
+
+task deployToDev {
+    group= 'DEVOPS'
+    description = 'Prepares the project for deployment'
+
+    dependsOn cleanDeployment, copyMainApp, copyDependencies, copyConfigurations
+
+    doLast {
+        println("Deployment to dev completed!")
+    }
+
+}
