@@ -290,22 +290,25 @@ Now that we have a basic understanding of Gradle and how it can be used to autom
 
 For this case study, the assignment will be developed in two parts, both should be developed **using branches**.
 ___
-#### Setup
+#### Initial Setup
 
-Before starting, we need to download the sample application from https://github.com/lmpnogueira/gradle_basic_demo, create a folder for Part 1 of CA2 in our repository, move the project files into that folder, and commit them. 
+Before starting, we need to download the sample application from https://github.com/lmpnogueira/gradle_basic_demo, create a folder for Part 1 of CA2 in our repository, move the project files into that folder, and commit them.
+
+Also, before moving the project into our working folder, we need to make sure **to delete the .git folder present in the downloaded directory**. This ensures that no Git configuration from the sample project interferes with our own repository.
 
 This initial commit will serve as the base for all further modifications, and we will need to tag it as the initial version.
 
 On the terminal, we could run:
 ```bash
 1. cd ./devops2526-1251995-1252009
-2. mkdir ./CA2/CA2-part1
-3. mv ./Downloads/gradle_basic_demo-main ./CA2-part1
-4. git add .
-5. git commit -m "Added the required files for the exercise CA2-part1"
-6. git push
-7. git tag ca2-1.1.0
-8. git push --tags
+2. mkdir -p ./CA2/CA2-part1
+3. mv ~/Downloads/gradle_basic_demo-main ./CA2/CA2-part1
+4. rm -rf ./CA2/CA2-part1/gradle_basic_demo-main/.git
+5. git add .
+6. git commit -m "Added the required files for CA2-part1"
+7. git push
+8. git tag ca2-1.1.0
+9. git push --tags
 ```
 ___
 
@@ -700,11 +703,100 @@ We are now ready for part 2!
 
 ## Converting a Spring Boot application from Maven to Gradle
 
-### Setup
+Now let's explore a scenario where we are required to *translate* one build tool configuration into another. This is extremely useful when integrating legacy code or incorporating parts of an application that rely on a different build system. As we will see in [Chapter 2](#chapter-2---an-overview-of-alternative-build-tools), Gradle is often a better-suited build tool in many situations. Converting a project to Gradle can therefore be a strategic decision that brings long-term benefits to the development of a software system.
 
-### Analysis of the problem
+We will be converting a [Spring Boot](https://en.wikipedia.org/wiki/Spring_Boot) application that implements a simple payroll service for managing a company's employees. The application stores employee data in an H2 in-memory database and accesses it using JPA. On top of that, it exposes a REST API through a Spring MVC layer, allowing the service to be accessed over the internet.
+
+<hr style="height:2px; background-color:navajowhite;">
+
+### Initial Setup
+
+In a similar fashion to part 1's setup, we need to first download the sample application (Building REST services with Spring) from https://github.com/spring-guides/tut-rest and create a separate Git branch with an appropriate folder structure.
+
+This time we won't need to worry about deleting the downloaded project's .git folder, as we will be only moving part of the application into a freshly created Gradle build.
+
+<hr style="height:2px; background-color:navajowhite;">
+
+### Analysis of the Problem
+
+This part of the assignment focuses on migrating an existing Spring Boot application from Maven to Gradle, while also exploring Gradle’s extensibility through custom task creation. To successfully complete the required steps, we must understand how the Spring Boot REST service in the provided project is structured and executed.
+
+In summary, this part of the assignment requires us to:
+
+- Recreate the Maven-based build of **Building REST services with Spring** using Gradle;
+- Ensure functional equivalence between the Maven and Gradle builds;
+- Extend the Gradle build by implementing the requested custom tasks.
+
+By the end of the implementation we should have:
+
+- A fully functional and equivalent Gradle build to the original Maven build;
+- New functionalities:
+  - A deployToDev task that moves the main app artifact, external dependencies and .properties files into a new directory;
+  - A runApp task that executes the app based on the operating system using the appropriate generated distribution scripts;
+  - A ZipJavadoc task that generates and packages the project's documentation.
+
+Before advancing to the design of the solution, let's briefly try to understand what is Spring Boot and REST.
+
+#### Spring Boot
+
+Spring Boot is a framework that simplifies the creation and execution of Java applications by providing automatic configuration, embedded servers, and pre-packaged dependencies. 
+
+In the context of our project, Spring Boot is used to build a small REST service that manages employee data. It provides an embedded web server, configures JPA (Java Persistence API - this will be related with the H2 database) for database access, and exposes the application’s functionality through HTTP endpoints without requiring complex setup.
+
+#### REST service
+
+REST (Representational State Transfer) is an architectural style for designing networked applications that use standard HTTP methods to perform operations on resources. 
+
+In the context of our project, REST is used to expose the payroll service’s functionality over the web. The Spring Boot application provides REST endpoints, such as `GET /employees`, `POST /employees` or `DELETE /employees` allowing clients to retrieve employee data in a structured format (e.g., JSON) without interacting directly with the database.
+
+___
+
+Now that we have a better grasp of what our problem is, let's design the solution!
+
+<hr style="height:2px; background-color:navajowhite;">
 
 ### Design of the solution
+
+Let’s break down the requested task and our workflow into smaller parts, focusing on how to initialize, translate, configure and expand the functionalities of our newly created Gradle project.
+
+> At this point we will assume that every new part of this class assignment will be managed in Git with its own branch, and we won't cover extended information about Git management.
+
+Before everything we need to understand how the application runs. So, by working only with the original Maven project we should:
+
+- Download the app and execute it via the `links` folder;
+- Access the employee information by entering http://localhost:8080/employees in our browser of choice.
+
+This will provide us with some understanding of how the app works and what to expect after we are done with the initialization and *translation* of Maven's build configurations into Gradle.
+
+For ease of implementation, we decided to divide the development of this assignment into several steps. We used GitHub's issues tool to create tasks and allocate them between the collaborators.
+
+For this section of the assignment, the issues will include:
+
+2. Converting a Spring Boot application from Maven to Gradle and extend functionality:
+   1. Create a local branch named CA2-part2 and push it to the repo;
+   2. Convert Maven project to Gradle, verify its dependencies and validate the application;
+      3. Run `gradle init` to generate a basic Gradle strucuture;
+      4. Replace the generated src folder with the content of the src folder from the downloaded app;
+      5. Configure build.gradle and apply the necessary plugins, dependencies and java version;
+      6. Run and validade the application by executing `./gradlew bootRun`;
+      7. Test the REST endpoint in a browser (http://localhost:8080/employees)
+   3. Implement custom Gradle Tasks:
+      1. `deployToDev`
+         2. Implement a `Delete` task to clear the targer deployment directory;
+         3. Implement a `Copy` task to copy the compiled app artifact to the deployment/dev/;
+         4. Implement a `Copy` task toCopy only the runtime dependencies to deployment/dev/lib
+         5. Generate a configuration file (application.properties) to alter the persistence of the database;
+         6. Alter the code in the `LoadDatabase` class to avoid duplicate values with the reboot of the database;
+         7. Implement a `Copy` task to copy the configuration files (*.properties) to the deployment folder, using a ReplaceTokens filter to inject properties like the current build timestamp or project version;
+         8. Test the success of the deployToDev task.
+      2. `runFromDistribution`
+         1. Implement a `runFromDistribution` task that depends on the `installToDisk` task and that determines the OS and runs the generated distribution script (bin/app for Linux/MacOS or bin/app.bat for Windows).
+      3. `ZipJavadoc`
+         1. Implemente a `ZipJavadoc` task that depends on the `javadoc` task and that generates the application documentation and packages it into a ZIP file to deployment/dev
+
+The majority of the changes should be made in the `build.gradle` file, which is the main configuration file for Gradle. It will define how the application is built, tested, and ran. It's also where dependencies and tasks are configured, and it's functionality expanded.
+
+<hr style="height:2px; background-color:navajowhite;">
 
 ### Implementation
 
