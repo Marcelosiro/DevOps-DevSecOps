@@ -103,42 +103,42 @@
         <echo message="Full build completed."/>
     </target>
 
-    <!-- ==== Backup src directory ==== -->
-    <target name="backupSrc" description="Copies the contents from src to a new folder">
-        <!-- doFirst equivalent -->
-        <echo message="Backing up src"/>
+<!--    &lt;!&ndash; ==== Backup src directory ==== &ndash;&gt;-->
+<!--    <target name="backupSrc" description="Copies the contents from src to a new folder">-->
+<!--        &lt;!&ndash; doFirst equivalent &ndash;&gt;-->
+<!--        <echo message="Backing up src"/>-->
 
-        <!-- Copy 'src' to 'backup' -->
-        <copy todir="backup">
-            <fileset dir="src"/>
-        </copy>
+<!--        &lt;!&ndash; Copy 'src' to 'backup' &ndash;&gt;-->
+<!--        <copy todir="backup">-->
+<!--            <fileset dir="src"/>-->
+<!--        </copy>-->
 
-        <!-- doLast equivalent -->
-        <echo message="Backup complete! :)"/>
-    </target>
+<!--        &lt;!&ndash; doLast equivalent &ndash;&gt;-->
+<!--        <echo message="Backup complete! :)"/>-->
+<!--    </target>-->
 
-    <!-- ==== Zip backup directory ==== -->
-    <target name="archive" description="Backups archive to a Zip file" depends="backupSrc">
-        <!-- doFirst equivalent -->
-        <echo message="Archiving..."/>
+<!--    &lt;!&ndash; ==== Zip backup directory ==== &ndash;&gt;-->
+<!--    <target name="archive" description="Backups archive to a Zip file" depends="backupSrc">-->
+<!--        &lt;!&ndash; doFirst equivalent &ndash;&gt;-->
+<!--        <echo message="Archiving..."/>-->
 
-        <!-- Generate a timestamp -->
-        <tstamp>
-            <format property="timestamp" pattern="yyyyMMdd_HHmmss"/>
-        </tstamp>
+<!--        &lt;!&ndash; Generate a timestamp &ndash;&gt;-->
+<!--        <tstamp>-->
+<!--            <format property="timestamp" pattern="yyyyMMdd_HHmmss"/>-->
+<!--        </tstamp>-->
 
-        <!-- Destination Directory -->
-        <property name="archive.dir" value="archives"/>
-        <mkdir dir="${archive.dir}" />
+<!--        &lt;!&ndash; Destination Directory &ndash;&gt;-->
+<!--        <property name="archive.dir" value="archives"/>-->
+<!--        <mkdir dir="${archive.dir}" />-->
 
-        <!-- Zips the archive -->
-        <zip destfile="${archive.dir}/backup_${timestamp}.zip">
-            <fileset dir="backup"/>
-        </zip>
+<!--        &lt;!&ndash; Zips the archive &ndash;&gt;-->
+<!--        <zip destfile="${archive.dir}/backup_${timestamp}.zip">-->
+<!--            <fileset dir="backup"/>-->
+<!--        </zip>-->
 
-        <!-- doLast equivalent -->
-        <echo message="Archiving completed! :)"/>
-    </target>
+<!--        &lt;!&ndash; doLast equivalent &ndash;&gt;-->
+<!--        <echo message="Archiving completed! :)"/>-->
+<!--    </target>-->
 
     <!-- ==== Runs the Spring Boot Application ==== -->
 
