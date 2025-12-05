@@ -1,5 +1,6 @@
 import java.text.SimpleDateFormat
 import org.gradle.internal.os.OperatingSystem
+import org.apache.tools.ant.filters.ReplaceTokens
 
 
 /*
@@ -110,17 +111,17 @@ task copyConfigurations(type: Copy) {
 
     mustRunAfter copyDependencies
 
-    from("src/main/resources")
-    include("*.properties")
+    from("src/main/resources") {
+        include("*.properties")
+
+        // Use ReplaceTokens filter for token replacement
+        filter(ReplaceTokens, tokens: [
+                BUILD_TIME: new Date().format("yyyy-MM-dd_HH:mm:ss"),
+                VERSION   : project.version
+        ])
+    }
+
     into("build/deployment/dev")
-
-    expand(
-            buildTime: new Date().format("yyyy-MM-dd_HH:mm:ss"),
-            version  : project.version
-    )
-
-    // This is optional, but ensures consistent encoding across all machines
-    filteringCharset = 'UTF-8'
 
     doLast {
         println("Configuration files copied!")
@@ -139,7 +140,7 @@ task deployToDev {
 
 }
 
-task runApp(type: Exec) {
+task runFromDistribution(type: Exec) {
     group = 'DEVOPS'
     description = 'Runs the application using the generated distribution scripts'
 
@@ -161,7 +162,7 @@ task runApp(type: Exec) {
 }
 
 
-task ZipJavadoc (type: Zip) {
+task zipJavadoc (type: Zip) {
     group = 'DEVOPS'
     description = 'Generates the Javadoc of the project and packages the output into a zip file to deployment/'
 
