@@ -111,7 +111,7 @@ This technical report is shaped like a tutorial. We invite the reader to only re
 
 <hr style="height:2px; background-color:navajowhite;">
 
-### Before everything - What is a build tool?
+# Before everything - What is a build tool?
 Before we dive into Gradle, it’s important to understand what build tools are and why they’re so helpful in software development.
 
 Build tools are applications that automate the compilation, testing, packaging, and even deployment of code. Modern projects involve many files and dependencies, making the manual process time-consuming and prone to errors, by utilizing this tools alot of the work and problems can be reduced.
@@ -775,14 +775,14 @@ For this section of the assignment, the issues will include:
 2. Converting a Spring Boot application from Maven to Gradle and extend functionality:
    1. Create a local branch named CA2-part2 and push it to the repo;
    2. Convert Maven project to Gradle, verify its dependencies and validate the application;
-      3. Run `gradle init` to generate a basic Gradle strucuture;
+      3. Run `gradle init` to generate a basic Gradle structure;
       4. Replace the generated src folder with the content of the src folder from the downloaded app;
       5. Configure build.gradle and apply the necessary plugins, dependencies and java version;
       6. Run and validade the application by executing `./gradlew bootRun`;
       7. Test the REST endpoint in a browser (http://localhost:8080/employees)
    3. Implement custom Gradle Tasks:
       1. `deployToDev`
-         2. Implement a `Delete` task to clear the targer deployment directory;
+         2. Implement a `Delete` task to clear the target deployment directory;
          3. Implement a `Copy` task to copy the compiled app artifact to the deployment/dev/;
          4. Implement a `Copy` task toCopy only the runtime dependencies to deployment/dev/lib
          5. Generate a configuration file (application.properties) to alter the persistence of the database;
@@ -796,15 +796,222 @@ For this section of the assignment, the issues will include:
 
 The majority of the changes should be made in the `build.gradle` file, which is the main configuration file for Gradle. It will define how the application is built, tested, and ran. It's also where dependencies and tasks are configured, and it's functionality expanded.
 
+Okay, we have our game plan. Time to get out and implement!
+
 <hr style="height:2px; background-color:navajowhite;">
 
 ### Implementation
 
 #### Step 1: Create local branches in Git and push them to a remote repo
 
+This step is pretty self-explanatory, and it's similar to what we did before (applied to part2, of course!). We recommend you to consult the [corresponding step in the part 1 of this assignment](#step-1-_create-local-branches-and-push-them-to-remote_).
+
 #### Step 2: Convert the Maven build into a Gradle build
 
+Okay, this where the fun starts. After our initial [setup](#initial-setup-1), we have the example project downloaded in our machine, and we are ready to start translating from Maven to Gradle.
+
 ##### Git init and moving .java files
+
+Before opening the pom.xml configuration file of the Maven project, let's create the required Gradle folder structure in which our new project will live in.
+
+Thankfully, Gradle has a super handy command called `gradle init`, that takes care of most of the work for us.
+
+If we run the `gradle init` command without any flags, we will need to answer some questions so it can create the right configuration.
+
+We will need to first select our type of build. We chose Application:
+
+```bash
+Select type of build to generate:
+  1: Application
+  2: Library
+  3: Gradle plugin
+  4: Basic (build structure only)
+Enter selection (default: Application) [1..4] 
+```
+Afterwards, it will ask us the implementation language, for which we chose Java:
+
+```bash
+Select implementation language:
+  1: Java
+  2: Kotlin
+  3: Groovy
+  4: Scala
+  5: C++
+  6: Swift
+Enter selection (default: Java) [1..6] 
+```
+
+Then, it will prompt us to select the target Java version of this application.
+
+```bash
+Enter target Java version (min: 7, default: 21): 
+```
+
+Well, this part gets a little bit trickier. Sometimes the Java version is specified explicitly in the pom.xml file of a Maven project, but many times it is not. Maven itself doesn’t “run” the project with a specific JDK, but we can define the target Java version for compilation.
+
+The `mvn help:effective-pom` command will show us the effective pom of the project, showing all the inherited and default values. We can do a `grep` search with this command to zoom in on the information we require, which in this case is information about the maven compiler. 
+
+For that we can run this command inside the original Maven project on a separate terminal window:
+
+```bash
+mvn help:effective-pom | grep "maven.compiler.*"  
+```
+
+and we get the following result:
+
+```bash
+<maven-compiler-plugin.version>3.11.0</maven-compiler-plugin.version>
+<maven.compiler.release>17</maven.compiler.release>
+    <artifactId>maven-compiler-plugin</artifactId>
+<maven-compiler-plugin.version>3.11.0</maven-compiler-plugin.version>
+<maven.compiler.release>17</maven.compiler.release>
+    <artifactId>maven-compiler-plugin</artifactId>
+  <artifactId>maven-compiler-plugin</artifactId>
+<maven-compiler-plugin.version>3.11.0</maven-compiler-plugin.version>
+<maven.compiler.release>17</maven.compiler.release>
+    <artifactId>maven-compiler-plugin</artifactId>
+  <artifactId>maven-compiler-plugin</artifactId>
+<maven-compiler-plugin.version>3.11.0</maven-compiler-plugin.version>
+<maven.compiler.release>17</maven.compiler.release>
+    <artifactId>maven-compiler-plugin</artifactId>
+  <artifactId>maven-compiler-plugin</artifactId>
+<maven-compiler-plugin.version>3.11.0</maven-compiler-plugin.version>
+<maven.compiler.release>17</maven.compiler.release>
+    <artifactId>maven-compiler-plugin</artifactId>
+  <artifactId>maven-compiler-plugin</artifactId>
+```
+
+Hmmmm, we are seeing a lot of `<maven.compiler.release>17</maven.compiler.release>`! 
+
+This gives us the certainty we need to choose **JDK 17** as the appropriate target Java version for our project.
+
+The next prompt of `gradle init` is about the project name:
+
+```bash
+Project name (default: CA2-part2): 
+```
+
+We just hit enter, as we decided to roll with the directory's default name.
+
+Okay, now we need to pick the application structure:
+
+```bash
+Select application structure:
+  1: Single application project
+  2: Application and library project
+Enter selection (default: Single application project) [1..2] 
+```
+
+And we picked number 1: Single application project
+
+Afterwards, we need to select our build script DSL:
+
+```bash
+Select build script DSL:
+  1: Kotlin
+  2: Groovy
+Enter selection (default: Kotlin) [1..2] 
+```
+
+We have a choice between Kotlin and Groovy, and we selected Groovy.
+
+Now, the command will prompt us to select the test framework:
+
+```bash
+Select test framework:
+  1: JUnit 4
+  2: TestNG
+  3: Spock
+  4: JUnit Jupiter
+Enter selection (default: JUnit Jupiter) [1..4] 
+```
+
+Even though we won't be running tests on this part of the assignment, we selected JUnit Jupiter, which is the latest installment of the JUnit test framework.
+
+We will now be prompted about API behaviour:
+
+```bash
+Generate build using new APIs and behavior (some features may change in the next minor release)? (default: no) [yes, no] 
+```
+
+Where we just pressed enter to select the default `no answer.
+
+After `gradle init` collected all the necessary info, it will generate us the optimal configuration:
+
+```bash
+> Task :init
+Learn more about Gradle by exploring our Samples at https://docs.gradle.org/9.2.1/samples/sample_building_java_applications.html
+
+BUILD SUCCESSFUL in 23m 56s
+1 actionable task: 1 executed
+```
+
+Voilá, we are the proud owners of a brand-new Gradle project!
+
+This command generated us a lot of useful directories and default configurations. Because we chose Java as the implementation language, we also got the gradle wrapper inside our project, ensuring the project can be built consistently on any machine, regardless of the locally installed JDK or Gradle version. Additionally, it includes a small “Hello World” example application, consisting of a default App.java class and a corresponding AppTest.java test file.
+
+The directory tree of the files we generated with `gradle init` command looks like this:
+
+```
+CA2-part2/
+├── build.gradle
+├── settings.gradle
+├── gradlew
+├── gradlew.bat
+├── gradle/
+│   └── wrapper/
+│       ├── gradle-wrapper.jar
+│       └── gradle-wrapper.properties
+└── src/
+    ├── main/
+    │   ├── java/
+    │   │   └── App.java
+    │   └── resources/
+    └── test/
+        ├── java/
+        │   └── AppTest.java
+        └── resources/
+```
+
+All right! Now we can replace the freshly generated src folder with the content of the src folder from the downloaded Maven app!
+
+We just need to remove the App.java and AppTest.java example files, and place all the classes from the links directory of the Maven app. The project tree will now look like this:
+
+```
+CA2-part2/
+├── build.gradle
+├── settings.gradle
+├── gradlew
+├── gradlew.bat
+├── gradle/
+│   └── wrapper/
+│       ├── gradle-wrapper.jar
+│       └── gradle-wrapper.properties
+└── src/
+    ├── main/
+    │   └── java/
+    │       └── payroll/
+    │           ├── Employee.java
+    │           ├── EmployeeController.java
+    │           ├── EmployeeModelAssembler.java
+    │           ├── EmployeeNotFoundAdvice.java
+    │           ├── EmployeeNotFoundException.java
+    │           ├── EmployeeRepository.java
+    │           ├── LoadDatabase.java
+    │           ├── Order.java
+    │           ├── OrderController.java
+    │           ├── OrderModelAssembler.java
+    │           ├── OrderNotFoundException.java
+    │           ├── OrderRepository.java
+    │           ├── PayrollApplication.java
+    │           ├── RootController.java
+    │           └── Status.java
+    └── test/
+        └── java/
+            └── (your tests go here)
+```
+
+Great! Now it's time to start looking to the Maven's pom.xml file and determine what we need to configure in our Gradle project.
 
 ##### Translating the pom.xml file into a build.gradle file
 
@@ -829,6 +1036,8 @@ The majority of the changes should be made in the `build.gradle` file, which is 
 ### Last Considerations
 
 ### Summary of part 2 of CA2 - Gradle
+
+<hr style="height:2px; background-color:navajowhite;">
 
 # Chapter 2 - An overview of alternative build tools
 
