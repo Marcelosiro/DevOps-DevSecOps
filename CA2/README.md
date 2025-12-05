@@ -806,13 +806,16 @@ Okay, we have our game plan. Time to get out and implement!
 
 This step is pretty self-explanatory, and it's similar to what we did before (applied to part2, of course!). We recommend you to consult the [corresponding step in the part 1 of this assignment](#step-1-_create-local-branches-and-push-them-to-remote_).
 
-#### Step 2: Convert the Maven build into a Gradle build
+#### Step 2: Understanding how the Maven application runs
+
+
+#### Step 3: Convert the Maven build into a Gradle build
 
 Okay, this where the fun starts. After our initial [setup](#initial-setup-1), we have the example project downloaded in our machine, and we are ready to start translating from Maven to Gradle.
 
 ##### Git init and moving .java files
 
-Before opening the pom.xml configuration file of the Maven project, let's create the required Gradle folder structure in which our new project will live in.
+Before opening the pom.xml configuration files of the Maven project, let's create the required Gradle folder structure in which our new project will live in.
 
 Thankfully, Gradle has a super handy command called `gradle init`, that takes care of most of the work for us.
 
@@ -973,7 +976,7 @@ CA2-part2/
         └── resources/
 ```
 
-All right! Now we can replace the freshly generated src folder with the content of the src folder from the downloaded Maven app!
+All right! Now we can replace our freshly generated src folder with the content of the src folder from the downloaded Maven app!
 
 We just need to remove the App.java and AppTest.java example files, and place all the classes from the links directory of the Maven app. The project tree will now look like this:
 
@@ -1011,27 +1014,122 @@ CA2-part2/
             └── (your tests go here)
 ```
 
-Great! Now it's time to start looking to the Maven's pom.xml file and determine what we need to configure in our Gradle project.
+Great! Now that we have the project files set up, it's time to start looking to Maven's pom.xml files and translate the configurations to our Gradle project.
 
 ##### Translating the pom.xml file into a build.gradle file
 
+Actually, the **Building REST services with Spring** Maven application has several pom.xml files, because it is a multi-module project. The two pom.xml files that we need to look into is the one located in the root of the project (which will define the overall shared configurations and dependencies) and the one located inside the links directory (which will define the actual Spring Boot application with the dependencies and plugins to run the module).
+
+Since we are only rebuilding the **links** part of the main project, let's start analysing that pom.xml first and then move to the root folder one.
+
+So, let's start interpreting, block by block and determine which information we will need to extract to inform our build.gradle configuration file:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+		 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+		 xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+```
+
+This block defines that this file is a Maven POM using the 4.0.0 POM model, which is the standard for modern Maven projects. 
+
+This block won't inform our Maven build since it is a configuration of Maven itself.
+
+```xml
+	<parent>
+		<groupId>org.springframework.guides</groupId>
+		<artifactId>tut-rest</artifactId>
+		<version>0.0.1-SNAPSHOT</version>
+	</parent>
+```
+
+The parent declaration tells us that this project inherits from the parent POM **tut-rest** (which is the root directory of our project).
+
+The parent provides information about dependency versions, plugins versions, build configurations, repository configuration and any other shared property.
+
+This does not give us any direct information to apply in our build.gradle file, but it is a clear indication that we will need to visit the pom.xml file in the tut-rest root directory of the project to extract relevant information.
+
+```xml
+	<artifactId>links</artifactId>
+<version>0.0.1-SNAPSHOT</version>
+```
+
+This block defines the unique identity of this child module inside the Maven multi module project, by defining an artifact ID (the name of the module and the JAR it will produce) amd the modul's version. The groupId is, in this case, inherited from the parent POM.
+
+This block does not provide any relevant information for our Gradle build, since it is an inside configuration for the **Building REST services with Spring** project.
+
+```xml
+<dependencies>
+
+    <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-web</artifactId>
+    </dependency>
+
+    <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-data-jpa</artifactId>
+    </dependency>
+
+    <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-hateoas</artifactId>
+    </dependency>
+
+    <dependency>
+        <groupId>com.h2database</groupId>
+        <artifactId>h2</artifactId>
+        <scope>runtime</scope>
+    </dependency>
+
+</dependencies>
+```
+Dependencies! Now we're talking.
+
+This section is declaring the libraries the application needs in order to compile and run, which in this case are Spring Web (spring-boot-starter-web), Spring Data JPA (spring-boot-starter-data-jpa), Spring HATEOAS (spring-boot-starter-hateoas) and the  H2 Database (runtime only).
+
+This provides us with essential information for our new Gradle build. We need to integrate the same dependencies as the ones that were used in Maven or otherwise our project won't compile and by consequence, won't run.
+
+And the last block of the links pom.xml file:
+
+```xml
+<build>
+    <plugins>
+        <plugin>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-maven-plugin</artifactId>
+        </plugin>
+    </plugins>
+</build>
+```
+
+This section configures the Maven plugins that were used during the build, and we can conclude that we used Spring Boot Maven Plugin.
+
+This plugin enables packaging the app as a fat JAR with all its dependencies, automatically detects the main class and repackages for production deployment. 
+
+It also allows us to run the app with the `mvn spring-boot:run` command, which is exactly what we did in [Step 2](#step-2-understanding-how-the-maven-application-runs) to verify and understand the execution of the Maven Spring Boot application.
+
+
+
+
 ##### Managing dependencies
 
-#### Step 3: Creating a custom task named deployToDev
+#### Step 4: Creating a custom task named deployToDev
 
 ##### Description of the functionality
 
-#### Step 3: Creating a custom task named runApp
+#### Step 5: Creating a custom task named runApp
 
 ##### Description of the functionality
 
-#### Step 4: Creating a custom task named ZipJavadoc
+#### Step 6: Creating a custom task named ZipJavadoc
 
 ##### Description of the functionality
 
-#### Step 4: Add a new task to back up the source files of the app
+#### Step 7: Add a new task to back up the source files of the app
 
-#### Step 5: Add a new task to create a Zip archive of the backup of the app
+#### Step 8: Add a new task to create a Zip archive of the backup of the app
 
 ### Last Considerations
 
