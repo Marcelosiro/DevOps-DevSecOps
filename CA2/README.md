@@ -145,7 +145,7 @@ These tools simplify development by defining tasks and workflows that run consis
 
 # Chapter 1 - Gradle
 
-### Gradle
+### What is Gradle?
 
 Now that we understand the role of build tools, we can take a closer look at Gradle, one of the most modern and flexible build systems used in the Java ecosystem.
 
@@ -176,7 +176,7 @@ my-gradle-project/
 │
 ├── src/
 │    ├── main/
-│    │     ├── java/                         # Your application code
+│    │     ├── java/                         # Our application code
 │    │     └── resources/                    # Application resources (configs, images, etc.)
 │    │
 │    └── test/
@@ -198,7 +198,7 @@ ___
 ### Understanding the Key Directories
 
 ####  Our Main Application Code
-`src/main/java` gradle compiles the Java files in this directory into `.class` files, which are later packaged into JARs, WARs, or other distributions depending on your project type. By keeping main code separate from tests and resources, Gradle can clearly understand what should be included in production builds.
+`src/main/java` gradle compiles the Java files in this directory into `.class` files, which are later packaged into JARs, WARs, or other distributions depending on our project type. By keeping main code separate from tests and resources, Gradle can clearly understand what should be included in production builds.
 
 For example, in a chat application, all classes responsible for handling messages, connections, or data models belong here. It’s important not to mix test code here and void temporary or experimental code.
 
@@ -680,7 +680,7 @@ By combining the Gradle Wrapper and the JDK Toolchain, the project becomes self-
 
 <hr style="height:2px; background-color:navajowhite;">
 
-### Summary of part 1 of CA2 
+### Summary of part 1 of CA2 - Gradle
 
 All done! With this SVN tutorial we:
 - Learned what build tools are and how they automate compilation, testing, packaging, and workflow tasks;
@@ -698,11 +698,51 @@ All done! With this SVN tutorial we:
 We are now ready for part 2!
 <hr style="height:2px; background-color:navajowhite;">
 
+## Converting a Spring Boot application from Maven to Gradle
+
+### Setup
+
+### Analysis of the problem
+
+### Design of the solution
+
+### Implementation
+
+#### Step 1: Create local branches in Git and push them to a remote repo
+
+#### Step 2: Convert the Maven build into a Gradle build
+
+##### Git init and moving .java files
+
+##### Translating the pom.xml file into a build.gradle file
+
+##### Managing dependencies
+
+#### Step 3: Creating a custom task named deployToDev
+
+##### Description of the functionality
+
+#### Step 3: Creating a custom task named runApp
+
+##### Description of the functionality
+
+#### Step 4: Creating a custom task named ZipJavadoc
+
+##### Description of the functionality
+
+#### Step 4: Add a new task to back up the source files of the app
+
+#### Step 5: Add a new task to create a Zip archive of the backup of the app
+
+### Last Considerations
+
+### Summary of part 2 of CA2 - Gradle
+
 # Chapter 2 - An overview of alternative build tools
 
 In Chapter 1 we understood [what is a build tool]() and what is it good for by using [Gradle]() for the case study of the Class Assignment.
 
-Now, let's take a look into other popular Java (and JVM ecosystem) build tools and how they compare to Gradle regarding:
+Now, it's time to take a look into other popular Java (and JVM ecosystem) build tools and how they compare to Gradle regarding:
 
 - its build automation features;
 - how they can be extended with new functionality (new plugins and tasks);
@@ -1101,3 +1141,108 @@ Buck2 excels in huge monorepos where speed, reproducibility, and incremental per
 Buck2 targets massive, multi-language monorepos with explicit rules, sandboxed execution, and aggressive parallelism. Gradle offers broader ecosystem support and ease of use for conventional projects, while Buck2 maximizes performance and reproducibility in huge codebases.
 
 ## Design of Solution With Alternative Tools
+
+# Chapter 3 - Ant + Ivy
+
+## What is Ant and Ivy?
+
+## The build.xml configuration file
+
+## The ivy.xml and ivysetting.xml configuration files
+
+## A typical Ant + Ivy project layout
+
+## Dependency management
+
+## Generated files and key outputs
+
+## Main Ant commands
+
+## Implementing new functionalities on an Ant build (without Ivy)
+
+### Setup
+
+### Analysis of the problem
+
+### Design of the solution
+
+### Implementation
+
+#### Step 1: Create local branches in Git and push them to a remote repo
+
+#### Step 2: Convert the Gradle build into a Ant build
+
+##### Translating the build.gradle into a build.xml file
+
+##### Managing dependencies
+
+#### Step 2: Add a new runServer Ant task to execute the chat server
+
+##### Description of the functionality
+
+#### Step 3: Add a unit test and update the Ant build
+
+##### Description of the functionality
+
+##### Managing dependencies
+
+#### Step 4: Add a new task to back up the source files of the app
+
+##### Description of the functionality
+
+#### Step 5: Add a new task to create a Zip archive of the backup of the app
+
+##### Description of the functionality
+
+### Last Considerations
+
+### Summary of part 1 of CA2 - Ant
+
+## Converting a Spring Boot application from Maven to Ant (with Ivy)
+
+### Setup
+
+### Analysis of the problem
+
+### Design of the solution
+
+### Implementation
+
+#### Step 1: Create local branches in Git and push them to a remote repo
+
+#### Step 2: Convert the Maven build into a Ant + Ivy build
+
+##### Translating the build.gradle into a build.xml file
+
+##### Creating a Ant init task
+
+##### Setting up the ivy.xml and ivysettings.xml configuration files
+
+##### Managing dependencies
+
+#### Step 3: Creating a custom task named deployToDev
+
+##### Description of the functionality
+
+#### Step 3: Creating a custom task named runApp
+
+##### Description of the functionality
+
+#### Step 4: Creating a custom task named ZipJavadoc
+
+##### Description of the functionality
+
+#### Step 4: Add a new task to back up the source files of the app
+
+#### Step 5: Add a new task to create a Zip archive of the backup of the app
+
+### Last Considerations
+
+### Summary of part 2 of CA2 - Ant + Ivy
+
+# Conclusion and self-evaluation
+
+
+
+
+
