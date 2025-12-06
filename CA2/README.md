@@ -775,20 +775,21 @@ For this section of the assignment, the issues will include:
 2. Converting a Spring Boot application from Maven to Gradle and extend functionality:
    1. Create a local branch named CA2-part2 and push it to the repo;
    2. Convert Maven project to Gradle, verify its dependencies and validate the application;
-      3. Run `gradle init` to generate a basic Gradle structure;
-      4. Replace the generated src folder with the content of the src folder from the downloaded app;
-      5. Configure build.gradle and apply the necessary plugins, dependencies and java version;
-      6. Run and validade the application by executing `./gradlew bootRun`;
-      7. Test the REST endpoint in a browser (http://localhost:8080/employees)
+      1. Test the Maven application;
+      2. Run `gradle init` to generate a basic Gradle structure;
+      3. Replace the generated src folder with the content of the src folder from the downloaded app;
+      4. Configure build.gradle and apply the necessary plugins, dependencies and java version;
+      5. Run and validade the application by executing `./gradlew bootRun`, `./gradlew run` and `./gradlew clean build`;
+      6. Test the REST endpoint in a browser (http://localhost:8080/employees)
    3. Implement custom Gradle Tasks:
       1. `deployToDev`
-         2. Implement a `Delete` task to clear the target deployment directory;
-         3. Implement a `Copy` task to copy the compiled app artifact to the deployment/dev/;
-         4. Implement a `Copy` task toCopy only the runtime dependencies to deployment/dev/lib
-         5. Generate a configuration file (application.properties) to alter the persistence of the database;
-         6. Alter the code in the `LoadDatabase` class to avoid duplicate values with the reboot of the database;
-         7. Implement a `Copy` task to copy the configuration files (*.properties) to the deployment folder, using a ReplaceTokens filter to inject properties like the current build timestamp or project version;
-         8. Test the success of the deployToDev task.
+         1. Implement a `Delete` task to clear the target deployment directory;
+         2. Implement a `Copy` task to copy the compiled app artifact to the deployment/dev/;
+         3. Implement a `Copy` task toCopy only the runtime dependencies to deployment/dev/lib
+         4. Generate a configuration file (application.properties) to alter the persistence of the database;
+         5. Alter the code in the `LoadDatabase` class to avoid duplicate values with the reboot of the database;
+         6. Implement a `Copy` task to copy the configuration files (*.properties) to the deployment folder, using a ReplaceTokens filter to inject properties like the current build timestamp or project version;
+         7. Test the success of the deployToDev task.
       2. `runFromDistribution`
          1. Implement a `runFromDistribution` task that depends on the `installToDisk` task and that determines the OS and runs the generated distribution script (bin/app for Linux/MacOS or bin/app.bat for Windows).
       3. `ZipJavadoc`
@@ -1637,7 +1638,7 @@ So, we have a task named :app:bootJar, which is a Spring Boot task that packages
 
 During this task, Gradle tries to call a getDirMode() method in a CopyProcessingSpec.
 
-So, either getDirMode() does not exist in the version of Gradle we are running, or it has a different return type. The Spring Boot Gradle plugin is expecting a different Gradle API than the one that is currently being used!
+So, either getDirMode() does not exist in the version of Gradle we are running, or it has a different return type. The Spring Boot Gradle plugin is expecting a different Gradle API than the one that is currently being used.
 
 Let's check our Gradle wrapper version, by running `./gradlew --version`
 
@@ -1659,7 +1660,7 @@ OS:            Mac OS X 15.6.1 aarch64
 
 Now we know that we are running version 9.2.1 of Gradle wrapper.
 
-Spring Boot 3.x requires Gradle 7.6+, ideally 8.x. We also know that Gradle 9 introduced some API changes, which removed some internal methods, that could justify our build failure.
+Spring Boot 3.x requires Gradle 7.6+, ideally 8.x. We also know, by researching, that Gradle 9 introduced some API changes, which removed some internal methods, and that could justify our build failure.
 
 We can safely assume that this is a compatibility issue in the build tool, and not a code issue.
 
@@ -1673,7 +1674,7 @@ To downgrade our Gradle wrapper version we can run the following command in our 
 ./gradlew wrapper --gradle-version 8.3 --distribution-type all
 ```
 
-The flag `--gradle-version 8.3` tells the command the version we want to downgrade to and `--distribution-type all` will include the documentation and sources (this part is optional, but recommended for IDE integration).
+The flag `--gradle-version 8.3` tells the command to set the version we want to downgrade to and `--distribution-type all` will include the documentation and sources (this part is optional, but recommended for IDE integration).
 
 Then, we can verify our gradle wrapper version again by running `./gradlew --version`. The first time after configuring, it will download our specified version and apply it:
 
@@ -1703,8 +1704,6 @@ Groovy:       3.0.17
 Ant:          Apache Ant(TM) version 1.10.13 compiled on January 4 2023
 JVM:          21.0.9 (Homebrew 21.0.9)
 OS:           Mac OS X 15.6.1 aarch64
-
-vitorbarros@Mac testtest % 
 ```
 
 Ok, now we should have a Gradle wrapper version that plays ball with our Spring Boot plugin. Let's test it by trying a `./gradlew clean build`:
@@ -1720,13 +1719,435 @@ Configuration cache entry stored.
 
 It worked! The configuration of our build.gradle file, along with the alignment of our Sping Boot plugin version and Gradle wrapper version allowed for a successful configuration of our project!
 
-Since we have our affairs in order, let's expand our funcionalities!
+We guaranteed that both the `./gradlew bootRun` and `./gradlew run` commands initialize and HTTP service in port 8080, and successfully tested the REST endpoint in a browser (http://localhost:8080/employees) and also guaranteed that the `build` task could run smoothly on our build.
+
+Since we have our affairs in order, let's expand our functionalities!
 
 #### Step 4: Creating a custom task named deployToDev
 
-##### Description of the functionality
+All right, we are ready to move on to the next part of this assignment and start to expand the functionalities of our Gradle build. We need to create a custom task named deployToDev that will perform several different tasks in a predetermined sequence (We will need to apply some `mustRunAfter` and `dependsOn` commands).
 
-#### Step 5: Creating a custom task named runApp
+The objective is to create a new deployment directory that will collect all the necessary artifacts, dependencies and configuration files needed to execute this application on another machine.
+
+We can check the [design of the solution section](#design-of-the-solution-1), to quickly refresh the necessary steps needed to implement this custom task.
+
+##### Implement a cleanDeployment task
+
+Our first requested task, is a `Delete` task type that will clean out a specific version controlled deployment directory. For that, we implemented this task:
+
+```groovy
+task cleanDeployment (type: Delete) {
+    group= 'DEVOPS'
+    description = 'Deletes the previous deployment/'
+
+    delete ("build/deployment/dev")
+
+    doLast {
+        println("Previous deployment cleaned!")
+    }
+
+}
+```
+
+It's a pretty simple task, after defining our task group and description, we simply deleted the build/deployment/dev directory and delivered a "Previous deployment cleaned!" message.
+
+This task ensures a fresh, empty deployment directory (build/deployment/dev), before copying new artifacts. 
+
+Let's move on to...
+
+##### Implement a copyMainApp task
+
+For our second requested task, we need a `Copy` task type that will move the main application artifact into the deployment directory.
+
+```groovy
+task copyMainApp (type: Copy) {
+    group= 'DEVOPS'
+    description = 'Copies the main artifact (Fat Jar) "app-version.jar"'
+
+    dependsOn build
+    mustRunAfter cleanDeployment
+
+    from ("$buildDir/libs")
+    include("app-${version}.jar")
+    into("build/deployment/dev")
+
+    doLast {
+        println("app.jar copied!")
+    }
+
+}
+```
+
+After defining the group and the description of the task, we declared that this task depends on the `build` task (good thing that we [checked that it works!](#final-buildgradle)). This will ensure that the fat jar is created and ready to be copied to the deployment directory.
+
+We aksi declared that this task must run after the `cleanDeployment` task. This will ensure a clean deployment folder with no duplicates.
+
+Because we set up a version number in the build.gradle file, the resulting jar will be named like `app-${version}.jar`, so that's exacly the file that we need to include in our copy to the deployment folder.
+
+To top it off, we added a "app.jar copied!" message once the procedure is done.
+
+##### Implement a copyRuntimeDependencies task
+
+This next tasks prompt us to copy a subset of external dependencies (only the JARs that are required at runtime), into a subfolder of the deployment directory. That subfolder will be called `libs/`:
+
+```groovy
+task copyRuntimeDependencies (type: Copy) {
+    group= 'DEVOPS'
+    description = 'Copies runtime dependencies (Fat jar) into a lib folder inside deployment/'
+
+    mustRunAfter copyMainApp
+
+    from(configurations.runtimeClasspath)
+    include("*.jar")
+    into("build/deployment/dev/lib")
+
+    doLast {
+        println("Runtime dependencies were copied!")
+    }
+
+}
+```
+
+We keep with the standard by defining the group and description of the task and ensured that this tasks needs to run after the copyMainApp task (this guarantees that we are dealing with the same runtime dependencies).
+
+Afterwards it's a pretty standard Copy type task with a `from`, `include` and `into`. The special part of this task is the content of `from`, where we are invoking `configurations.runtimeClasspath`. This includes every jar required at runtime (third-party libraries and other runtime components), excluding the main jar we already copied.
+
+In similar fashion to the previous tasks, we finish off with a confirmation message "Runtime dependencies were copied!".
+
+##### Generate a application.properties file for database persistence
+
+So, before moving on to the copyConfigurations task, we actually need some *.properties files to copy from!
+
+Since this application is dealing with an HTTP service and a database, we decided to create a configuration file that would alter the current database behaviour.
+
+As of now, we can interact with our REST endpoint by adding and deleting employee entries with `curl -X POST` or `curl -X DELETE` commands to update our json file, but everytime we restart the HTTP service we lose all the modifications of the json file. The database has no persistence, and we would like to change this behaviour from in-memory (or file-based) storage to a persistent database.
+
+###### Configuring application.properties
+
+So, This is where a *.properties file comes in. It can hold much more info than just database properties, it's a central place for configuration of our application!
+
+ Let's begin then: in the Gradle structure, we need to add a new folder (src/main/resources/) and generate an empty application.properties file. Spring Boot automatically loads properties files from this folder. 
+
+To configure what we need, we can run these commands in the app folder of our project:
+
+```bash
+mkdir -p src/main/resources
+touch application.properties
+```
+
+We have a file, let's now add all that what we want:
+
+```properties
+#This is a property file to persistently save data to the disk.
+app.name=Payroll App
+app.environment=dev
+app.version=@VERSION@
+app.buildTime=@BUILD_TIME@
+
+# Use H2 file-based database
+spring.datasource.url=jdbc:h2:file:./data/payrolldb
+spring.datasource.username=sa
+spring.datasource.password=
+spring.datasource.driver-class-name=org.h2.Driver
+
+# Let Hibernate update the schema automatically
+spring.jpa.hibernate.ddl-auto=update
+
+# Optional: enable H2 console for browsing data
+spring.h2.console.enabled=true
+spring.h2.console.path=/h2-console
+```
+___
+
+Let's break it down by sections:
+
+```properties
+#This is a property file to persistently save data to the disk.
+app.name=Payroll App
+app.environment=dev
+app.version=@VERSION@
+app.buildTime=@BUILD_TIME@
+```
+
+This first section configures the application metadata with the name of the application (Payroll App), environment the app is running in (dev for development), the app version with a placeholder for the version of our app (@VERSION@) and a build timestamp, also with a placeholder (@BUILD_TIME@). These tokens will be replaced by appropriate values on the [copyConfigurations](#implement-a-copyconfigurations-task) task.
+
+___
+
+```properties
+# Use H2 file-based database
+spring.datasource.url=jdbc:h2:file:./data/payrolldb
+spring.datasource.username=sa
+spring.datasource.password=
+spring.datasource.driver-class-name=org.h2.Driver
+```
+This is the section that configures a lightweight embedded database, suitable for our objective of demonstrating persistence:
+
+- `spring.datasource.url=jdbc:h2:file:./data/payrolldb` this informs Spring Boot where the database is (in this case, inside our project directory in ./data/payrolldb) and how to connect it, using the H2 JDBC driver. 
+- `spring.datasource.username=sa` this sets up the database username, "sa" is H2's default admin user.
+- `spring.datasource.password=` this is to set a password for the database user, this was purposely left empty.
+- `spring.datasource.driver-class-name=org.h2.Driver` this tells Spring which Java class to use to connect to the database, in this case the H2 JDBC driver.
+
+___
+
+```properties
+# Let Hibernate update the schema automatically
+spring.jpa.hibernate.ddl-auto=update
+```
+This section **directly affects** the persistence of our database: it controls whether our database is automatically created or updated based on our JPA entities (in our case, `Employee` and `Order). Without this configuration, Hibernate will not modify the schema (i.e. the structure of our database) automatically.
+
+___
+
+```properties
+# Optional: enable H2 console for browsing data
+spring.h2.console.enabled=true
+spring.h2.console.path=/h2-console
+```
+
+And lastly, as a purely optional (but rather cool!) step, we can configure a web interface to browse our H2 database. We can still use `curl` commands to interact with the database, but having a web interface to perform all these tasks is way handier!
+
+After starting the Spring Boot app, it will be possible to access this interface in our browser through the URL http://localhost:8080/h2-console.
+
+###### Correct LoadDatabase class for expected database behaviour
+
+Before testing the correctedness of our database behaviour, we need to slightly alter our code in the LoadDatabase class to welcome these changes.
+
+The class LoadDatabase is annotated with @Configuration, which means Spring Boot treats it as a configuration class. It defines a bean of type CommandLineRunner, which Spring Boot runs once at startup, and it's purpose is to preload some sample data into the database. It will save two employees and two orders unconditionally everytime the app starts, which means that if we start the app multiple times, duplicate entries will be added to the database.
+
+This would be fine for an in-memory database (like jdbc:h2:mem:), but for a persistent database (jdbc:h2:file:), it will create repeated entries on disk.
+
+The fix:
+
+```java
+CommandLineRunner initDatabase(EmployeeRepository employeeRepository, OrderRepository orderRepository) {
+    return args -> {
+        if (employeeRepository.count() == 0) { // Only insert if empty
+            employeeRepository.save(new Employee("Bilbo", "Baggins", "burglar"));
+            employeeRepository.save(new Employee("Frodo", "Baggins", "thief"));
+        }
+
+        employeeRepository.findAll().forEach(employee -> log.info("Preloaded " + employee));
+
+        if (orderRepository.count() == 0) { // Only insert if empty
+            orderRepository.save(new Order("MacBook Pro", Status.COMPLETED));
+            orderRepository.save(new Order("iPhone", Status.IN_PROGRESS));
+        }
+
+        orderRepository.findAll().forEach(order -> log.info("Preloaded " + order));
+    };
+}
+```
+
+Now, before saving, it checks if the table is empty and only inserts employees and orders data if no rows exist, preventing duplication.
+
+So:
+
+- If the rows of the table are empty, it will add Bilbo and Frodo.
+- If the table has entries, it won't preload Bilbo and Frodo, and it will display the entries in the database.
+
+The logging part remais the same. We can now restart the application multiple times without creating repeated entries!
+
+###### Testing application.properties
+
+Time to test! Let's start our server by running the command `./gradlew bootRun`.
+
+Let's access http://localhost:8080/employees through our browser. This is the current list of employees:
+
+```
+{
+  "_embedded": {
+    "employeeList": [
+      {
+        "id": 1,
+        "firstName": "Bilbo",
+        "lastName": "Baggins",
+        "role": "burglar",
+        "name": "Bilbo Baggins",
+        "_links": {
+          "self": {
+            "href": "http://localhost:8080/employees/1"
+          },
+          "employees": {
+            "href": "http://localhost:8080/employees"
+          }
+        }
+      },
+      {
+        "id": 2,
+        "firstName": "Frodo",
+        "lastName": "Baggins",
+        "role": "thief",
+        "name": "Frodo Baggins",
+        "_links": {
+          "self": {
+            "href": "http://localhost:8080/employees/2"
+          },
+          "employees": {
+            "href": "http://localhost:8080/employees"
+          }
+        }
+      },
+    ]
+  },
+  "_links": {
+    "self": {
+      "href": "http://localhost:8080/employees"
+    }
+  }
+}
+```
+
+We have the cousin (always thought they were uncle and nephew!) duo Frodo and Bilbo Baggins. Let's add another employee.
+
+At this point, we can either access the H2 console and add the new employee from there, or we can run a terminal command. For this test, let's go with the terminal command. We need to run a `curl -X POST` command to edit our json file. For that we can do:
+
+```bash
+curl -X POST http://localhost:8080/employees \
+-H "Content-Type: application/json" \
+-d '{"firstName":"Gimli","lastName":"son of Glóin","role":"Dwarf"}'
+```
+
+Okay, now let's check our current list of employees in http://localhost:8080/employees:
+
+```
+{
+  "_embedded": {
+    "employeeList": [
+      {
+        "id": 1,
+        "firstName": "Bilbo",
+        "lastName": "Baggins",
+        "role": "burglar",
+        "name": "Bilbo Baggins",
+        "_links": {
+          "self": {
+            "href": "http://localhost:8080/employees/1"
+          },
+          "employees": {
+            "href": "http://localhost:8080/employees"
+          }
+        }
+      },
+      {
+        "id": 2,
+        "firstName": "Frodo",
+        "lastName": "Baggins",
+        "role": "thief",
+        "name": "Frodo Baggins",
+        "_links": {
+          "self": {
+            "href": "http://localhost:8080/employees/2"
+          },
+          "employees": {
+            "href": "http://localhost:8080/employees"
+          }
+        }
+      },
+      {
+        "id": 3,
+        "firstName": "Gimli",
+        "lastName": "son of Glóin",
+        "role": "Dwarf",
+        "name": "Gimli son of Glóin",
+        "_links": {
+          "self": {
+            "href": "http://localhost:8080/employees/3"
+          },
+          "employees": {
+            "href": "http://localhost:8080/employees"
+          }
+        }
+      },
+    ]
+  },
+  "_links": {
+    "self": {
+      "href": "http://localhost:8080/employees"
+    }
+  }
+}
+```
+
+Nice! It added Gimli.
+
+Let's test the persistence. Let's turn off the application (a ctrl+c key command will do). 
+
+Now, let's restart the app by running `./gradlew bootRun` and go to http://localhost:8080/employees to check our list of employees:
+
+```
+{
+  "_embedded": {
+    "employeeList": [
+      {
+        "id": 1,
+        "firstName": "Bilbo",
+        "lastName": "Baggins",
+        "role": "burglar",
+        "name": "Bilbo Baggins",
+        "_links": {
+          "self": {
+            "href": "http://localhost:8080/employees/1"
+          },
+          "employees": {
+            "href": "http://localhost:8080/employees"
+          }
+        }
+      },
+      {
+        "id": 2,
+        "firstName": "Frodo",
+        "lastName": "Baggins",
+        "role": "thief",
+        "name": "Frodo Baggins",
+        "_links": {
+          "self": {
+            "href": "http://localhost:8080/employees/2"
+          },
+          "employees": {
+            "href": "http://localhost:8080/employees"
+          }
+        }
+      },
+      {
+        "id": 3,
+        "firstName": "Gimli",
+        "lastName": "son of Glóin",
+        "role": "Dwarf",
+        "name": "Gimli son of Glóin",
+        "_links": {
+          "self": {
+            "href": "http://localhost:8080/employees/3"
+          },
+          "employees": {
+            "href": "http://localhost:8080/employees"
+          }
+        }
+      },
+    ]
+  },
+  "_links": {
+    "self": {
+      "href": "http://localhost:8080/employees"
+    }
+  }
+}
+```
+
+We did it! Gimli remained in our employees list. This means that the persistence of the database was configured correctly.
+
+>We completely understand that this was an extra step in the development of this assignment, but in the process we could get a better grasp on how *.properties files and databases actually work.
+
+We are ready to move on to...
+
+##### Implement a copyConfigurations task
+
+
+
+##### Implement a deployToDev task
+
+##### Updated build.gradle
+
+
+#### Step 5: Creating a custom task named runFromDistribution
 
 ##### Description of the functionality
 
