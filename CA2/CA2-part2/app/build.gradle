@@ -89,7 +89,7 @@ task copyMainApp (type: Copy) {
 
 }
 
-task copyDependencies (type: Copy) {
+task copyRuntimeDependencies (type: Copy) {
     group= 'DEVOPS'
     description = 'Copies runtime dependencies (Fat jar) into a lib folder inside deployment/'
 
@@ -100,7 +100,7 @@ task copyDependencies (type: Copy) {
     into("build/deployment/dev/lib")
 
     doLast {
-        println("Dependencies were copied!")
+        println("Runtime dependencies were copied!")
     }
 
 }
