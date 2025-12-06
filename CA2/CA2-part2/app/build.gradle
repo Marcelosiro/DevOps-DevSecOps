@@ -121,7 +121,7 @@ task copyConfigurations(type: Copy) {
         ])
     }
 
-    into("build/deployment/dev")
+    into("build/deployment")
 
     doLast {
         println("Configuration files copied!")
