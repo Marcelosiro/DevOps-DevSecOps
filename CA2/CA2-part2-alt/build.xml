@@ -20,11 +20,11 @@
 
     <!-- ==== Loads Ivy ==== -->
     <taskdef name="ivy-configure" classname="org.apache.ivy.ant.IvyConfigure"
-             classpath="lib/ivy-2.5.2.jar"/>
+             classpath="lib/ivy-2.5.3.jar"/>
     <taskdef name="ivy-resolve"   classname="org.apache.ivy.ant.IvyResolve"
-             classpath="lib/ivy-2.5.2.jar"/>
+             classpath="lib/ivy-2.5.3.jar"/>
     <taskdef name="ivy-retrieve"  classname="org.apache.ivy.ant.IvyRetrieve"
-             classpath="lib/ivy-2.5.2.jar"/>
+             classpath="lib/ivy-2.5.3.jar"/>
 
     <!-- ==== Resolve dependencies ==== -->
     <target name="resolve">
@@ -196,9 +196,16 @@
         <echo>Dependencies were copied!</echo>
     </target>
 
-    <target name="copyConfigurations"
-            description="Copies config files with token replacement"
-            depends="copyDependencies">
+    <!-- ==== Copy configurations with token replacement ==== -->
+    <target name="copyConfigurations" description="Copies config files with token replacement" depends="copyDependencies">
+
+        <!-- Define build time -->
+        <tstamp>
+            <format property="build.time" pattern="yyyyMMdd_HHmmss"/>
+        </tstamp>
+
+        <!-- Define project version -->
+        <property name="project.version" value="1.0.0"/>
 
         <!-- Ensure resources folder exists -->
         <mkdir dir="src/main/resources"/>
