@@ -152,4 +152,78 @@
         </java>
     </target>
 
+    <!-- =============== Custom task deployToDev =============== -->
+
+    <!-- ==== Task Delete ==== -->
+    <target name="cleanDeployment" description="Deletes the previous deployment">
+
+        <!-- Delete directory -->
+        <delete dir="build/deployment/dev" />
+
+        <!-- Print message -->
+        <echo>Previous deployment cleaned!</echo>
+
+    </target>
+
+    <!-- ==== Task Copy ==== -->
+    <target name="copyMainApp"
+            description="Copies the main artifact (Fat Jar)"
+            depends="build,cleanDeployment">
+
+        <!-- Copy the jar created in the dist directory -->
+        <copy todir="build/deployment/dev">
+            <fileset dir="${dist.dir}">
+                <include name="${jar.name}" />
+            </fileset>
+        </copy>
+
+        <echo>app.jar copied!</echo>
+    </target>
+
+    <target name="copyDependencies"
+            description="Copies runtime dependencies (Fat jar) into a lib folder inside deployment/"
+            depends="copyMainApp">
+
+        <!-- Make sure target folder exists -->
+        <mkdir dir="build/deployment/dev/lib"/>
+
+        <!-- Copy all JARs from lib/ (Ivy retrieved dependencies) -->
+        <copy todir="build/deployment/dev/lib">
+            <fileset dir="lib" includes="*.jar"/>
+        </copy>
+
+        <!-- Print confirmation -->
+        <echo>Dependencies were copied!</echo>
+    </target>
+
+    <target name="copyConfigurations"
+            description="Copies config files with token replacement"
+            depends="copyDependencies">
+
+        <!-- Ensure resources folder exists -->
+        <mkdir dir="src/main/resources"/>
+
+        <!-- Ensure destination directory exists -->
+        <mkdir dir="build/deployment/dev"/>
+
+        <!-- Copy with token replacement -->
+        <copy todir="build/deployment/dev" filtering="true" encoding="UTF-8">
+            <fileset dir="src/main/resources" includes="*.properties"/>
+            <filterset>
+                <filter token="buildTime" value="${build.time}"/>
+                <filter token="version" value="${project.version}"/>
+            </filterset>
+        </copy>
+
+        <echo>Configuration files copied!</echo>
+    </target>
+
+    <!-- ==== Task deployToDev ==== -->
+    <target name="deployToDev"
+            description="Prepares the project for deployment"
+            depends="cleanDeployment,copyMainApp,copyDependencies,copyConfigurations">
+
+        <echo>Deployment to dev completed!</echo>
+    </target>
+
 </project>
