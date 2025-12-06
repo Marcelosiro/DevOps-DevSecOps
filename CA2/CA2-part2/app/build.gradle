@@ -109,7 +109,7 @@ task copyConfigurations(type: Copy) {
     group = 'DEVOPS'
     description = 'Copies config files with token replacement'
 
-    mustRunAfter copyDependencies
+    mustRunAfter copyRuntimeDependencies
 
     from("src/main/resources") {
         include("*.properties")
@@ -132,7 +132,7 @@ task deployToDev {
     group= 'DEVOPS'
     description = 'Prepares the project for deployment'
 
-    dependsOn cleanDeployment, copyMainApp, copyDependencies, copyConfigurations
+    dependsOn cleanDeployment, copyMainApp, copyRuntimeDependencies, copyConfigurations
 
     doLast {
         println("Deployment to dev completed!")
