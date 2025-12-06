@@ -852,7 +852,18 @@ Enter target Java version (min: 7, default: 21):
 
 Well, this part gets a little bit trickier. Sometimes the Java version is specified explicitly in the pom.xml file of a Maven project, but many times it is not. Maven itself doesn’t “run” the project with a specific JDK, but we can define the target Java version for compilation.
 
-The `mvn help:effective-pom` command will show us the effective pom of the project, showing all the inherited and default values. We can do a `grep` search with this command to zoom in on the information we require, which in this case is information about the maven compiler. 
+But, if we take a sneak peek inside the tut-rest/pom.xml build file, we will find this block:
+
+```xml
+<properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <java.version>17</java.version>
+</properties>
+```
+
+Which tell us the default encoding (UTF-8) and the Java version (17). This Java version will be important for the version of Spring Boot that we are using.
+
+If we hadn't found any specific Java version setup in the pom.xml files, we can still search it in a different way. The `mvn help:effective-pom` command will show us the effective pom of the project, showing all the inherited and default values. With that, we can do a `grep` search with this command to zoom in on the information we need, which in this case is about the maven compiler. 
 
 For that we can run this command inside the original Maven project on a separate terminal window:
 
@@ -886,7 +897,7 @@ and we get the following result:
 
 Hmmmm, we are seeing a lot of `<maven.compiler.release>17</maven.compiler.release>`! 
 
-This gives us the certainty we need to choose **JDK 17** as the appropriate target Java version for our project.
+This gives us the absolute certainty that we need to choose **JDK 17** as the appropriate target Java version for our project.
 
 The next prompt of `gradle init` is about the project name:
 
@@ -1022,7 +1033,9 @@ Actually, the **Building REST services with Spring** Maven application has sever
 
 Since we are only rebuilding the **links** part of the main project, let's start analysing that pom.xml first and then move to the root folder one.
 
-So, let's start interpreting, block by block and determine which information we will need to extract to inform our build.gradle configuration file:
+###### pom.xml file in the links directory (links/pom-xml)
+
+So, let's start interpreting, block by block and determine which information we will need to extract in order to inform our build.gradle configuration file:
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -1036,12 +1049,14 @@ This block defines that this file is a Maven POM using the 4.0.0 POM model, whic
 
 This block won't inform our Maven build since it is a configuration of Maven itself.
 
+___
+
 ```xml
-	<parent>
-		<groupId>org.springframework.guides</groupId>
-		<artifactId>tut-rest</artifactId>
-		<version>0.0.1-SNAPSHOT</version>
-	</parent>
+<parent>
+    <groupId>org.springframework.guides</groupId>
+    <artifactId>tut-rest</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+</parent>
 ```
 
 The parent declaration tells us that this project inherits from the parent POM **tut-rest** (which is the root directory of our project).
@@ -1050,14 +1065,18 @@ The parent provides information about dependency versions, plugins versions, bui
 
 This does not give us any direct information to apply in our build.gradle file, but it is a clear indication that we will need to visit the pom.xml file in the tut-rest root directory of the project to extract relevant information.
 
+___
+
 ```xml
 	<artifactId>links</artifactId>
 <version>0.0.1-SNAPSHOT</version>
 ```
 
-This block defines the unique identity of this child module inside the Maven multi module project, by defining an artifact ID (the name of the module and the JAR it will produce) amd the modul's version. The groupId is, in this case, inherited from the parent POM.
+This block defines the unique identity of this child module inside the Maven multi module project, by defining an artifact ID (the name of the module and the JAR it will produce) amd the module's version. The groupId is, in this case, inherited from the parent POM.
 
 This block does not provide any relevant information for our Gradle build, since it is an inside configuration for the **Building REST services with Spring** project.
+
+___
 
 ```xml
 <dependencies>
@@ -1089,7 +1108,9 @@ Dependencies! Now we're talking.
 
 This section is declaring the libraries the application needs in order to compile and run, which in this case are Spring Web (spring-boot-starter-web), Spring Data JPA (spring-boot-starter-data-jpa), Spring HATEOAS (spring-boot-starter-hateoas) and the  H2 Database (runtime only).
 
-This provides us with essential information for our new Gradle build. We need to integrate the same dependencies as the ones that were used in Maven or otherwise our project won't compile and by consequence, won't run.
+This provides essential information for our new Gradle build. We need to integrate the same dependencies as the ones that were used in Maven or otherwise our project won't compile and by consequence, won't run.
+
+___
 
 And the last block of the links pom.xml file:
 
@@ -1104,16 +1125,121 @@ And the last block of the links pom.xml file:
 </build>
 ```
 
-This section configures the Maven plugins that were used during the build, and we can conclude that we used Spring Boot Maven Plugin.
+This section configures the Maven plugins that were used during the build, and we can conclude that we used Spring Boot Maven Plugin for the Maven project.
 
 This plugin enables packaging the app as a fat JAR with all its dependencies, automatically detects the main class and repackages for production deployment. 
 
 It also allows us to run the app with the `mvn spring-boot:run` command, which is exactly what we did in [Step 2](#step-2-understanding-how-the-maven-application-runs) to verify and understand the execution of the Maven Spring Boot application.
 
+###### pom.xml file in the root directory (tut-rest/pom.xml)
+
+Let's now analyse the pom.xml in the root file and determine what relevant info to extract.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+		 xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+```
+
+Like what is present in the [previous section](#pomxml-file-in-the-links-directory-linkspom-xml), this is the standard Maven project header using the 4.0.0 POM model, so nothing new here.
+
+___
+
+```xml
+<parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>3.2.5</version>
+</parent>
+```
+
+This is the parent declaration and this makes Spring Boot the parent of the entire project. So the project will inherit all the default dependencies modules, plugin management, compiler settings and other Spring Boot defaults.
+
+___
+
+```xml
+<groupId>org.springframework.guides</groupId>
+<artifactId>tut-rest</artifactId>
+<version>0.0.1-SNAPSHOT</version>
+<packaging>pom</packaging>
+```
+
+In similar fashion to the previous section, this block defines the project coordinates, with it's unique groupId, artifactID and version. 
+
+One interesting thing to note is that the packaging type is set to "pom", which means that this project is **not** a runnable application (and therefore, cannot produce a JAR), but instead it only groups modules together. The sole role of this POM is to orchestrate builds of its submodules.
+
+Again, we will not extract relevant information of our build from this section.
+
+___
+
+```xml
+<properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <java.version>17</java.version>
+</properties>
+```
+
+As already mentioned in the [Git init](#git-init-and-moving-java-files) section, this block defines the default encoding and the used JDK of the project. The default JDK was already defined for the project when running the `git init` command, but it's still important to note it, because this will also influence the selected version of Spring Boot for the new Gradle build.
+
+___
+
+```xml
+<modules>
+    <module>nonrest</module>
+    <module>rest</module>
+    <module>evolution</module>
+    <module>links</module>
+</modules>
+```
+
+This section declares that the project consists of four modules. So, we can consider it the command central of this multi-module project. Each one of these folders will have their own pom.xml files. When we package the project (`mvn package`), it will build the parent, build each module in order and it will automatically resolve dependencies between them.
+
+Since our new fresh Gradle build is a single module project, we can disregard this block, as it will not provide us any relevant info.
+
+___
+
+```xml
+<dependencies>
+    <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-test</artifactId>
+        <scope>test</scope>
+    </dependency>
+</dependencies>
+```
+
+This block adds testing dependencies to the entire project, and it's available only for tests. This dependency will not affect our production code.
+
+Since we don't have any unit or integration tests inside our links directory, this dependency is not really needed for the setup of our new Gradle project. Obviously, if we wanted to add tests later on, this dependency would come in handy, since it integrates a lot of different testing libraries.
+
+But, since Spring Boot does not run any self-tests at build or runtime, and it also does not require this dependency for the production code, we took the decision of purposedly leaving this dependency out.
+
+In summary, this block is **not** informing our new Gradle build.
+
+___
+
+Uff, this was hard work! 
+
+We analysed both of these pom.xml files and extracted some very relevant info for our Gradle build:
+
+|Category   | Values    |
+|-----------|-----------|
+|Java Version | 17|
+| Spring Boot version | 3.2.5 |
+| Dependencies (Main) | - spring-boot-starter-web - spring-boot-starter-data-jpa - spring-boot-starter-hateoas - com.h2database:h2 (runtime) |
+| Plugin | Spring Boot plugin (org.springframework.boot plugin in Gradle) |
+
+Notice that we didn't add any extra dependency management because the Spring Boot plugin will automatically pull Spring Boots dependency management from under the hood.
+
+We have everything that we needed, that means it's time to build(.gradle)!
+
+___
+
+###### build.gradle
 
 
 
-##### Managing dependencies
 
 #### Step 4: Creating a custom task named deployToDev
 
