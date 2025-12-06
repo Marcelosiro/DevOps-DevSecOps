@@ -1780,7 +1780,7 @@ task copyMainApp (type: Copy) {
 
 After defining the group and the description of the task, we declared that this task depends on the `build` task (good thing that we [checked that it works!](#final-buildgradle)). This will ensure that the fat jar is created and ready to be copied to the deployment directory.
 
-We aksi declared that this task must run after the `cleanDeployment` task. This will ensure a clean deployment folder with no duplicates.
+We also declared that this task must run after the `cleanDeployment` task. This will ensure a clean deployment folder with no duplicates.
 
 Because we set up a version number in the build.gradle file, the resulting jar will be named like `app-${version}.jar`, so that's exacly the file that we need to include in our copy to the deployment folder.
 
@@ -2140,14 +2140,262 @@ We are ready to move on to...
 
 ##### Implement a copyConfigurations task
 
+Our fourth requested task is of the `Copy` type, and it prompts us to move the configuration files from src/main/resources into the deployment directory. It also asks us to inject properties such as the current build timestamp or project version.
 
+This is the resulting code of our task:
+
+```groovy
+import java.text.SimpleDateFormat
+import org.apache.tools.ant.filters.ReplaceTokens
+
+task copyConfigurations(type: Copy) {
+    group = 'DEVOPS'
+    description = 'Copies config files with token replacement'
+
+    mustRunAfter copyRuntimeDependencies
+
+    from("src/main/resources") {
+        include("*.properties")
+
+        // Use ReplaceTokens filter for token replacement
+        filter(ReplaceTokens, tokens: [
+                BUILD_TIME: new Date().format("yyyy-MM-dd_HH:mm:ss"),
+                VERSION   : project.version
+        ])
+    }
+
+    into("build/deployment")
+
+    doLast {
+        println("Configuration files copied!")
+    }
+}
+```
+
+It's pretty much a standard `Copy` type task, where we defined the group and description of the task, that it must run after the `copyRuntimeDependencies` task, the origin and target folders, the type of files we want to copy from the origin folder (.properties files) and a last message confirming the success of the operation ("Configuration files copied!").
+
+The only difference is that we needed to define a `ReplaceTokens` filter, to inject some properties into the .properties files before reaching the destination folder. For that, we used Ant's ReplaceTokens class:
+
+```groovy
+// Use ReplaceTokens filter for token replacement
+filter(ReplaceTokens, tokens: [
+        BUILD_TIME: new Date().format("yyyy-MM-dd_HH:mm:ss"),
+        VERSION   : project.version
+])
+```
+
+So, inside the .properties files, any occurrence of `@BUILD_TIME@` and `@VERSION@` will be replaced with the current timestamp `BUILD_TIME: new Date().format("yyyy-MM-dd_HH:mm:ss")` and the project version `VERSION   : project.version` respectively.
+
+If you remember, we did add some replacement tokens [defined in the application.properties file](#configuring-applicationproperties)!
+
+But, in order for this code to work, we need to apply some import statements to our build.gradle file, so we can have access to the usage of timestamps and the ReplaceTokens filter:
+
+```java
+import java.text.SimpleDateFormat //This is a standard Java Class
+import org.apache.tools.ant.filters.ReplaceTokens //This is an Ant Filter class
+```
+
+This task is now ready to operate!
 
 ##### Implement a deployToDev task
 
+This is our last, and to be fair, the simpler task to implement.
+
+This is and "orchestrator" task, in the sense that it doesn't perform any actions by itself, but that it invokes a series of tasks in a particular order to obtain it's pipeline goal.
+
+So for that, we coded:
+
+```groovy
+task deployToDev {
+    group= 'DEVOPS'
+    description = 'Prepares the project for deployment'
+
+    dependsOn cleanDeployment, copyMainApp, copyRuntimeDependencies, copyConfigurations
+
+    doLast {
+        println("Deployment to dev completed!")
+    }
+
+}
+```
+
+After defining the group and description for this task, we configured all of its dependsOn. This will automatically execute the following actions, in this order:
+
+- cleanDeployment task;
+- build task(because copyMainApp depends on it);
+- copyMainApp task;
+- copyRuntimeDependencies task;
+- copyConfigurations task;
+- deployToDev's final message "Deployment to dev completed!".
+
+Which would create a file tree similar to this one:
+
+```
+build/
+└── deployment/
+    ├── dev/
+    │   ├── app-1.0.0.jar                  # Main fat jar (copied by copyMainApp)
+    │   └── lib/                           # Runtime dependencies (copied by copyRuntimeDependencies)
+    │       ├── spring-boot-starter-web-3.2.5.jar
+    │       ├── spring-boot-starter-data-jpa-3.2.5.jar
+    │       ├── spring-boot-starter-hateoas-3.2.5.jar
+    │       ├── h2-2.2.228.jar 
+    │       └── etc...            
+    └── application.properties             # With token replaced provided by copyConfigurations
+```
+
 ##### Updated build.gradle
 
+Our updated build.gradle file will look like this:
+
+```groovy
+import java.text.SimpleDateFormat
+import org.apache.tools.ant.filters.ReplaceTokens
+
+
+/*
+ * This file was generated by the Gradle 'init' task.
+ *
+ * This generated file contains a sample Java application project to get you started.
+ * For more details on building Java & JVM projects, please refer to https://docs.gradle.org/9.2.1/userguide/building_java_projects.html in the Gradle documentation.
+ */
+
+plugins {
+    // Apply the application plugin to add support for building a CLI application in Java.
+    id 'application'
+    id 'org.springframework.boot' version '3.2.5'
+}
+
+repositories {
+    // Use Maven Central for resolving dependencies.
+    mavenCentral()
+}
+
+dependencies {
+    // Use JUnit Jupiter for testing.
+    testImplementation libs.junit.jupiter
+
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    // This dependency is used by the application.
+    implementation libs.guava
+
+    // Dependencies required for the application
+    implementation 'org.springframework.boot:spring-boot-starter-web:3.2.5'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa:3.2.5'
+    implementation 'org.springframework.boot:spring-boot-starter-hateoas:3.2.5'
+    runtimeOnly 'com.h2database:h2:latest.release'
+
+
+}
+
+// Apply a specific Java toolchain to ease working on different environments.
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+application {
+    // Define the main class for the application.
+    mainClass = 'payroll.PayrollApplication'
+}
+
+tasks.named('test') {
+    // Use JUnit Platform for unit tests.
+    useJUnitPlatform()
+}
+
+allprojects {
+    version = '1.0.0'
+}
+
+task cleanDeployment (type: Delete) {
+    group= 'DEVOPS'
+    description = 'Deletes the previous deployment/'
+
+    delete ("build/deployment/dev")
+
+    doLast {
+        println("Previous deployment cleaned!")
+    }
+
+}
+
+task copyMainApp (type: Copy) {
+    group= 'DEVOPS'
+    description = 'Copies the main artifact (Fat Jar) "app-version.jar"'
+
+    dependsOn build
+    mustRunAfter cleanDeployment
+
+    from ("$buildDir/libs")
+    include("app-${version}.jar")
+    into("build/deployment/dev")
+
+    doLast {
+        println("app.jar copied!")
+    }
+
+}
+
+task copyRuntimeDependencies (type: Copy) {
+    group= 'DEVOPS'
+    description = 'Copies runtime dependencies (Fat jar) into a lib folder inside deployment/'
+
+    mustRunAfter copyMainApp
+
+    from(configurations.runtimeClasspath)
+    include("*.jar")
+    into("build/deployment/dev/lib")
+
+    doLast {
+        println("Runtime dependencies were copied!")
+    }
+
+}
+
+task copyConfigurations(type: Copy) {
+    group = 'DEVOPS'
+    description = 'Copies config files with token replacement'
+
+    mustRunAfter copyRuntimeDependencies
+
+    from("src/main/resources") {
+        include("*.properties")
+
+        // Use ReplaceTokens filter for token replacement
+        filter(ReplaceTokens, tokens: [
+                BUILD_TIME: new Date().format("yyyy-MM-dd_HH:mm:ss"),
+                VERSION   : project.version
+        ])
+    }
+
+    into("build/deployment")
+
+    doLast {
+        println("Configuration files copied!")
+    }
+}
+
+task deployToDev {
+    group= 'DEVOPS'
+    description = 'Prepares the project for deployment'
+
+    dependsOn cleanDeployment, copyMainApp, copyRuntimeDependencies, copyConfigurations
+
+    doLast {
+        println("Deployment to dev completed!")
+    }
+
+}
+```
+
+Looking good! Ready for some more extra functionalities? It's time for...
 
 #### Step 5: Creating a custom task named runFromDistribution
+
+
 
 ##### Description of the functionality
 
