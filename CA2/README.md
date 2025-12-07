@@ -110,7 +110,7 @@ This technical report is shaped like a tutorial. We invite the reader to only re
 
 <hr style="height:2px; background-color:navajowhite;">
 
-### Before everything - What is a build tool?
+# Before everything - What is a build tool?
 Before we dive into Gradle, it’s important to understand what build tools are and why they’re so helpful in software development.
 
 Build tools are applications that automate the compilation, testing, packaging, and even deployment of code. Modern projects involve many files and dependencies, making the manual process time-consuming and prone to errors, by utilizing this tools alot of the work and problems can be reduced.
@@ -144,7 +144,7 @@ These tools simplify development by defining tasks and workflows that run consis
 
 # Chapter 1 - Gradle
 
-### Gradle
+### What is Gradle?
 
 Now that we understand the role of build tools, we can take a closer look at Gradle, one of the most modern and flexible build systems used in the Java ecosystem.
 
@@ -175,7 +175,7 @@ my-gradle-project/
 │
 ├── src/
 │    ├── main/
-│    │     ├── java/                         # Your application code
+│    │     ├── java/                         # Our application code
 │    │     └── resources/                    # Application resources (configs, images, etc.)
 │    │
 │    └── test/
@@ -197,7 +197,7 @@ ___
 ### Understanding the Key Directories
 
 ####  Our Main Application Code
-`src/main/java` gradle compiles the Java files in this directory into `.class` files, which are later packaged into JARs, WARs, or other distributions depending on your project type. By keeping main code separate from tests and resources, Gradle can clearly understand what should be included in production builds.
+`src/main/java` gradle compiles the Java files in this directory into `.class` files, which are later packaged into JARs, WARs, or other distributions depending on our project type. By keeping main code separate from tests and resources, Gradle can clearly understand what should be included in production builds.
 
 For example, in a chat application, all classes responsible for handling messages, connections, or data models belong here. It’s important not to mix test code here and void temporary or experimental code.
 
@@ -289,22 +289,25 @@ Now that we have a basic understanding of Gradle and how it can be used to autom
 
 For this case study, the assignment will be developed in two parts, both should be developed **using branches**.
 ___
-#### Setup
+#### Initial Setup
 
-Before starting, we need to download the sample application from https://github.com/lmpnogueira/gradle_basic_demo, create a folder for Part 1 of CA2 in our repository, move the project files into that folder, and commit them. 
+Before starting, we need to download the sample application from https://github.com/lmpnogueira/gradle_basic_demo, create a folder for Part 1 of CA2 in our repository, move the project files into that folder, and commit them.
+
+Also, before moving the project into our working folder, we need to make sure **to delete the .git folder present in the downloaded directory**. This ensures that no Git configuration from the sample project interferes with our own repository.
 
 This initial commit will serve as the base for all further modifications, and we will need to tag it as the initial version.
 
 On the terminal, we could run:
 ```bash
 1. cd ./devops2526-1251995-1252009
-2. mkdir ./CA2/CA2-part1
-3. mv ./Downloads/gradle_basic_demo-main ./CA2-part1
-4. git add .
-5. git commit -m "Added the required files for the exercise CA2-part1"
-6. git push
-7. git tag ca2-1.1.0
-8. git push --tags
+2. mkdir -p ./CA2/CA2-part1
+3. mv ~/Downloads/gradle_basic_demo-main ./CA2/CA2-part1
+4. rm -rf ./CA2/CA2-part1/gradle_basic_demo-main/.git
+5. git add .
+6. git commit -m "Added the required files for CA2-part1"
+7. git push
+8. git tag ca2-1.1.0
+9. git push --tags
 ```
 ___
 
@@ -679,7 +682,7 @@ By combining the Gradle Wrapper and the JDK Toolchain, the project becomes self-
 
 <hr style="height:2px; background-color:navajowhite;">
 
-### Summary of part 1 of CA2 
+### Summary of part 1 of CA2 - Gradle
 
 All done! With this SVN tutorial we:
 - Learned what build tools are and how they automate compilation, testing, packaging, and workflow tasks;
@@ -697,11 +700,1979 @@ All done! With this SVN tutorial we:
 We are now ready for part 2!
 <hr style="height:2px; background-color:navajowhite;">
 
+## Converting a Spring Boot application from Maven to Gradle
+
+Now let's explore a scenario where we are required to *translate* one build tool configuration into another. This is extremely useful when integrating legacy code or incorporating parts of an application that rely on a different build system. As we will see in [Chapter 2](#chapter-2---an-overview-of-alternative-build-tools), Gradle is often a better-suited build tool in many situations. Converting a project to Gradle can therefore be a strategic decision that brings long-term benefits to the development of a software system.
+
+We will be converting a [Spring Boot](https://en.wikipedia.org/wiki/Spring_Boot) application that implements a simple payroll service for managing a company's employees. The application stores employee data in an H2 in-memory database and accesses it using JPA. On top of that, it exposes a REST API through a Spring MVC layer, allowing the service to be accessed over the internet.
+
+<hr style="height:2px; background-color:navajowhite;">
+
+### Initial Setup
+
+In a similar fashion to part 1's setup, we need to first download the sample application (Building REST services with Spring) from https://github.com/spring-guides/tut-rest and create a separate Git branch with an appropriate folder structure.
+
+This time we won't need to worry about deleting the downloaded project's .git folder, as we will be only moving part of the application into a freshly created Gradle build.
+
+<hr style="height:2px; background-color:navajowhite;">
+
+### Analysis of the Problem
+
+This part of the assignment focuses on migrating an existing Spring Boot application from Maven to Gradle, while also exploring Gradle’s extensibility through custom task creation. To successfully complete the required steps, we must understand how the Spring Boot REST service in the provided project is structured and executed.
+
+In summary, this part of the assignment requires us to:
+
+- Recreate the Maven-based build of **Building REST services with Spring** using Gradle;
+- Ensure functional equivalence between the Maven and Gradle builds;
+- Extend the Gradle build by implementing the requested custom tasks.
+
+By the end of the implementation we should have:
+
+- A fully functional and equivalent Gradle build to the original Maven build;
+- New functionalities:
+  - A deployToDev task that moves the main app artifact, external dependencies and .properties files into a new directory;
+  - A runApp task that executes the app based on the operating system using the appropriate generated distribution scripts;
+  - A ZipJavadoc task that generates and packages the project's documentation.
+
+Before advancing to the design of the solution, let's briefly try to understand what is Spring Boot and REST.
+
+#### Spring Boot
+
+Spring Boot is a framework that simplifies the creation and execution of Java applications by providing automatic configuration, embedded servers, and pre-packaged dependencies. 
+
+In the context of our project, Spring Boot is used to build a small REST service that manages employee data. It provides an embedded web server, configures JPA (Java Persistence API - this will be related with the H2 database) for database access, and exposes the application’s functionality through HTTP endpoints without requiring complex setup.
+
+#### REST service
+
+REST (Representational State Transfer) is an architectural style for designing networked applications that use standard HTTP methods to perform operations on resources. 
+
+In the context of our project, REST is used to expose the payroll service’s functionality over the web. The Spring Boot application provides REST endpoints, such as `GET /employees`, `POST /employees` or `DELETE /employees` allowing clients to retrieve employee data in a structured format (e.g., JSON) without interacting directly with the database.
+
+___
+
+Now that we have a better grasp of what our problem is, let's design the solution!
+
+<hr style="height:2px; background-color:navajowhite;">
+
+### Design of the solution
+
+Let’s break down the requested task and our workflow into smaller parts, focusing on how to initialize, translate, configure and expand the functionalities of our newly created Gradle project.
+
+> At this point we will assume that every new part of this class assignment will be managed in Git with its own branch, and we won't cover extended information about Git management.
+
+Before everything we need to understand how the application runs. So, by working only with the original Maven project we should:
+
+- Download the app and execute it via the `links` folder;
+- Access the employee information by entering http://localhost:8080/employees in our browser of choice.
+
+This will provide us with some understanding of how the app works and what to expect after we are done with the initialization and *translation* of Maven's build configurations into Gradle.
+
+For ease of implementation, we decided to divide the development of this assignment into several steps. We used GitHub's issues tool to create tasks and allocate them between the collaborators.
+
+For this section of the assignment, the issues will include:
+
+2. Converting a Spring Boot application from Maven to Gradle and extend functionality:
+   1. Create a local branch named CA2-part2 and push it to the repo;
+   2. Convert Maven project to Gradle, verify its dependencies and validate the application;
+      1. Test the Maven application;
+      2. Run `gradle init` to generate a basic Gradle structure;
+      3. Replace the generated src folder with the content of the src folder from the downloaded app;
+      4. Configure build.gradle and apply the necessary plugins, dependencies and java version;
+      5. Run and validade the application by executing `./gradlew bootRun`, `./gradlew run` and `./gradlew clean build`;
+      6. Test the REST endpoint in a browser (http://localhost:8080/employees)
+   3. Implement custom Gradle Tasks:
+      1. `deployToDev`
+         1. Implement a `Delete` task to clear the target deployment directory;
+         2. Implement a `Copy` task to copy the compiled app artifact to the deployment/dev/;
+         3. Implement a `Copy` task toCopy only the runtime dependencies to deployment/dev/lib
+         4. Generate a configuration file (application.properties) to alter the persistence of the database;
+         5. Alter the code in the `LoadDatabase` class to avoid duplicate values with the reboot of the database;
+         6. Implement a `Copy` task to copy the configuration files (*.properties) to the deployment folder, using a ReplaceTokens filter to inject properties like the current build timestamp or project version;
+         7. Test the success of the deployToDev task.
+      2. `runFromDistribution`
+         1. Implement a `runFromDistribution` task that depends on the `installDist` task and that determines the OS and runs the generated distribution script (bin/app for Linux/MacOS or bin/app.bat for Windows).
+      3. `ZipJavadoc`
+         1. Implement a `ZipJavadoc` task that depends on the `javadoc` task and that generates the application documentation and packages it into a ZIP file to deployment.
+
+The majority of the changes should be made in the `build.gradle` file, which is the main configuration file for Gradle. It will define how the application is built, tested, and ran. It's also where dependencies and tasks are configured, and it's functionality expanded.
+
+Okay, we have our game plan. Time to get out and implement!
+
+<hr style="height:2px; background-color:navajowhite;">
+
+### Implementation
+
+#### Step 1: Create local branches in Git and push them to a remote repo
+
+*This issue was allocated to Vítor Hugo Barros*
+
+This step is pretty self-explanatory, and it's in every way similar to what we did before (apply it to part2, of course!). We recommend you to consult the [corresponding step in the part 1 of this assignment](#step-1-_create-local-branches-and-push-them-to-remote_).
+
+#### Step 2: Understanding how the Maven application runs
+
+*This issue was allocated to Vítor Hugo Barros*
+
+After downloading the Maven Spring Boot application, we just ran the command `../mvnw spring-boot:run` from inside the links folder. This command compiles the project, starts the Spring Boot embedded server (Tomcat), and loads all the necessary beans, repositories, controllers and other pieces necessary to run the application.
+
+Now, our application should be up and running! To verify that, we only need to open our browser and test the REST endpoint in http://localhost:8080/employees.
+
+And we verify that this list of employees is present in that URL:
+
+```
+{
+  "_embedded": {
+    "employees": [
+      {
+        "id": 1,
+        "firstName": "Bilbo",
+        "lastName": "Baggins",
+        "role": "burglar",
+        "name": "Bilbo Baggins",
+        "_links": {
+          "self": { "href": "http://localhost:8080/employees/1" },
+          "employees": { "href": "http://localhost:8080/employees" }
+        }
+      },
+      {
+        "id": 2,
+        "firstName": "Frodo",
+        "lastName": "Baggins",
+        "role": "thief",
+        "name": "Frodo Baggins",
+        "_links": {
+          "self": { "href": "http://localhost:8080/employees/2" },
+          "employees": { "href": "http://localhost:8080/employees" }
+        }
+      }
+    ]
+  },
+  "_links": {
+    "self": { "href": "http://localhost:8080/employees" }
+  }
+}
+```
+
+This means that our Maven Spring Boot application runs!
+
+It seems extremely simple but, as we soon will realise, to translate this seemingly basic functionality into a Gradle build will require some sensible analysis and configurations. That being said let's move in to...
+
+#### Step 3: Convert the Maven build into a Gradle build
+
+*This issue was allocated to Vítor Hugo Barros*
+
+Okay, this where the fun starts. After our initial [setup](#initial-setup-1), we have the example project downloaded in our machine, and we are ready to start translating from Maven to Gradle.
+
+##### Gradle init and moving .java files
+
+Before opening the pom.xml configuration files of the Maven project, let's create the required Gradle folder structure in which our new project will live in.
+
+Thankfully, Gradle has a super handy command called `gradle init`, that takes care of most of the work for us.
+
+If we run the `gradle init` command without any flags, we will need to answer some questions so it can create the right configuration.
+
+We will need to first select our type of build. We chose Application:
+
+```bash
+Select type of build to generate:
+  1: Application
+  2: Library
+  3: Gradle plugin
+  4: Basic (build structure only)
+Enter selection (default: Application) [1..4] 
+```
+Afterwards, it will ask us the implementation language, for which we chose Java:
+
+```bash
+Select implementation language:
+  1: Java
+  2: Kotlin
+  3: Groovy
+  4: Scala
+  5: C++
+  6: Swift
+Enter selection (default: Java) [1..6] 
+```
+
+Then, it will prompt us to select the target Java version of this application.
+
+```bash
+Enter target Java version (min: 7, default: 21): 
+```
+
+Well, this part gets a little bit trickier. Sometimes the Java version is specified explicitly in the pom.xml file of a Maven project, but many times it is not. Maven itself doesn’t “run” the project with a specific JDK, but we can define the target Java version for compilation.
+
+But, if we take a sneak peek inside the tut-rest/pom.xml build file, we will find this block:
+
+```xml
+<properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <java.version>17</java.version>
+</properties>
+```
+
+Which tell us the default encoding (UTF-8) and the Java version (17). This Java version will be important for the version of Spring Boot that we are using.
+
+If we hadn't found any specific Java version setup in the pom.xml files, we can still search it in a different way. The `mvn help:effective-pom` command will show us the effective pom of the project, showing all the inherited and default values. With that, we can do a `grep` search with this command to zoom in on the information we need, which in this case is about the maven compiler. 
+
+For that we can run this command inside the original Maven project on a separate terminal window:
+
+```bash
+mvn help:effective-pom | grep "maven.compiler.*"  
+```
+
+and we get the following result:
+
+```bash
+<maven-compiler-plugin.version>3.11.0</maven-compiler-plugin.version>
+<maven.compiler.release>17</maven.compiler.release>
+    <artifactId>maven-compiler-plugin</artifactId>
+<maven-compiler-plugin.version>3.11.0</maven-compiler-plugin.version>
+<maven.compiler.release>17</maven.compiler.release>
+    <artifactId>maven-compiler-plugin</artifactId>
+  <artifactId>maven-compiler-plugin</artifactId>
+<maven-compiler-plugin.version>3.11.0</maven-compiler-plugin.version>
+<maven.compiler.release>17</maven.compiler.release>
+    <artifactId>maven-compiler-plugin</artifactId>
+  <artifactId>maven-compiler-plugin</artifactId>
+<maven-compiler-plugin.version>3.11.0</maven-compiler-plugin.version>
+<maven.compiler.release>17</maven.compiler.release>
+    <artifactId>maven-compiler-plugin</artifactId>
+  <artifactId>maven-compiler-plugin</artifactId>
+<maven-compiler-plugin.version>3.11.0</maven-compiler-plugin.version>
+<maven.compiler.release>17</maven.compiler.release>
+    <artifactId>maven-compiler-plugin</artifactId>
+  <artifactId>maven-compiler-plugin</artifactId>
+```
+
+Hmmmm, we are seeing a lot of `<maven.compiler.release>17</maven.compiler.release>`! 
+
+This gives us the absolute certainty that we need to choose **JDK 17** as the appropriate target Java version for our project.
+
+The next prompt of `gradle init` is about the project name:
+
+```bash
+Project name (default: CA2-part2): 
+```
+
+We just hit enter, as we decided to roll with the directory's default name.
+
+Okay, now we need to pick the application structure:
+
+```bash
+Select application structure:
+  1: Single application project
+  2: Application and library project
+Enter selection (default: Single application project) [1..2] 
+```
+
+And we picked number 1: Single application project
+
+Afterwards, we need to select our build script DSL:
+
+```bash
+Select build script DSL:
+  1: Kotlin
+  2: Groovy
+Enter selection (default: Kotlin) [1..2] 
+```
+
+We have a choice between Kotlin and Groovy, and we selected Groovy.
+
+Now, the command will prompt us to select the test framework:
+
+```bash
+Select test framework:
+  1: JUnit 4
+  2: TestNG
+  3: Spock
+  4: JUnit Jupiter
+Enter selection (default: JUnit Jupiter) [1..4] 
+```
+
+Even though we won't be running tests on this part of the assignment, we selected JUnit Jupiter, which is the latest installment of the JUnit test framework.
+
+We will now be prompted about API behaviour:
+
+```bash
+Generate build using new APIs and behavior (some features may change in the next minor release)? (default: no) [yes, no] 
+```
+
+Where we just pressed enter to select the default `no answer.
+
+After `gradle init` collected all the necessary info, it will generate us the optimal configuration:
+
+```bash
+> Task :init
+Learn more about Gradle by exploring our Samples at https://docs.gradle.org/9.2.1/samples/sample_building_java_applications.html
+
+BUILD SUCCESSFUL in 23m 56s
+1 actionable task: 1 executed
+```
+
+Voilá, we are the proud owners of a brand-new Gradle project!
+
+This command generated us a lot of useful directories and default configurations. Because we chose Java as the implementation language, we also got the gradle wrapper inside our project, ensuring the project can be built consistently on any machine, regardless of the locally installed JDK or Gradle version. Additionally, it includes a small “Hello World” example application, consisting of a default App.java class and a corresponding AppTest.java test file.
+
+The directory tree of the files we generated with `gradle init` command looks like this:
+
+```
+CA2-part2/
+├── build.gradle
+├── settings.gradle
+├── gradlew
+├── gradlew.bat
+├── gradle/
+│   └── wrapper/
+│       ├── gradle-wrapper.jar
+│       └── gradle-wrapper.properties
+└── src/
+    ├── main/
+    │   ├── java/
+    │   │   └── App.java
+    │   └── resources/
+    └── test/
+        ├── java/
+        │   └── AppTest.java
+        └── resources/
+```
+
+All right! Now we can replace our freshly generated src folder with the content of the src folder from the downloaded Maven app!
+
+We just need to remove the App.java and AppTest.java example files, and place all the classes from the links directory of the Maven app. The project tree will now look like this:
+
+```
+CA2-part2/
+├── build.gradle
+├── settings.gradle
+├── gradlew
+├── gradlew.bat
+├── gradle/
+│   └── wrapper/
+│       ├── gradle-wrapper.jar
+│       └── gradle-wrapper.properties
+└── src/
+    ├── main/
+    │   └── java/
+    │       └── payroll/
+    │           ├── Employee.java
+    │           ├── EmployeeController.java
+    │           ├── EmployeeModelAssembler.java
+    │           ├── EmployeeNotFoundAdvice.java
+    │           ├── EmployeeNotFoundException.java
+    │           ├── EmployeeRepository.java
+    │           ├── LoadDatabase.java
+    │           ├── Order.java
+    │           ├── OrderController.java
+    │           ├── OrderModelAssembler.java
+    │           ├── OrderNotFoundException.java
+    │           ├── OrderRepository.java
+    │           ├── PayrollApplication.java
+    │           ├── RootController.java
+    │           └── Status.java
+    └── test/
+        └── java/
+            └── (your tests go here)
+```
+
+Great! Now that we have the project files set up, it's time to start looking to Maven's pom.xml files and translate the configurations to our Gradle project.
+
+##### pom.xml files Analysis
+
+Actually, the **Building REST services with Spring** Maven application has several pom.xml files, because it is a multi-module project. The two pom.xml files that we need to look into is the one located in the root of the project (which will define the overall shared configurations and dependencies) and the one located inside the links directory (which will define the actual Spring Boot application with the dependencies and plugins to run the module).
+
+Since we are only rebuilding the **links** part of the main project, let's start analysing that pom.xml first and then move to the root folder one.
+
+###### pom.xml file in the links directory (links/pom-xml)
+
+So, let's start interpreting, block by block and determine which information we will need to extract in order to inform our build.gradle configuration file:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+		 xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+		 xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+```
+
+This block defines that this file is a Maven POM using the 4.0.0 POM model, which is the standard for modern Maven projects. 
+
+This block won't inform our Maven build since it is a configuration of Maven itself.
+
+___
+
+```xml
+<parent>
+    <groupId>org.springframework.guides</groupId>
+    <artifactId>tut-rest</artifactId>
+    <version>0.0.1-SNAPSHOT</version>
+</parent>
+```
+
+The parent declaration tells us that this project inherits from the parent POM **tut-rest** (which is the root directory of our project).
+
+The parent provides information about dependency versions, plugins versions, build configurations, repository configuration and any other shared property.
+
+This does not give us any direct information to apply in our build.gradle file, but it is a clear indication that we will need to visit the pom.xml file in the tut-rest root directory of the project to extract relevant information.
+
+___
+
+```xml
+	<artifactId>links</artifactId>
+<version>0.0.1-SNAPSHOT</version>
+```
+
+This block defines the unique identity of this child module inside the Maven multi module project, by defining an artifact ID (the name of the module and the JAR it will produce) amd the module's version. The groupId is, in this case, inherited from the parent POM.
+
+This block does not provide any relevant information for our Gradle build, since it is an inside configuration for the **Building REST services with Spring** project.
+
+___
+
+```xml
+<dependencies>
+
+    <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-web</artifactId>
+    </dependency>
+
+    <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-data-jpa</artifactId>
+    </dependency>
+
+    <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-hateoas</artifactId>
+    </dependency>
+
+    <dependency>
+        <groupId>com.h2database</groupId>
+        <artifactId>h2</artifactId>
+        <scope>runtime</scope>
+    </dependency>
+
+</dependencies>
+```
+Dependencies! Now we're talking.
+
+This section is declaring the libraries the application needs in order to compile and run, which in this case are Spring Web (spring-boot-starter-web), Spring Data JPA (spring-boot-starter-data-jpa), Spring HATEOAS (spring-boot-starter-hateoas) and the  H2 Database (runtime only).
+
+This provides essential information for our new Gradle build. We need to integrate the same dependencies as the ones that were used in Maven or otherwise our project won't compile and by consequence, won't run.
+
+___
+
+And the last block of the links pom.xml file:
+
+```xml
+<build>
+    <plugins>
+        <plugin>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-maven-plugin</artifactId>
+        </plugin>
+    </plugins>
+</build>
+```
+
+This section configures the Maven plugins that were used during the build, and we can conclude that we used Spring Boot Maven Plugin for the Maven project.
+
+This plugin enables packaging the app as a fat JAR with all its dependencies, automatically detects the main class and repackages for production deployment. 
+
+It also allows us to run the app with the `mvn spring-boot:run` command, which is exactly what we did in [Step 2](#step-2-understanding-how-the-maven-application-runs) to verify and understand the execution of the Maven Spring Boot application.
+
+###### pom.xml file in the root directory (tut-rest/pom.xml)
+
+Let's now analyse the pom.xml in the root file and determine what relevant info to extract.
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+		 xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+	<modelVersion>4.0.0</modelVersion>
+```
+
+Like what is present in the [previous section](#pomxml-file-in-the-links-directory-linkspom-xml), this is the standard Maven project header using the 4.0.0 POM model, so nothing new here.
+
+___
+
+```xml
+<parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>3.2.5</version>
+</parent>
+```
+
+This is the parent declaration and this makes Spring Boot the parent of the entire project. So the project will inherit all the default dependencies modules, plugin management, compiler settings and other Spring Boot defaults.
+
+___
+
+```xml
+<groupId>org.springframework.guides</groupId>
+<artifactId>tut-rest</artifactId>
+<version>0.0.1-SNAPSHOT</version>
+<packaging>pom</packaging>
+```
+
+In similar fashion to the previous section, this block defines the project coordinates, with it's unique groupId, artifactID and version. 
+
+One interesting thing to note is that the packaging type is set to "pom", which means that this project is **not** a runnable application (and therefore, cannot produce a JAR), but instead it only groups modules together. The sole role of this POM is to orchestrate builds of its submodules.
+
+Again, we will not extract relevant information of our build from this section.
+
+___
+
+```xml
+<properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <java.version>17</java.version>
+</properties>
+```
+
+As already mentioned in the [Gradle init](#git-init-and-moving-java-files) section, this block defines the default encoding and the used JDK of the project. The default JDK was already defined for the project when running the `gradle init` command, but it's still important to note it, because this will also influence the selected version of Spring Boot for the new Gradle build.
+
+___
+
+```xml
+<modules>
+    <module>nonrest</module>
+    <module>rest</module>
+    <module>evolution</module>
+    <module>links</module>
+</modules>
+```
+
+This section declares that the project consists of four modules. So, we can consider it the command central of this multi-module project. Each one of these folders will have their own pom.xml files. When we package the project (`mvn package`), it will build the parent, build each module in order and it will automatically resolve dependencies between them.
+
+Since our new fresh Gradle build is a single module project, we can disregard this block, as it will not provide us any relevant info.
+
+___
+
+```xml
+<dependencies>
+    <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-test</artifactId>
+        <scope>test</scope>
+    </dependency>
+</dependencies>
+```
+
+This block adds testing dependencies to the entire project, and it's available only for tests. This dependency will not affect our production code.
+
+Since we don't have any unit or integration tests inside our links directory, this dependency is not really needed for the setup of our new Gradle project. Obviously, if we wanted to add tests later on, this dependency would come in handy, since it integrates a lot of different testing libraries.
+
+But, since Spring Boot does not run any self-tests at build or runtime, and it also does not require this dependency for the production code, we took the decision of purposedly leaving this dependency out.
+
+In summary, this block is **not** informing our new Gradle build.
+
+___
+
+###### Key information
+
+Uff, this was hard work! 
+
+We analysed both of these pom.xml files and extracted some very relevant info for our Gradle build:
+
+|Category   | Values    |
+|-----------|-----------|
+|Java Version | 17|
+| Spring Boot version | 3.2.5 |
+| Dependencies (Main) | - spring-boot-starter-web - spring-boot-starter-data-jpa - spring-boot-starter-hateoas - com.h2database:h2 (runtime) |
+| Plugin | Spring Boot plugin (org.springframework.boot plugin in Gradle) |
+
+Notice that we didn't add any extra dependency management because the Spring Boot plugin will automatically pull Spring Boots dependency management from under the hood.
+
+We have everything that we needed, that means it's time to build(.gradle)!
+
+___
+
+##### build.gradle
+
+This is the build.xml file that was generated by the `gradle init` command, using the groovy DSL:
+
+```groovy
+/*
+ * This file was generated by the Gradle 'init' task.
+ *
+ * This generated file contains a sample Java application project to get you started.
+ * For more details on building Java & JVM projects, please refer to https://docs.gradle.org/9.2.1/userguide/building_java_projects.html in the Gradle documentation.
+ */
+
+plugins {
+    // Apply the application plugin to add support for building a CLI application in Java.
+    id 'application'
+}
+
+repositories {
+    // Use Maven Central for resolving dependencies.
+    mavenCentral()
+}
+
+dependencies {
+    // Use JUnit Jupiter for testing.
+    testImplementation libs.junit.jupiter
+
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    // This dependency is used by the application.
+    implementation libs.guava
+}
+
+// Apply a specific Java toolchain to ease working on different environments.
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+application {
+    // Define the main class for the application.
+    mainClass = 'org.example.App'
+}
+
+tasks.named('test') {
+    // Use JUnit Platform for unit tests.
+    useJUnitPlatform()
+}
+```
+
+Let's go block by block and analyse what we need to change or/and add to our build.gradle file to ensure the compilation and execution of our Spring Boot application.
+
+___
+###### Plugins
+
+Plugins *expand* the functionality of our **build tool** by adding tasks.
+
+This is what resulted from the `gradle init` command:
+
+```groovy
+plugins {
+    // Apply the application plugin to add support for building a CLI application in Java.
+    id 'application'
+}
+```
+
+And now let's run the command `./gradlew tasks`, to show us what are all the available tasks at the moment:
+
+```bash
+Calculating task graph as no cached configuration is available for tasks: tasks
+
+> Task :app:tasks
+
+------------------------------------------------------------
+Tasks runnable from project ':app'
+------------------------------------------------------------
+
+Application tasks
+-----------------
+run - Runs this project as a JVM application
+
+Build tasks
+-----------
+assemble - Assembles the outputs of this project.
+build - Assembles and tests this project.
+buildDependents - Assembles and tests this project and all projects that depend on it.
+buildNeeded - Assembles and tests this project and all projects it depends on.
+classes - Assembles main classes.
+clean - Deletes the build directory.
+jar - Assembles a jar archive containing the classes of the 'main' feature.
+testClasses - Assembles test classes.
+
+Distribution tasks
+------------------
+assembleDist - Assembles the main distributions
+distTar - Bundles the project as a distribution.
+distZip - Bundles the project as a distribution.
+installDist - Installs the project as a distribution as-is.
+
+Documentation tasks
+-------------------
+javadoc - Generates Javadoc API documentation for the 'main' feature.
+
+Help tasks
+----------
+artifactTransforms - Displays the Artifact Transforms that can be executed in project ':app'.
+buildEnvironment - Displays all buildscript dependencies declared in project ':app'.
+dependencies - Displays all dependencies declared in project ':app'.
+dependencyInsight - Displays the insight into a specific dependency in project ':app'.
+help - Displays a help message.
+javaToolchains - Displays the detected java toolchains.
+outgoingVariants - Displays the outgoing variants of project ':app'.
+projects - Displays the sub-projects of project ':app'.
+properties - Displays the properties of project ':app'.
+resolvableConfigurations - Displays the configurations that can be resolved in project ':app'.
+tasks - Displays the tasks runnable from project ':app'.
+
+Verification tasks
+------------------
+check - Runs all checks.
+test - Runs the test suite.
+
+Rules
+-----
+Pattern: clean<TaskName>: Cleans the output files of a task.
+Pattern: build<ConfigurationName>: Assembles the artifacts of a configuration.
+
+To see all tasks and more detail, run gradlew tasks --all
+
+To see more detail about a task, run gradlew help --task <task>
+
+BUILD SUCCESSFUL in 780ms
+1 actionable task: 1 executed
+Configuration cache entry stored.
+```
+
+`application` is a standard Gradle plugin for building Java apps. This plugin adds functionality, such as the `run`task (to run this project as a JVM application) and the distribution tasks (`assembleDist`,`distTar`,`distZip`,`installDist`). 
+
+But the `application` plugin didn't add all the available tasks. So, where did all these extra functionalities come from?
+
+All the `help` tasks are Gradle core tasks, and are not plugin-specific. This makes sense. 
+
+But, we still have a lot more functionality where we don't know where it came from, because we didn't specify any extra plugins in the code block!
+
+All the remaining tasks (build, documentation and verification tasks) , come from the `java` plugin. And the only way we can get off the hook without specifying the id `java` plugin, is because the `application` plugin **depends on** the `java` plugin. It will automatically apply the `java` plugin to our build if it wasn't already applied. 
+
+So even though we don’t see id `java` explicitly in our build.gradle file, we can rest assured that it’s applied under the hood by the `application` plugin.
+
+___
+
+Okay, since we have this cleared out, let's add what we need! Going back to our [key information](#key-information), we know that we need to add the Spring Boot plugin with the appropriate version.
+
+So, our plugin section will look like this:
+
+```groovy
+plugins {
+    // Apply the application plugin to add support for building a CLI application in Java.
+    id 'application'
+    id 'org.springframework.boot' version '3.2.5'
+}
+```
+
+Awesome! let's move on to our...
+
+###### Repositories
+
+This block analyses where Gradle should look for dependencies: 
+
+```groovy
+repositories {
+    // Use Maven Central for resolving dependencies.
+    mavenCentral()
+}
+```
+
+And it's pointing to the Maven Central, which is the default repository for Java libraries. This is important to fetch the libraries that we need for our project.
+
+Nothing to change here!
+
+###### Dependencies
+
+Dependencies *expand* our code's functionalities, bringing in external libraries, frameworks or modules that our code can use.
+
+This block declares the project's dependencies:
+
+```groovy
+dependencies {
+    // Use JUnit Jupiter for testing.
+    testImplementation libs.junit.jupiter
+
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    // This dependency is used by the application.
+    implementation libs.guava
+}
+```
+
+These three dependencies came with the `gradle init` command. 
+
+Remember that we defined JUnit Jupiter as our test dependency in out project in the [Gradle init](#gradle-init-and-moving-java-files) section? Well, here they are!
+
+We also got Guava, which is a library designed to fill in the gaps in the Java standard lirary.
+
+We can leave these dependencies untouched, but let's add the ones we [need](#key-information) for out Spring Boot application:
+
+```groovy
+dependencies {
+    // Use JUnit Jupiter for testing.
+    testImplementation libs.junit.jupiter
+
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    // This dependency is used by the application.
+    implementation libs.guava
+
+    // Dependencies required for the application
+    implementation 'org.springframework.boot:spring-boot-starter-web:3.2.5'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa:3.2.5'
+    implementation 'org.springframework.boot:spring-boot-starter-hateoas:3.2.5'
+    runtimeOnly 'com.h2database:h2:latest.release'
+}
+```
+We used the `group`:`artifact`:`version` notation for the definition of our dependencies. 
+
+We selected the 3.2.5 version to our dependencies to match our plugin version. Even though they don't necessary need to match them, it's good practice to do so, since the plugin is managing a set of compatible dependency versions in this case.
+
+For instance, since the pom.xml did not specify the H2 plugin version, and since it does not have any relation with Spring Boot, we decided to go with the latest version, by typing `latest.release` in the version section. What it did specify though, is that it is a runtime only dependency, for which we appropriately defined it as such.
+
+###### Java version
+
+This block is pretty self-explanatory. It defines the JDK of the project:
+
+```groovy
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+```
+
+We found out in the [gradle init](#gradle-init-and-moving-java-files) section that the correct version of Java for this project was the 17, and we appropriately set it up in the `gradle init` command. Well, here we have it!
+
+Nothing to fix here, let's move on!
+
+###### Application
+
+This block will point us to the main class of our application, which is required by the `application` plugin.
+
+```groovy
+application {
+    // Define the main class for the application.
+    mainClass = 'org.example.App'
+}
+```
+
+Our Maven pom.xml files did not define specifically define which was the main class of the application, since Spring Boot auto-detects it if any class has a @SpringBootApplication annotation.
+
+By taking a look inside the code of our classes, we found out that the @SpringBootApplication was located in the PayrollApplication class. So, we can define it for our Gradle project like so:
+
+```groovy
+application {
+    // Define the main class for the application.
+    mainClass = 'payroll.PayrollApplication'
+}
+```
+
+This will specify the entry point of our program (payroll.PayrollApplication), and it's used by the `run` task and when we need to package the application as a distribution.
+
+###### Test task configuration
+
+This block customizes the test task:
+
+```groovy
+tasks.named('test') {
+    // Use JUnit Platform for unit tests.
+    useJUnitPlatform()
+}
+```
+
+which basically ensures that all JUnit 5 tests are discovered and executed. We don't even have tests set up in this project, so in theory we don't really need this configuration. But, as it was one of the default `gradle init` generations, let's leave it as it is.
+
+###### Version
+
+This block does not exist in the `gradle init` default configuration, but we decided to add because, not only is good practice, but because we will also need this attribute later on in our class assignment.
+
+```groovy
+allprojects {
+    version = '1.0.0'
+}
+```
+
+So, by adding this code block we are defining, that all the modules in this Gradle build will have version 1.0.0.
+
+###### Updated build.gradle
+
+After all these changes, our updated build.gradle file will look like this:
+
+```groovy
+/*
+ * This file was generated by the Gradle 'init' task.
+ *
+ * This generated file contains a sample Java application project to get you started.
+ * For more details on building Java & JVM projects, please refer to https://docs.gradle.org/9.2.1/userguide/building_java_projects.html in the Gradle documentation.
+ */
+
+plugins {
+    // Apply the application plugin to add support for building a CLI application in Java.
+    id 'application'
+    id 'org.springframework.boot' version '3.2.5'
+}
+
+repositories {
+    // Use Maven Central for resolving dependencies.
+    mavenCentral()
+}
+
+dependencies {
+    // Use JUnit Jupiter for testing.
+    testImplementation libs.junit.jupiter
+
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    // This dependency is used by the application.
+    implementation libs.guava
+
+    // Dependencies required for the application
+    implementation 'org.springframework.boot:spring-boot-starter-web:3.2.5'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa:3.2.5'
+    implementation 'org.springframework.boot:spring-boot-starter-hateoas:3.2.5'
+    runtimeOnly 'com.h2database:h2:latest.release'
+}
+
+// Apply a specific Java toolchain to ease working on different environments.
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+application {
+    // Define the main class for the application.
+    mainClass = 'payroll.PayrollApplication'
+}
+
+tasks.named('test') {
+    // Use JUnit Platform for unit tests.
+    useJUnitPlatform()
+}
+
+allprojects {
+    version = '1.0.0'
+}
+```
+
+Looks neat! But we know that looks is not all that matters. It needs to execute what is set up to. Time to test!
+
+Let's try to run the application by using the Spring Boot plugin task `./gradlew bootRun`. It started the server, and now we can access employee information in http://localhost:8080/employees!
+
+Let's do the same thing with by running the application plugin task (without the Spring Boot framework) `./gradlew run`. It also ran!
+
+Everything seems in order until this point. But... let's do one final check.
+
+Let's run the `./gradlew clean build` command, so we get a completely fresh compilation, test and package of our project:
+
+```bash
+Calculating task graph as configuration cache cannot be reused because file 'app/build.gradle' has changed.
+> Task :app:bootJar FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:bootJar'.
+> 'java.lang.Integer org.gradle.api.file.CopyProcessingSpec.getDirMode()'
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to generate a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 2s
+9 actionable tasks: 9 executed
+Configuration cache entry stored
+```
+
+Aaaaand... it failed. The drama!
+
+But worry not, this is exactly one of the many challenges related with *translating* a project from one build tool to another. Since the way these tools work  are different from each other, many times we will face compatibility issues. Let's analyse the error message and determine if that was the case:
+
+```bash
+* What went wrong:
+Execution failed for task ':app:bootJar'.
+> 'java.lang.Integer org.gradle.api.file.CopyProcessingSpec.getDirMode()'
+```
+
+So, we have a task named :app:bootJar, which is a Spring Boot task that packages our application into an executable Jar. The tasks `run` and `bootRun` do not build JAR files, whereas the task `build` does. And that's exactly the stage where we are having problems.
+
+During this task, Gradle tries to call a getDirMode() method in a CopyProcessingSpec.
+
+So, either getDirMode() does not exist in the version of Gradle we are running, or it has a different return type. The Spring Boot Gradle plugin is expecting a different Gradle API than the one that is currently being used.
+
+Let's check our Gradle wrapper version, by running `./gradlew --version`
+
+```bash
+------------------------------------------------------------
+Gradle 9.2.1
+------------------------------------------------------------
+
+Build time:    2025-11-17 13:40:48 UTC
+Revision:      30ecdc708db275e8f8769ea0620f6dd919a58f76
+
+Kotlin:        2.2.20
+Groovy:        4.0.28
+Ant:           Apache Ant(TM) version 1.10.15 compiled on August 25 2024
+Launcher JVM:  21.0.9 (Homebrew 21.0.9)
+Daemon JVM:    /opt/homebrew/Cellar/openjdk@21/21.0.9/libexec/openjdk.jdk/Contents/Home (no JDK specified, using current Java home)
+OS:            Mac OS X 15.6.1 aarch64
+```
+
+Now we know that we are running version 9.2.1 of Gradle wrapper.
+
+Spring Boot 3.x requires Gradle 7.6+, ideally 8.x. We also know, by researching, that Gradle 9 introduced some API changes, which removed some internal methods, and that could justify our build failure.
+
+We can safely assume that this is a compatibility issue in the build tool, and not a code issue.
+
+The best way to fix this is by downgrading our Gradle wrapper version. The downgrade will be project-specific, and this way we don't need to change any configuration of Gradle in our machine as a whole. 
+
+Alternatively, we could just update the version of our Spring Boot plugin in the build, but since the application was programmed in a specific version of the plugin, it's safer to work on Gradle's side rather than on the application's side.
+
+To downgrade our Gradle wrapper version we can run the following command in our project's root:
+
+```bash
+./gradlew wrapper --gradle-version 8.3 --distribution-type all
+```
+
+The flag `--gradle-version 8.3` tells the command to set the version we want to downgrade to and `--distribution-type all` will include the documentation and sources (this part is optional, but recommended for IDE integration).
+
+Then, we can verify our gradle wrapper version again by running `./gradlew --version`. The first time after configuring, it will download our specified version and apply it:
+
+```bash
+Downloading https://services.gradle.org/distributions/gradle-8.3-all.zip
+...................10%...................20%...................30%...................40%...................50%...................60%...................70%...................80%...................90%...................100%
+
+Welcome to Gradle 8.3!
+
+Here are the highlights of this release:
+ - Faster Java compilation
+ - Reduced memory usage
+ - Support for running on Java 20
+
+For more details see https://docs.gradle.org/8.3/release-notes.html
+
+
+------------------------------------------------------------
+Gradle 8.3
+------------------------------------------------------------
+
+Build time:   2023-08-17 07:06:47 UTC
+Revision:     8afbf24b469158b714b36e84c6f4d4976c86fcd5
+
+Kotlin:       1.9.0
+Groovy:       3.0.17
+Ant:          Apache Ant(TM) version 1.10.13 compiled on January 4 2023
+JVM:          21.0.9 (Homebrew 21.0.9)
+OS:           Mac OS X 15.6.1 aarch64
+```
+
+Ok, now we should have a Gradle wrapper version that plays ball with our Spring Boot plugin. Let's test it by trying a `./gradlew clean build`:
+
+```bash                                       
+Starting a Gradle Daemon (subsequent builds will be faster)
+Calculating task graph as no configuration cache is available for tasks: clean build
+
+BUILD SUCCESSFUL in 25s
+12 actionable tasks: 12 executed
+Configuration cache entry stored.
+```
+
+It worked! The configuration of our build.gradle file, along with the alignment of our Sping Boot plugin version and Gradle wrapper version allowed for a successful configuration of our project!
+
+We guaranteed that both the `./gradlew bootRun` and `./gradlew run` commands initialize and HTTP service in port 8080, and successfully tested the REST endpoint in a browser (http://localhost:8080/employees) and also guaranteed that the `build` task could run smoothly on our build.
+
+Since we have our affairs in order, let's expand our functionalities!
+
+#### Step 4: Creating a custom task named deployToDev
+
+*This issue was allocated to Marcelo Rocha*
+
+
+All right, we are ready to move on to the next part of this assignment and start to expand the functionalities of our Gradle build. We need to create a custom task named deployToDev that will perform several different tasks in a predetermined sequence (We will need to apply some `mustRunAfter` and `dependsOn` commands).
+
+The objective is to create a new deployment directory that will collect all the necessary artifacts, dependencies and configuration files needed to execute this application on another machine.
+
+We can check the [design of the solution section](#design-of-the-solution-1), to quickly refresh the necessary steps needed to implement this custom task.
+
+##### Implement a cleanDeployment task
+
+Our first requested task, is a `Delete` task type that will clean out a specific version controlled deployment directory. For that, we implemented this task:
+
+```groovy
+task cleanDeployment (type: Delete) {
+    group= 'DEVOPS'
+    description = 'Deletes the previous deployment/'
+
+    delete ("build/deployment/dev")
+
+    doLast {
+        println("Previous deployment cleaned!")
+    }
+
+}
+```
+
+It's a pretty simple task, after defining our task group and description, we simply deleted the build/deployment/dev directory and delivered a "Previous deployment cleaned!" message.
+
+This task ensures a fresh, empty deployment directory (build/deployment/dev), before copying new artifacts. 
+
+Let's move on to...
+
+##### Implement a copyMainApp task
+
+For our second requested task, we need a `Copy` task type that will move the main application artifact into the deployment directory.
+
+```groovy
+task copyMainApp (type: Copy) {
+    group= 'DEVOPS'
+    description = 'Copies the main artifact (Fat Jar) "app-version.jar"'
+
+    dependsOn build
+    mustRunAfter cleanDeployment
+
+    from ("$buildDir/libs")
+    include("app-${version}.jar")
+    into("build/deployment/dev")
+
+    doLast {
+        println("app.jar copied!")
+    }
+
+}
+```
+
+After defining the group and the description of the task, we declared that this task depends on the `build` task (good thing that we [checked that it works!](#final-buildgradle)). This will ensure that the fat jar is created and ready to be copied to the deployment directory.
+
+We also declared that this task must run after the `cleanDeployment` task. This will ensure a clean deployment folder with no duplicates.
+
+Because we set up a version number in the build.gradle file, the resulting jar will be named like `app-${version}.jar`, so that's exacly the file that we need to include in our copy to the deployment folder.
+
+To top it off, we added a "app.jar copied!" message once the procedure is done.
+
+##### Implement a copyRuntimeDependencies task
+
+This next tasks prompt us to copy a subset of external dependencies (only the JARs that are required at runtime), into a subfolder of the deployment directory. That subfolder will be called `libs/`:
+
+```groovy
+task copyRuntimeDependencies (type: Copy) {
+    group= 'DEVOPS'
+    description = 'Copies runtime dependencies (Fat jar) into a lib folder inside deployment/'
+
+    mustRunAfter copyMainApp
+
+    from(configurations.runtimeClasspath)
+    include("*.jar")
+    into("build/deployment/dev/lib")
+
+    doLast {
+        println("Runtime dependencies were copied!")
+    }
+
+}
+```
+
+We keep with the standard by defining the group and description of the task and ensured that this tasks needs to run after the copyMainApp task (this guarantees that we are dealing with the same runtime dependencies).
+
+Afterwards it's a pretty standard Copy type task with a `from`, `include` and `into`. The special part of this task is the content of `from`, where we are invoking `configurations.runtimeClasspath`. This includes every jar required at runtime (third-party libraries and other runtime components), excluding the main jar we already copied.
+
+In similar fashion to the previous tasks, we finish off with a confirmation message "Runtime dependencies were copied!".
+
+##### Generate a application.properties file for database persistence
+
+So, before moving on to the copyConfigurations task, we actually need some *.properties files to copy from!
+
+Since this application is dealing with an HTTP service and a database, we decided to create a configuration file that would alter the current database behaviour.
+
+As of now, we can interact with our REST endpoint by adding and deleting employee entries with `curl -X POST` or `curl -X DELETE` commands to update our json file, but everytime we restart the HTTP service we lose all the modifications of the json file. The database has no persistence, and we would like to change this behaviour from in-memory (or file-based) storage to a persistent database.
+
+###### Configuring application.properties
+
+So, This is where a *.properties file comes in. It can hold much more info than just database properties, it's a central place for configuration of our application!
+
+ Let's begin then: in the Gradle structure, we need to add a new folder (src/main/resources/) and generate an empty application.properties file. Spring Boot automatically loads properties files from this folder. 
+
+To configure what we need, we can run these commands in the app folder of our project:
+
+```bash
+mkdir -p src/main/resources
+touch application.properties
+```
+
+We have a file, let's now add all that what we want:
+
+```properties
+#This is a property file to persistently save data to the disk.
+app.name=Payroll App
+app.environment=dev
+app.version=@VERSION@
+app.buildTime=@BUILD_TIME@
+
+# Use H2 file-based database
+spring.datasource.url=jdbc:h2:file:./data/payrolldb
+spring.datasource.username=sa
+spring.datasource.password=
+spring.datasource.driver-class-name=org.h2.Driver
+
+# Let Hibernate update the schema automatically
+spring.jpa.hibernate.ddl-auto=update
+
+# Optional: enable H2 console for browsing data
+spring.h2.console.enabled=true
+spring.h2.console.path=/h2-console
+```
+___
+
+Let's break it down by sections:
+
+```properties
+#This is a property file to persistently save data to the disk.
+app.name=Payroll App
+app.environment=dev
+app.version=@VERSION@
+app.buildTime=@BUILD_TIME@
+```
+
+This first section configures the application metadata with the name of the application (Payroll App), environment the app is running in (dev for development), the app version with a placeholder for the version of our app (@VERSION@) and a build timestamp, also with a placeholder (@BUILD_TIME@). These tokens will be replaced by appropriate values on the [copyConfigurations](#implement-a-copyconfigurations-task) task.
+
+___
+
+```properties
+# Use H2 file-based database
+spring.datasource.url=jdbc:h2:file:./data/payrolldb
+spring.datasource.username=sa
+spring.datasource.password=
+spring.datasource.driver-class-name=org.h2.Driver
+```
+This is the section that configures a lightweight embedded database, suitable for our objective of demonstrating persistence:
+
+- `spring.datasource.url=jdbc:h2:file:./data/payrolldb` this informs Spring Boot where the database is (in this case, inside our project directory in ./data/payrolldb) and how to connect it, using the H2 JDBC driver. 
+- `spring.datasource.username=sa` this sets up the database username, "sa" is H2's default admin user.
+- `spring.datasource.password=` this is to set a password for the database user, this was purposely left empty.
+- `spring.datasource.driver-class-name=org.h2.Driver` this tells Spring which Java class to use to connect to the database, in this case the H2 JDBC driver.
+
+___
+
+```properties
+# Let Hibernate update the schema automatically
+spring.jpa.hibernate.ddl-auto=update
+```
+This section **directly affects** the persistence of our database: it controls whether our database is automatically created or updated based on our JPA entities (in our case, `Employee` and `Order). Without this configuration, Hibernate will not modify the schema (i.e. the structure of our database) automatically.
+
+___
+
+```properties
+# Optional: enable H2 console for browsing data
+spring.h2.console.enabled=true
+spring.h2.console.path=/h2-console
+```
+
+And lastly, as a purely optional (but rather cool!) step, we can configure a web interface to browse our H2 database. We can still use `curl` commands to interact with the database, but having a web interface to perform all these tasks is way handier!
+
+After starting the Spring Boot app, it will be possible to access this interface in our browser through the URL http://localhost:8080/h2-console.
+
+###### Correct LoadDatabase class for expected database behaviour
+
+Before testing the correctedness of our database behaviour, we need to slightly alter our code in the LoadDatabase class to welcome these changes.
+
+The class LoadDatabase is annotated with @Configuration, which means Spring Boot treats it as a configuration class. It defines a bean of type CommandLineRunner, which Spring Boot runs once at startup, and it's purpose is to preload some sample data into the database. It will save two employees and two orders unconditionally everytime the app starts, which means that if we start the app multiple times, duplicate entries will be added to the database.
+
+This would be fine for an in-memory database (like jdbc:h2:mem:), but for a persistent database (jdbc:h2:file:), it will create repeated entries on disk.
+
+The fix:
+
+```java
+CommandLineRunner initDatabase(EmployeeRepository employeeRepository, OrderRepository orderRepository) {
+    return args -> {
+        if (employeeRepository.count() == 0) { // Only insert if empty
+            employeeRepository.save(new Employee("Bilbo", "Baggins", "burglar"));
+            employeeRepository.save(new Employee("Frodo", "Baggins", "thief"));
+        }
+
+        employeeRepository.findAll().forEach(employee -> log.info("Preloaded " + employee));
+
+        if (orderRepository.count() == 0) { // Only insert if empty
+            orderRepository.save(new Order("MacBook Pro", Status.COMPLETED));
+            orderRepository.save(new Order("iPhone", Status.IN_PROGRESS));
+        }
+
+        orderRepository.findAll().forEach(order -> log.info("Preloaded " + order));
+    };
+}
+```
+
+Now, before saving, it checks if the table is empty and only inserts employees and orders data if no rows exist, preventing duplication.
+
+So:
+
+- If the rows of the table are empty, it will add Bilbo and Frodo.
+- If the table has entries, it won't preload Bilbo and Frodo, and it will display the entries in the database.
+
+The logging part remais the same. We can now restart the application multiple times without creating repeated entries!
+
+###### Testing application.properties
+
+Time to test! Let's start our server by running the command `./gradlew bootRun`.
+
+Let's access http://localhost:8080/employees through our browser. This is the current list of employees:
+
+```
+{
+  "_embedded": {
+    "employeeList": [
+      {
+        "id": 1,
+        "firstName": "Bilbo",
+        "lastName": "Baggins",
+        "role": "burglar",
+        "name": "Bilbo Baggins",
+        "_links": {
+          "self": {
+            "href": "http://localhost:8080/employees/1"
+          },
+          "employees": {
+            "href": "http://localhost:8080/employees"
+          }
+        }
+      },
+      {
+        "id": 2,
+        "firstName": "Frodo",
+        "lastName": "Baggins",
+        "role": "thief",
+        "name": "Frodo Baggins",
+        "_links": {
+          "self": {
+            "href": "http://localhost:8080/employees/2"
+          },
+          "employees": {
+            "href": "http://localhost:8080/employees"
+          }
+        }
+      },
+    ]
+  },
+  "_links": {
+    "self": {
+      "href": "http://localhost:8080/employees"
+    }
+  }
+}
+```
+
+We have the cousin (always thought they were uncle and nephew!) duo Frodo and Bilbo Baggins. Let's add another employee.
+
+At this point, we can either access the H2 console and add the new employee from there, or we can run a terminal command. For this test, let's go with the terminal command. We need to run a `curl -X POST` command to edit our json file. For that we can do:
+
+```bash
+curl -X POST http://localhost:8080/employees \
+-H "Content-Type: application/json" \
+-d '{"firstName":"Gimli","lastName":"son of Glóin","role":"Dwarf"}'
+```
+
+Okay, now let's check our current list of employees in http://localhost:8080/employees:
+
+```
+{
+  "_embedded": {
+    "employeeList": [
+      {
+        "id": 1,
+        "firstName": "Bilbo",
+        "lastName": "Baggins",
+        "role": "burglar",
+        "name": "Bilbo Baggins",
+        "_links": {
+          "self": {
+            "href": "http://localhost:8080/employees/1"
+          },
+          "employees": {
+            "href": "http://localhost:8080/employees"
+          }
+        }
+      },
+      {
+        "id": 2,
+        "firstName": "Frodo",
+        "lastName": "Baggins",
+        "role": "thief",
+        "name": "Frodo Baggins",
+        "_links": {
+          "self": {
+            "href": "http://localhost:8080/employees/2"
+          },
+          "employees": {
+            "href": "http://localhost:8080/employees"
+          }
+        }
+      },
+      {
+        "id": 3,
+        "firstName": "Gimli",
+        "lastName": "son of Glóin",
+        "role": "Dwarf",
+        "name": "Gimli son of Glóin",
+        "_links": {
+          "self": {
+            "href": "http://localhost:8080/employees/3"
+          },
+          "employees": {
+            "href": "http://localhost:8080/employees"
+          }
+        }
+      },
+    ]
+  },
+  "_links": {
+    "self": {
+      "href": "http://localhost:8080/employees"
+    }
+  }
+}
+```
+
+Nice! It added Gimli.
+
+Let's test the persistence. Let's turn off the application (a ctrl+c key command will do). 
+
+Now, let's restart the app by running `./gradlew bootRun` and go to http://localhost:8080/employees to check our list of employees:
+
+```
+{
+  "_embedded": {
+    "employeeList": [
+      {
+        "id": 1,
+        "firstName": "Bilbo",
+        "lastName": "Baggins",
+        "role": "burglar",
+        "name": "Bilbo Baggins",
+        "_links": {
+          "self": {
+            "href": "http://localhost:8080/employees/1"
+          },
+          "employees": {
+            "href": "http://localhost:8080/employees"
+          }
+        }
+      },
+      {
+        "id": 2,
+        "firstName": "Frodo",
+        "lastName": "Baggins",
+        "role": "thief",
+        "name": "Frodo Baggins",
+        "_links": {
+          "self": {
+            "href": "http://localhost:8080/employees/2"
+          },
+          "employees": {
+            "href": "http://localhost:8080/employees"
+          }
+        }
+      },
+      {
+        "id": 3,
+        "firstName": "Gimli",
+        "lastName": "son of Glóin",
+        "role": "Dwarf",
+        "name": "Gimli son of Glóin",
+        "_links": {
+          "self": {
+            "href": "http://localhost:8080/employees/3"
+          },
+          "employees": {
+            "href": "http://localhost:8080/employees"
+          }
+        }
+      },
+    ]
+  },
+  "_links": {
+    "self": {
+      "href": "http://localhost:8080/employees"
+    }
+  }
+}
+```
+
+We did it! Gimli remained in our employees list. This means that the persistence of the database was configured correctly.
+
+>We completely understand that this was an extra step in the development of this assignment, but in the process we could get a better grasp on how *.properties files and databases actually work.
+
+We are ready to move on to...
+
+##### Implement a copyConfigurations task
+
+Our fourth requested task is of the `Copy` type, and it prompts us to move the configuration files from src/main/resources into the deployment directory. It also asks us to inject properties such as the current build timestamp or project version.
+
+This is the resulting code of our task:
+
+```groovy
+import java.text.SimpleDateFormat
+import org.apache.tools.ant.filters.ReplaceTokens
+
+task copyConfigurations(type: Copy) {
+    group = 'DEVOPS'
+    description = 'Copies config files with token replacement'
+
+    mustRunAfter copyRuntimeDependencies
+
+    from("src/main/resources") {
+        include("*.properties")
+
+        // Use ReplaceTokens filter for token replacement
+        filter(ReplaceTokens, tokens: [
+                BUILD_TIME: new Date().format("yyyy-MM-dd_HH:mm:ss"),
+                VERSION   : project.version
+        ])
+    }
+
+    into("build/deployment")
+
+    doLast {
+        println("Configuration files copied!")
+    }
+}
+```
+
+It's pretty much a standard `Copy` type task, where we defined the group and description of the task, that it must run after the `copyRuntimeDependencies` task, the origin and target folders, the type of files we want to copy from the origin folder (.properties files) and a last message confirming the success of the operation ("Configuration files copied!").
+
+The only difference is that we needed to define a `ReplaceTokens` filter, to inject some properties into the .properties files before reaching the destination folder. For that, we used Ant's ReplaceTokens class:
+
+```groovy
+// Use ReplaceTokens filter for token replacement
+filter(ReplaceTokens, tokens: [
+        BUILD_TIME: new Date().format("yyyy-MM-dd_HH:mm:ss"),
+        VERSION   : project.version
+])
+```
+
+So, inside the .properties files, any occurrence of `@BUILD_TIME@` and `@VERSION@` will be replaced with the current timestamp `BUILD_TIME: new Date().format("yyyy-MM-dd_HH:mm:ss")` and the project version `VERSION   : project.version` respectively.
+
+If you remember, we did add some replacement tokens [defined in the application.properties file](#configuring-applicationproperties)!
+
+But, in order for this code to work, we need to apply some import statements to our build.gradle file, so we can have access to the usage of timestamps and the ReplaceTokens filter:
+
+```java
+import java.text.SimpleDateFormat //This is a standard Java Class
+import org.apache.tools.ant.filters.ReplaceTokens //This is an Ant Filter class
+```
+
+This task is now ready to execute!
+
+##### Implement a deployToDev task
+
+This is our last, and to be fair, the simpler task to implement.
+
+This is and "orchestrator" task, in the sense that it doesn't perform any actions by itself, but that it invokes a series of tasks in a particular order to obtain its pipeline goal.
+
+So for that, we coded:
+
+```groovy
+task deployToDev {
+    group= 'DEVOPS'
+    description = 'Prepares the project for deployment'
+
+    dependsOn cleanDeployment, copyMainApp, copyRuntimeDependencies, copyConfigurations
+
+    doLast {
+        println("Deployment to dev completed!")
+    }
+
+}
+```
+
+After defining the group and description for this task, we configured all of its dependsOn. This will automatically execute the following actions, in this order:
+
+- cleanDeployment task;
+- build task(because copyMainApp depends on it);
+- copyMainApp task;
+- copyRuntimeDependencies task;
+- copyConfigurations task;
+- deployToDev's final message "Deployment to dev completed!".
+
+Which would create a file tree similar to this one:
+
+```
+build/
+└── deployment/
+    ├── dev/
+    │   ├── app-1.0.0.jar                  # Main fat jar (copied by copyMainApp)
+    │   └── lib/                           # Runtime dependencies (copied by copyRuntimeDependencies)
+    │       ├── spring-boot-starter-web-3.2.5.jar
+    │       ├── spring-boot-starter-data-jpa-3.2.5.jar
+    │       ├── spring-boot-starter-hateoas-3.2.5.jar
+    │       ├── h2-2.2.228.jar 
+    │       └── etc...            
+    └── application.properties             # With token replaced provided by copyConfigurations
+```
+
+Ready for some more extra functionalities? It's time for...
+
+#### Step 5: Creating a custom task named runFromDistribution
+
+*This issue was allocated to Vítor Hugo Barros*
+
+In this step, we are asked to implement a `runFromDistribution` task that depends on the `installDist` task and that determines the OS and runs the generated distribution script (bin/app for Linux/MacOS or bin/app.bat for Windows).
+
+___
+
+##### Description of the functionality
+
+Let's break this down in smaller chunks to understand what is required.
+
+The `application` plugin `installDist` task creates a standalone directory with our application ready to run. It: 
+
+- copies our `build` JAR (from `bootJar` or `jar`); 
+- copies all the runtime dependencies; 
+- generates OS-specific start scripts (.bat files for Windows and a shell script for Unix-based systems, like Linux or MacOS);
+- Organizes everything in a self-contained folder (build/install/<project-name>/) so that the app can run without Gradle.
+
+So, this is basically a distribution layout pipeline for our app.
+
+What we want from the `runFromDistribution` task, is to detect automatically which OS we are operating in and run the application using the correct OS start script.
+
+___
+
+##### Implementing runFromDistribution task
+
+To assure all the requested features, we implemented this task in our build.gradle file:
+
+```groovy
+
+import org.gradle.internal.os.OperatingSystem
+
+task runFromDistribution(type: Exec) {
+    group = 'DEVOPS'
+    description = 'Runs the application using the generated distribution scripts'
+
+    dependsOn installDist
+
+    // Determine the OS
+    def os = OperatingSystem.current()
+    def script = os.isWindows() ? "bin/${project.name}.bat" : "bin/${project.name}"
+
+    // Set the working directory to the installation directory
+    workingDir "$buildDir/install/${project.name}"
+
+    // Command to execute
+    commandLine script
+
+    doFirst {
+        println "Running application in $os using script: $script"
+    }
+}
+```
+
+We have our usual suspects: group and description of the task and a dependsOn installDist (as we already uncovered before).
+
+Now, for the interesting parts:
+
+```groovy
+// Determine the OS
+def os = OperatingSystem.current()
+def script = os.isWindows() ? "bin/${project.name}.bat" : "bin/${project.name}"
+```
+
+This block of code is doing two things. Firstly, it's declaring a variable (def) named os, where we detect the operating system by using Gradle's own OS detection.
+
+Lastly, it's executing a ternary operator (basically a compact way of writing an if-else statement in a single line). So, if the condition os.isWindows() is true (if the current OS is Widows), it will define a variable named `script` as "bin/${project.name}.bat", else it will define the variable as "bin/${project.name}".
+
+___
+
+```groovy
+import org.gradle.internal.os.OperatingSystem
+```
+In order to have access to Gradle's own OS detection functionality from the previous block, we need to add an import statement to our build.gradle file, or otherwise we won't be able to define the os variable.
+
+___
+
+```groovy
+// Set the working directory to the installation directory
+workingDir "$buildDir/install/${project.name}"
+
+// Command to execute
+commandLine script
+```
+
+After the variable `script` is defined, the task sets the working directory to the installation directory "$buildDir/install/${project.name}" (in our case, it will something like build/install/app)
+
+Afterwards, and since we are in the correct working directory, it will simply execute the value of the script variable (either bin/${project.name}.bat or bin/${project.name}).
+
+In the end we get a "Running application in $os using script: $script" message, that informs us of our current OS and the appropriate script that was chosen for execution.
+
+___
+
+##### Summary
+
+So, by running the command `./gradlew runFromDistribution` we:
+
+- build our application distribution (via installDist);
+- detect the current OS;
+- pick the correct startup script;
+- ensure the environment is correct (working directory);
+- run the app using that script.
+
+Another functionality successfully implemented!
+
+#### Step 6: Creating a custom task named ZipJavadoc
+
+*This issue was allocated to Vítor Hugo Barros*
+
+For the last task requested for the part 2 of this assigment, we need to implement a `zipJavadoc` task, that depends on the `javadoc` task, and that generates the application documentation and packages it into a Zip file to the deployment directory.
+
+##### Description of the functionality
+
+Ok, let's analyse the functionalities need of the two main players in this task: the `java` plugin `javadoc` task and our own custom task.
+
+The `javadoc` task generates HTML documentation for our Java source code by running the JDK’s javadoc tool. It stores all the info in build/docs/javadoc/ by default, and it includes documentation about classes, methods, constructors, fields, parameter documentation, among other relevant project information.
+
+Our own `zipJavadoc` task is expected to package all the generated files from the `javadoc` task into a Zip file. We decided to put the generated ZIP file in the build/deployment/dev directory.
+
+##### Implementing ZipJavadoc task
+
+To ensure all the requested functionalities, we implemented the following task in our build.gradle file:
+
+```groovy
+task zipJavadoc (type: Zip) {
+    group = 'DEVOPS'
+    description = 'Generates the Javadoc of the project and packages the output into a zip file to deployment/'
+
+    dependsOn javadoc
+
+    from("$buildDir/docs")
+    archiveFileName = "${project.name}-${version}-javadoc.zip"
+    destinationDirectory = file("$buildDir/deployment")
+
+    doFirst {
+        println "Packaging Javadoc into $archiveFileName..."
+    }
+
+    doLast {
+        println "Javadoc packaged successfully at $destinationDirectory/$archiveFileName"
+    }
+
+}
+```
+
+This is a task of the Zip type, which is a task that knows how to collect files, compress them and output a .zip archive.
+
+Before the Zip begins, we have a doFirst block that prints a "Packaging Javadoc into $archiveFileName..." message.
+
+Then, we continue with the normal house cleaning of group and description of the task and stated that the zipJavadoc depends on the javadoc task (there is nothing to compress if javadoc is not ran before!).
+
+Then, we selected our source files to include, which in this case is everything inside the `javadoc` task generated $buildDir/docs (in our project, build/docs).
+
+Afterwards we name the output Zip (${project.name}-${version}-javadoc.zip), which will produce an output with the project name and current version (something like app-1.0.0.-javadoc.zip).
+
+Then we define where to place the Zip file. As we mentioned before we want our destination directory to be $buildDir/deployment, which in our case is build/deployment.
+
+In the end, we have a doLast block that outputs a "Javadoc packaged successfully at $destinationDirectory/$archiveFileName" message, showing the exact path of the created archive.
+
+___
+
+##### Summary
+
+By running the command `./gradlew zipJavadoc` we:
+
+- run the Javadoc generator (javadoc task);
+- collect the generated documentation from build/docs/;
+- package it into a Zip file with the project name and current version;
+- save the Zip in build/deployment/
+- print status messages before and after the task.
+
+And this was the last requested functionality for the part 2 of this assignment!
+
+### Last Considerations
+
+#### Updated build.gradle
+
+After all the extra new tasks, our final build.gradle file will take this form:
+
+```groovy
+import java.text.SimpleDateFormat
+import org.gradle.internal.os.OperatingSystem
+import org.apache.tools.ant.filters.ReplaceTokens
+
+
+/*
+ * This file was generated by the Gradle 'init' task.
+ *
+ * This generated file contains a sample Java application project to get you started.
+ * For more details on building Java & JVM projects, please refer to https://docs.gradle.org/9.2.1/userguide/building_java_projects.html in the Gradle documentation.
+ */
+
+plugins {
+    // Apply the application plugin to add support for building a CLI application in Java.
+    id 'application'
+    id 'org.springframework.boot' version '3.2.5'
+}
+
+repositories {
+    // Use Maven Central for resolving dependencies.
+    mavenCentral()
+}
+
+dependencies {
+    // Use JUnit Jupiter for testing.
+    testImplementation libs.junit.jupiter
+
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+
+    // This dependency is used by the application.
+    implementation libs.guava
+
+    // Dependencies required for the application
+    implementation 'org.springframework.boot:spring-boot-starter-web:3.2.5'
+    implementation 'org.springframework.boot:spring-boot-starter-data-jpa:3.2.5'
+    implementation 'org.springframework.boot:spring-boot-starter-hateoas:3.2.5'
+    runtimeOnly 'com.h2database:h2:latest.release'
+
+
+}
+
+// Apply a specific Java toolchain to ease working on different environments.
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+
+application {
+    // Define the main class for the application.
+    mainClass = 'payroll.PayrollApplication'
+}
+
+tasks.named('test') {
+    // Use JUnit Platform for unit tests.
+    useJUnitPlatform()
+}
+
+allprojects {
+    version = '1.0.0'
+}
+
+task cleanDeployment (type: Delete) {
+    group= 'DEVOPS'
+    description = 'Deletes the previous deployment/'
+
+    delete ("build/deployment/dev")
+
+    doLast {
+        println("Previous deployment cleaned!")
+    }
+
+}
+
+task copyMainApp (type: Copy) {
+    group= 'DEVOPS'
+    description = 'Copies the main artifact (Fat Jar) "app-version.jar"'
+
+    dependsOn build
+    mustRunAfter cleanDeployment
+
+    from ("$buildDir/libs")
+    include("app-${version}.jar")
+    into("build/deployment/dev")
+
+    doLast {
+        println("app.jar copied!")
+    }
+
+}
+
+task copyRuntimeDependencies (type: Copy) {
+    group= 'DEVOPS'
+    description = 'Copies runtime dependencies (Fat jar) into a lib folder inside deployment/'
+
+    mustRunAfter copyMainApp
+
+    from(configurations.runtimeClasspath)
+    include("*.jar")
+    into("build/deployment/dev/lib")
+
+    doLast {
+        println("Runtime dependencies were copied!")
+    }
+
+}
+
+task copyConfigurations(type: Copy) {
+    group = 'DEVOPS'
+    description = 'Copies config files with token replacement'
+
+    mustRunAfter copyRuntimeDependencies
+
+    from("src/main/resources") {
+        include("*.properties")
+
+        // Use ReplaceTokens filter for token replacement
+        filter(ReplaceTokens, tokens: [
+                BUILD_TIME: new Date().format("yyyy-MM-dd_HH:mm:ss"),
+                VERSION   : project.version
+        ])
+    }
+
+    into("build/deployment")
+
+    doLast {
+        println("Configuration files copied!")
+    }
+}
+
+task deployToDev {
+    group= 'DEVOPS'
+    description = 'Prepares the project for deployment'
+
+    dependsOn cleanDeployment, copyMainApp, copyRuntimeDependencies, copyConfigurations
+
+    doLast {
+        println("Deployment to dev completed!")
+    }
+
+}
+
+task runFromDistribution(type: Exec) {
+    group = 'DEVOPS'
+    description = 'Runs the application using the generated distribution scripts'
+
+    dependsOn installDist
+
+    // Determine the OS
+    def os = OperatingSystem.current()
+    def script = os.isWindows() ? "bin/${project.name}.bat" : "bin/${project.name}"
+
+    // Set the working directory to the installation directory
+    workingDir "$buildDir/install/${project.name}"
+
+    // Command to execute
+    commandLine script
+
+    doFirst {
+        println "Running application in $os using script: $script"
+    }
+}
+
+
+task zipJavadoc (type: Zip) {
+    group = 'DEVOPS'
+    description = 'Generates the Javadoc of the project and packages the output into a zip file to deployment/'
+
+    dependsOn javadoc
+
+    from("$buildDir/docs")
+    archiveFileName = "${project.name}-${version}-javadoc.zip"
+    destinationDirectory = file("$buildDir/deployment")
+
+    doFirst {
+        println "Packaging Javadoc into $archiveFileName..."
+    }
+
+    doLast {
+        println "Javadoc packaged successfully at $destinationDirectory/$archiveFileName"
+    }
+
+}
+```
+___
+
+### Summary of part 2 of CA2 - Gradle
+
+<hr style="height:2px; background-color:navajowhite;">
+
 # Chapter 2 - An overview of alternative build tools
 
 In Chapter 1 we understood [what is a build tool]() and what is it good for by using [Gradle]() for the case study of the Class Assignment.
 
-Now, let's take a look into other popular Java (and JVM ecosystem) build tools and how they compare to Gradle regarding:
+Now, it's time to take a look into other popular Java (and JVM ecosystem) build tools and how they compare to Gradle regarding:
 
 - its build automation features;
 - how they can be extended with new functionality (new plugins and tasks);
@@ -1100,3 +3071,108 @@ Buck2 excels in huge monorepos where speed, reproducibility, and incremental per
 Buck2 targets massive, multi-language monorepos with explicit rules, sandboxed execution, and aggressive parallelism. Gradle offers broader ecosystem support and ease of use for conventional projects, while Buck2 maximizes performance and reproducibility in huge codebases.
 
 ## Design of Solution With Alternative Tools
+
+# Chapter 3 - Ant + Ivy
+
+## What is Ant and Ivy?
+
+## The build.xml configuration file
+
+## The ivy.xml and ivysetting.xml configuration files
+
+## A typical Ant + Ivy project layout
+
+## Dependency management
+
+## Generated files and key outputs
+
+## Main Ant commands
+
+## Implementing new functionalities on an Ant build (without Ivy)
+
+### Setup
+
+### Analysis of the problem
+
+### Design of the solution
+
+### Implementation
+
+#### Step 1: Create local branches in Git and push them to a remote repo
+
+#### Step 2: Convert the Gradle build into a Ant build
+
+##### Translating the build.gradle into a build.xml file
+
+##### Managing dependencies
+
+#### Step 2: Add a new runServer Ant task to execute the chat server
+
+##### Description of the functionality
+
+#### Step 3: Add a unit test and update the Ant build
+
+##### Description of the functionality
+
+##### Managing dependencies
+
+#### Step 4: Add a new task to back up the source files of the app
+
+##### Description of the functionality
+
+#### Step 5: Add a new task to create a Zip archive of the backup of the app
+
+##### Description of the functionality
+
+### Last Considerations
+
+### Summary of part 1 of CA2 - Ant
+
+## Converting a Spring Boot application from Maven to Ant (with Ivy)
+
+### Setup
+
+### Analysis of the problem
+
+### Design of the solution
+
+### Implementation
+
+#### Step 1: Create local branches in Git and push them to a remote repo
+
+#### Step 2: Convert the Maven build into a Ant + Ivy build
+
+##### Translating the build.gradle into a build.xml file
+
+##### Creating a Ant init task
+
+##### Setting up the ivy.xml and ivysettings.xml configuration files
+
+##### Managing dependencies
+
+#### Step 3: Creating a custom task named deployToDev
+
+##### Description of the functionality
+
+#### Step 3: Creating a custom task named runApp
+
+##### Description of the functionality
+
+#### Step 4: Creating a custom task named ZipJavadoc
+
+##### Description of the functionality
+
+#### Step 4: Add a new task to back up the source files of the app
+
+#### Step 5: Add a new task to create a Zip archive of the backup of the app
+
+### Last Considerations
+
+### Summary of part 2 of CA2 - Ant + Ivy
+
+# Conclusion and self-evaluation
+
+
+
+
+
