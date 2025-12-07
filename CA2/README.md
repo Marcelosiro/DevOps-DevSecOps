@@ -2667,6 +2667,16 @@ ___
 
 ### Summary of part 2 of CA2 - Gradle
 
+This was hard work! But with this Maven to Gradle conversion tutorial we learned:
+
+- The general functioning of a Spring Boot application and REST;
+- How to analyse `pom.xml` files and extract relevant information to a `build.gradle` file;
+- How to configure a .properties file with replaceable metadata tokens and to alter the persistence of a database;
+- How to perform a `deployToDev` task with multiple sub-tasks in the pipeline;
+- How to use a `ReplaceTokens` filter to inject properties on a given file;
+- How to generate distribution scripts and create a custom task that auto-detects the OS and runs the appropriate script;
+- How to create a `zipJavadoc` task that generates the application documentation and packages it into a Zip file for deployment.
+
 <hr style="height:2px; background-color:navajowhite;">
 
 # Chapter 2 - An overview of alternative build tools
@@ -3582,7 +3592,7 @@ ___
 </target>
 ```
 
-This is on of the custom tasks that was present on our Gradle build. It runs a compiled Java client app (to start a Chat client), connecting to localhost on port 59001.
+This is one of the custom tasks that was present on our Gradle build. It runs a compiled Java client app (so it depends on the `compile` task to start a chat client), connecting to localhost on port 59001.
 
 ___
 
@@ -3713,37 +3723,347 @@ Now, let's do the following to finish our set up:
 
 Okay, our project *should* work by now, but, as always, the proof is in the pudding. Let's test!
 
-Let's first try a full build:
+Let's first try a full build! for that we can run `ant build`, or simply `ant`(since we defined `build` as our standard task):
 
 ```
+vitorbarros@Mac antivy_basic_demo % ant build
+Buildfile: /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/build.xml
 
+init:
+     [echo] Project directories created!
+
+compile:
+    [javac] Compiling 5 source files to /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/build
+    [javac] Note: Annotation processing is enabled because one or more processors were found
+    [javac]   on the class path. A future release of javac may disable annotation processing
+    [javac]   unless at least one processor is specified by name (-processor), or a search
+    [javac]   path is specified (--processor-path, --processor-module-path), or annotation
+    [javac]   processing is enabled explicitly (-proc:only, -proc:full).
+    [javac]   Use -Xlint:-options to suppress this message.
+    [javac]   Use -proc:none to disable annotation processing.
+     [echo] Main compilation finished
+
+compileTest:
+    [mkdir] Created dir: /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/build/test
+    [javac] Compiling 0 source files to /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/build/test
+     [echo] Test compilation finished
+
+test:
+     [echo] Running JUnit 5 tests...
+     [java] 
+     [java] Thanks for using JUnit! Support its development at https://junit.org/sponsoring
+     [java] 
+     [java] ╷
+     [java] ├─ JUnit Jupiter ✔
+     [java] ├─ JUnit Vintage ✔
+     [java] └─ JUnit Platform Suite ✔
+     [java] 
+     [java] Test run finished after 10 ms
+     [java] [         0 containers found      ]
+     [java] [         0 containers skipped    ]
+     [java] [         0 containers started    ]
+     [java] [         0 containers aborted    ]
+     [java] [         0 containers successful ]
+     [java] [         0 containers failed     ]
+     [java] [         0 tests found           ]
+     [java] [         0 tests skipped         ]
+     [java] [         0 tests started         ]
+     [java] [         0 tests aborted         ]
+     [java] [         0 tests successful      ]
+     [java] [         0 tests failed          ]
+     [java] 
+     [java] WARNING: Delegated to the 'execute' command.
+     [java]          This behaviour has been deprecated and will be removed in a future release.
+     [java]          Please use the 'execute' command directly.
+
+jar:
+      [jar] Building jar: /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/dist/antIvy_basic_demo.jar
+     [echo] Jar created at dist/antIvy_basic_demo.jar
+
+build:
+     [echo] Full build completed.
+
+BUILD SUCCESSFUL
+Total time: 0 seconds
 ```
 
+Great! Our build task works! The src and test files are compiled, and a .jar artifact is created!
 
+Now, let's test the `runClient` task:
 
+```
+vitorbarros@Mac antivy_basic_demo % ant runClient
+Buildfile: /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/build.xml
 
+init:
+     [echo] Project directories created!
+
+compile:
+    [javac] Compiling 5 source files to /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/build
+    [javac] Note: Annotation processing is enabled because one or more processors were found
+    [javac]   on the class path. A future release of javac may disable annotation processing
+    [javac]   unless at least one processor is specified by name (-processor), or a search
+    [javac]   path is specified (--processor-path, --processor-module-path), or annotation
+    [javac]   processing is enabled explicitly (-proc:only, -proc:full).
+    [javac]   Use -Xlint:-options to suppress this message.
+    [javac]   Use -proc:none to disable annotation processing.
+     [echo] Main compilation finished
+
+runClient:
+     [java] java.net.ConnectException: Connection refused
+     [java]     at java.base/sun.nio.ch.Net.connect0(Native Method)
+     [java]     at java.base/sun.nio.ch.Net.connect(Net.java:589)
+     [java]     at java.base/sun.nio.ch.Net.connect(Net.java:578)
+     [java]     at java.base/sun.nio.ch.NioSocketImpl.connect(NioSocketImpl.java:583)
+     [java]     at java.base/java.net.SocksSocketImpl.connect(SocksSocketImpl.java:327)
+     [java]     at java.base/java.net.Socket.connect(Socket.java:751)
+     [java]     at java.base/java.net.Socket.connect(Socket.java:686)
+     [java]     at java.base/java.net.Socket.<init>(Socket.java:555)
+     [java]     at java.base/java.net.Socket.<init>(Socket.java:324)
+     [java]     at basic_demo.ChatClient.run(Unknown Source)
+     [java]     at java.base/java.lang.Thread.run(Thread.java:1583)
+
+BUILD SUCCESSFUL
+Total time: 4 seconds
+```
+
+It also works! It didn't materialize in anything because we don't have a server running, but we can attest that the build of this task was successful.
+
+Awesome! We successfully translated this Gradle build to Ant. Let's add the other requested functionalities now!
 
 #### Step 2: Add a new runServer Ant task to execute the chat server
 
-##### Description of the functionality
+We now need to add a task that sets up a running chat server on port 89001.
+
+This task is in every way similar to the runClient task, but we just need to switch the class to be executed and provide only the port as an argument:
+
+```xml
+<target name="runServer" depends="compile">
+<java classname="basic_demo.ChatServerApp" fork="true">
+    <classpath>
+        <!-- compiled classes root -->
+        <pathelement path="${build.dir}"/>
+        <!-- all jars in lib/ -->
+        <fileset dir="${lib.dir}" includes="**/*.jar"/>
+    </classpath>
+    <!-- fixed arguments -->
+    <arg value="59001"/>
+</java>
+</target>
+```
+
+This task compiles the project (if needed) and then runs the basic_demo.ChatServerApp class with the project’s classpath, starting the server on port 59001.
 
 #### Step 3: Add a unit test and update the Ant build
 
-##### Description of the functionality
+For this step we are requested to implement a unit test and update the ant build.
 
-##### Managing dependencies
+In the process of recreating a full Gradle build we already implemented our JUnit 5 dependencies and a `compileTest` and `test` tasks!
+
+So, the last thing to do is to add a unit test to one of our classes and make sure that our `test` task succeeds!
+
+To prove that our tasks work, and in similar fashion to Chapter 1 of this assignment, we decided to create a test to our App class that always passes. So, we created a simple sum test that ensures that we always have a valid return:
+
+```java
+package basic_demo;
+
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class AppTest {
+
+    @Test
+    void testSoma() {
+        int a = 20;
+        int b = 20;
+        int c = a + b;
+
+        assertEquals(40, c);
+    }
+}
+```
+Looks good! Lets run the `ant test` task and see our output:
+
+```bash
+Buildfile: /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/build.xml
+
+init:
+     [echo] Project directories created!
+
+compile:
+    [javac] Compiling 5 source files to /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/build
+    [javac] Note: Annotation processing is enabled because one or more processors were found
+    [javac]   on the class path. A future release of javac may disable annotation processing
+    [javac]   unless at least one processor is specified by name (-processor), or a search
+    [javac]   path is specified (--processor-path, --processor-module-path), or annotation
+    [javac]   processing is enabled explicitly (-proc:only, -proc:full).
+    [javac]   Use -Xlint:-options to suppress this message.
+    [javac]   Use -proc:none to disable annotation processing.
+     [echo] Main compilation finished
+
+compileTest:
+    [mkdir] Created dir: /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/build/test
+    [javac] Compiling 1 source file to /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/build/test
+    [javac] Note: Annotation processing is enabled because one or more processors were found
+    [javac]   on the class path. A future release of javac may disable annotation processing
+    [javac]   unless at least one processor is specified by name (-processor), or a search
+    [javac]   path is specified (--processor-path, --processor-module-path), or annotation
+    [javac]   processing is enabled explicitly (-proc:only, -proc:full).
+    [javac]   Use -Xlint:-options to suppress this message.
+    [javac]   Use -proc:none to disable annotation processing.
+     [echo] Test compilation finished
+
+test:
+     [echo] Running JUnit 5 tests...
+     [java] 
+     [java] Thanks for using JUnit! Support its development at https://junit.org/sponsoring
+     [java] 
+     [java] ╷
+     [java] ├─ JUnit Jupiter ✔
+     [java] │  └─ AppTest ✔
+     [java] │     └─ testSoma() ✔
+     [java] ├─ JUnit Vintage ✔
+     [java] └─ JUnit Platform Suite ✔
+     [java] 
+     [java] Test run finished after 33 ms
+     [java] [         4 containers found      ]
+     [java] [         0 containers skipped    ]
+     [java] [         4 containers started    ]
+     [java] [         0 containers aborted    ]
+     [java] [         4 containers successful ]
+     [java] [         0 containers failed     ]
+     [java] [         1 tests found           ]
+     [java] [         0 tests skipped         ]
+     [java] [         1 tests started         ]
+     [java] [         0 tests aborted         ]
+     [java] [         1 tests successful      ]
+     [java] [         0 tests failed          ]
+     [java] 
+     [java] 
+     [java] WARNING: Delegated to the 'execute' command.
+     [java]          This behaviour has been deprecated and will be removed in a future release.
+     [java]          Please use the 'execute' command directly.
+
+BUILD SUCCESSFUL
+Total time: 0 seconds
+```
+Cool! The `test` task ran the init task (to ensure the correct folder strucuture), then compiled both the src and test classes and then ran the JUnit 5 tests successfully!
 
 #### Step 4: Add a new task to back up the source files of the app
 
-##### Description of the functionality
+Okay, let's move forward and create a task that backs up the src directory to a new folder called backup. We will need to use the <copy> task for this implementation:
+
+```xml
+<!-- ==== Backup src directory ==== -->
+<target name="backupSrc" description="Copies the contents from src to a new folder">
+    <!-- doFirst equivalent -->
+    <echo message="Backing up src"/>
+
+    <!-- Copy 'src' to 'backup' -->
+    <copy todir="backup">
+        <fileset dir="src"/>
+    </copy>
+
+    <!-- doLast equivalent -->
+    <echo message="Backup complete! :)"/>
+</target>
+```
+
+So, we created a `backupSrc` task that delivers a message "Backing up src" before starting the process, copies the contents from src to the backup directory and finishes by delivering a "Backup complete! :)" message.
+
+Let's run `ant backupSrc`:
+
+```bash
+Buildfile: /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/build.xml
+
+backupSrc:
+     [echo] Backing up src
+     [copy] Copying 6 files to /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/backup
+     [echo] Backup complete! :)
+     
+BUILD SUCCESSFUL
+Total time: 0 seconds
+```
+
+Cool, now we have a backup directory with the contents of our src directory!
+
+Moving on to...
 
 #### Step 5: Add a new task to create a Zip archive of the backup of the app
 
-##### Description of the functionality
+THe last task to implement is an `archive` task, that depends on the `backupSrc` task, that compresses the backup folder into a Zip archive. We will need to use a <zip> task inside our target and we will be placing our archive on the dist/ folder. For that we implemented:
+
+```xml
+<!-- ==== Zip backup directory ==== -->
+<target name="archive" description="Backups archive to a Zip file" depends="backupSrc">
+    <!-- doFirst equivalent -->
+    <echo message="Archiving..."/>
+
+    <!-- Generate a timestamp -->
+    <tstamp>
+        <format property="timestamp" pattern="yyyyMMdd_HHmmss"/>
+    </tstamp>
+
+    <!-- Destination Directory -->
+    <property name="archive.dir" value="dist"/>
+    <mkdir dir="${archive.dir}" />
+
+    <!-- Zips the archive -->
+    <zip destfile="${archive.dir}/backup_${timestamp}.zip">
+        <fileset dir="backup"/>
+    </zip>
+
+    <!-- doLast equivalent -->
+    <echo message="Archiving completed! :)"/>
+</target>
+```
+
+In summary: 
+
+- we created an task named `archive` that depends on the task `backupSrc` (because we need something to archive!);
+- afterwards we decided to spice up this task by generating a timestamp to be inserted in our generated Zip file;
+- we set a property called "archive.dir" with the value "dist" and a <mkdir> task to create our destination directory;
+- We zipped the backup folder with a <zip> task;
+- And we printed status messages on the beggining and end of the task.
+
+Let's run `ant archive`:
+
+```bash
+Buildfile: /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/build.xml
+
+backupSrc:
+     [echo] Backing up src
+     [copy] Copying 6 files to /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/backup
+     [echo] Backup complete! :)
+
+archive:
+     [echo] Archiving...
+      [zip] Building zip: /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/dist/backup_20251207_214929.zip
+     [echo] Archiving completed! :)
+
+BUILD SUCCESSFUL
+Total time: 0 seconds
+```
+
+Nice! it firstly executed the `backupSrc` task and then the `archive` task, creating a brand new `backup_20251207_214929.zip` inside our dist/ folder!
 
 ### Last Considerations
 
+In contrast to Gradle's last considerations regarding the guarantee of the correct Gradle wrapper and JDK toolchain versions without requiring manual installation, Ant has nothing as automatic or standardized.
+
+There is no "Ant wrapper", which means that each developer an CI needs to install Ant manually and manage carefully the versions they are working on.
+
+However, it's possible to generate scripts that will download an appropriate version of Ant, but that is **not** a built-in Ant functionality.
+
 ### Summary of part 1 of CA2 - Ant
+
+All done! With this Ant tutorial we learned:
+
+- How to translate a Gradle-based Java project into an Ant build using `build.xml`.
+- How to structure an Ant project with folders like `src/`, `build/`, `dist/`, `lib/`, and `backup/`.
+- How to create core Ant tasks (targets) such as `init`, `clean`, `compile`, `test`, `runClient`, `runServer`, `backupSrc`, and `archive`.
+- How to use built-in Ant tasks like `<javac>`, `<java>`, `<copy>`, `<mkdir>`, `<delete>`, and `<zip>` to automate the build, testing, running, and archiving of the app.
+- That Ant does **not** provide a Wrapper or JDK Toolchain, so Java and Ant versions must be managed manually by the developer or environment.
 
 ## Converting a Spring Boot application from Maven to Ant (with Ivy)
 
