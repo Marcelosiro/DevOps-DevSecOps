@@ -791,9 +791,9 @@ For this section of the assignment, the issues will include:
          6. Implement a `Copy` task to copy the configuration files (*.properties) to the deployment folder, using a ReplaceTokens filter to inject properties like the current build timestamp or project version;
          7. Test the success of the deployToDev task.
       2. `runFromDistribution`
-         1. Implement a `runFromDistribution` task that depends on the `installToDisk` task and that determines the OS and runs the generated distribution script (bin/app for Linux/MacOS or bin/app.bat for Windows).
+         1. Implement a `runFromDistribution` task that depends on the `installDist` task and that determines the OS and runs the generated distribution script (bin/app for Linux/MacOS or bin/app.bat for Windows).
       3. `ZipJavadoc`
-         1. Implemente a `ZipJavadoc` task that depends on the `javadoc` task and that generates the application documentation and packages it into a ZIP file to deployment/dev
+         1. Implement a `ZipJavadoc` task that depends on the `javadoc` task and that generates the application documentation and packages it into a ZIP file to deployment.
 
 The majority of the changes should be made in the `build.gradle` file, which is the main configuration file for Gradle. It will define how the application is built, tested, and ran. It's also where dependencies and tasks are configured, and it's functionality expanded.
 
@@ -805,12 +805,61 @@ Okay, we have our game plan. Time to get out and implement!
 
 #### Step 1: Create local branches in Git and push them to a remote repo
 
-This step is pretty self-explanatory, and it's similar to what we did before (applied to part2, of course!). We recommend you to consult the [corresponding step in the part 1 of this assignment](#step-1-_create-local-branches-and-push-them-to-remote_).
+*This issue was allocated to Vítor Hugo Barros*
+
+This step is pretty self-explanatory, and it's in every way similar to what we did before (apply it to part2, of course!). We recommend you to consult the [corresponding step in the part 1 of this assignment](#step-1-_create-local-branches-and-push-them-to-remote_).
 
 #### Step 2: Understanding how the Maven application runs
 
+*This issue was allocated to Vítor Hugo Barros*
+
+After downloading the Maven Spring Boot application, we just ran the command `../mvnw spring-boot:run` from inside the links folder. This command compiles the project, starts the Spring Boot embedded server (Tomcat), and loads all the necessary beans, repositories, controllers and other pieces necessary to run the application.
+
+Now, our application should be up and running! To verify that, we only need to open our browser and test the REST endpoint in http://localhost:8080/employees.
+
+And we verify that this list of employees is present in that URL:
+
+```
+{
+  "_embedded": {
+    "employees": [
+      {
+        "id": 1,
+        "firstName": "Bilbo",
+        "lastName": "Baggins",
+        "role": "burglar",
+        "name": "Bilbo Baggins",
+        "_links": {
+          "self": { "href": "http://localhost:8080/employees/1" },
+          "employees": { "href": "http://localhost:8080/employees" }
+        }
+      },
+      {
+        "id": 2,
+        "firstName": "Frodo",
+        "lastName": "Baggins",
+        "role": "thief",
+        "name": "Frodo Baggins",
+        "_links": {
+          "self": { "href": "http://localhost:8080/employees/2" },
+          "employees": { "href": "http://localhost:8080/employees" }
+        }
+      }
+    ]
+  },
+  "_links": {
+    "self": { "href": "http://localhost:8080/employees" }
+  }
+}
+```
+
+This means that our Maven Spring Boot application runs!
+
+It seems extremely simple but, as we soon will realise, to translate this seemingly basic functionality into a Gradle build will require some sensible analysis and configurations. That being said let's move in to...
 
 #### Step 3: Convert the Maven build into a Gradle build
+
+*This issue was allocated to Vítor Hugo Barros*
 
 Okay, this where the fun starts. After our initial [setup](#initial-setup-1), we have the example project downloaded in our machine, and we are ready to start translating from Maven to Gradle.
 
@@ -1532,9 +1581,9 @@ allprojects {
 
 So, by adding this code block we are defining, that all the modules in this Gradle build will have version 1.0.0.
 
-###### Final build.gradle
+###### Updated build.gradle
 
-After all these changes, our full build.gradle file will look like this:
+After all these changes, our updated build.gradle file will look like this:
 
 ```groovy
 /*
@@ -1724,6 +1773,9 @@ We guaranteed that both the `./gradlew bootRun` and `./gradlew run` commands ini
 Since we have our affairs in order, let's expand our functionalities!
 
 #### Step 4: Creating a custom task named deployToDev
+
+*This issue was allocated to Marcelo Rocha*
+
 
 All right, we are ready to move on to the next part of this assignment and start to expand the functionalities of our Gradle build. We need to create a custom task named deployToDev that will perform several different tasks in a predetermined sequence (We will need to apply some `mustRunAfter` and `dependsOn` commands).
 
@@ -2195,13 +2247,13 @@ import java.text.SimpleDateFormat //This is a standard Java Class
 import org.apache.tools.ant.filters.ReplaceTokens //This is an Ant Filter class
 ```
 
-This task is now ready to operate!
+This task is now ready to execute!
 
 ##### Implement a deployToDev task
 
 This is our last, and to be fair, the simpler task to implement.
 
-This is and "orchestrator" task, in the sense that it doesn't perform any actions by itself, but that it invokes a series of tasks in a particular order to obtain it's pipeline goal.
+This is and "orchestrator" task, in the sense that it doesn't perform any actions by itself, but that it invokes a series of tasks in a particular order to obtain its pipeline goal.
 
 So for that, we coded:
 
@@ -2244,12 +2296,191 @@ build/
     └── application.properties             # With token replaced provided by copyConfigurations
 ```
 
-##### Updated build.gradle
+Ready for some more extra functionalities? It's time for...
 
-Our updated build.gradle file will look like this:
+#### Step 5: Creating a custom task named runFromDistribution
+
+*This issue was allocated to Vítor Hugo Barros*
+
+In this step, we are asked to implement a `runFromDistribution` task that depends on the `installDist` task and that determines the OS and runs the generated distribution script (bin/app for Linux/MacOS or bin/app.bat for Windows).
+
+___
+
+##### Description of the functionality
+
+Let's break this down in smaller chunks to understand what is required.
+
+The `application` plugin `installDist` task creates a standalone directory with our application ready to run. It: 
+
+- copies our `build` JAR (from `bootJar` or `jar`); 
+- copies all the runtime dependencies; 
+- generates OS-specific start scripts (.bat files for Windows and a shell script for Unix-based systems, like Linux or MacOS);
+- Organizes everything in a self-contained folder (build/install/<project-name>/) so that the app can run without Gradle.
+
+So, this is basically a distribution layout pipeline for our app.
+
+What we want from the `runFromDistribution` task, is to detect automatically which OS we are operating in and run the application using the correct OS start script.
+
+___
+
+##### Implementing runFromDistribution task
+
+To assure all the requested features, we implemented this task in our build.gradle file:
+
+```groovy
+
+import org.gradle.internal.os.OperatingSystem
+
+task runFromDistribution(type: Exec) {
+    group = 'DEVOPS'
+    description = 'Runs the application using the generated distribution scripts'
+
+    dependsOn installDist
+
+    // Determine the OS
+    def os = OperatingSystem.current()
+    def script = os.isWindows() ? "bin/${project.name}.bat" : "bin/${project.name}"
+
+    // Set the working directory to the installation directory
+    workingDir "$buildDir/install/${project.name}"
+
+    // Command to execute
+    commandLine script
+
+    doFirst {
+        println "Running application in $os using script: $script"
+    }
+}
+```
+
+We have our usual suspects: group and description of the task and a dependsOn installDist (as we already uncovered before).
+
+Now, for the interesting parts:
+
+```groovy
+// Determine the OS
+def os = OperatingSystem.current()
+def script = os.isWindows() ? "bin/${project.name}.bat" : "bin/${project.name}"
+```
+
+This block of code is doing two things. Firstly, it's declaring a variable (def) named os, where we detect the operating system by using Gradle's own OS detection.
+
+Lastly, it's executing a ternary operator (basically a compact way of writing an if-else statement in a single line). So, if the condition os.isWindows() is true (if the current OS is Widows), it will define a variable named `script` as "bin/${project.name}.bat", else it will define the variable as "bin/${project.name}".
+
+___
+
+```groovy
+import org.gradle.internal.os.OperatingSystem
+```
+In order to have access to Gradle's own OS detection functionality from the previous block, we need to add an import statement to our build.gradle file, or otherwise we won't be able to define the os variable.
+
+___
+
+```groovy
+// Set the working directory to the installation directory
+workingDir "$buildDir/install/${project.name}"
+
+// Command to execute
+commandLine script
+```
+
+After the variable `script` is defined, the task sets the working directory to the installation directory "$buildDir/install/${project.name}" (in our case, it will something like build/install/app)
+
+Afterwards, and since we are in the correct working directory, it will simply execute the value of the script variable (either bin/${project.name}.bat or bin/${project.name}).
+
+In the end we get a "Running application in $os using script: $script" message, that informs us of our current OS and the appropriate script that was chosen for execution.
+
+___
+
+##### Summary
+
+So, by running the command `./gradlew runFromDistribution` we:
+
+- build our application distribution (via installDist);
+- detect the current OS;
+- pick the correct startup script;
+- ensure the environment is correct (working directory);
+- run the app using that script.
+
+Another functionality successfully implemented!
+
+#### Step 6: Creating a custom task named ZipJavadoc
+
+*This issue was allocated to Vítor Hugo Barros*
+
+For the last task requested for the part 2 of this assigment, we need to implement a `zipJavadoc` task, that depends on the `javadoc` task, and that generates the application documentation and packages it into a Zip file to the deployment directory.
+
+##### Description of the functionality
+
+Ok, let's analyse the functionalities need of the two main players in this task: the `java` plugin `javadoc` task and our own custom task.
+
+The `javadoc` task generates HTML documentation for our Java source code by running the JDK’s javadoc tool. It stores all the info in build/docs/javadoc/ by default, and it includes documentation about classes, methods, constructors, fields, parameter documentation, among other relevant project information.
+
+Our own `zipJavadoc` task is expected to package all the generated files from the `javadoc` task into a Zip file. We decided to put the generated ZIP file in the build/deployment/dev directory.
+
+##### Implementing ZipJavadoc task
+
+To ensure all the requested functionalities, we implemented the following task in our build.gradle file:
+
+```groovy
+task zipJavadoc (type: Zip) {
+    group = 'DEVOPS'
+    description = 'Generates the Javadoc of the project and packages the output into a zip file to deployment/'
+
+    dependsOn javadoc
+
+    from("$buildDir/docs")
+    archiveFileName = "${project.name}-${version}-javadoc.zip"
+    destinationDirectory = file("$buildDir/deployment")
+
+    doFirst {
+        println "Packaging Javadoc into $archiveFileName..."
+    }
+
+    doLast {
+        println "Javadoc packaged successfully at $destinationDirectory/$archiveFileName"
+    }
+
+}
+```
+
+This is a task of the Zip type, which is a task that knows how to collect files, compress them and output a .zip archive.
+
+Before the Zip begins, we have a doFirst block that prints a "Packaging Javadoc into $archiveFileName..." message.
+
+Then, we continue with the normal house cleaning of group and description of the task and stated that the zipJavadoc depends on the javadoc task (there is nothing to compress if javadoc is not ran before!).
+
+Then, we selected our source files to include, which in this case is everything inside the `javadoc` task generated $buildDir/docs (in our project, build/docs).
+
+Afterwards we name the output Zip (${project.name}-${version}-javadoc.zip), which will produce an output with the project name and current version (something like app-1.0.0.-javadoc.zip).
+
+Then we define where to place the Zip file. As we mentioned before we want our destination directory to be $buildDir/deployment, which in our case is build/deployment.
+
+In the end, we have a doLast block that outputs a "Javadoc packaged successfully at $destinationDirectory/$archiveFileName" message, showing the exact path of the created archive.
+
+___
+
+##### Summary
+
+By running the command `./gradlew zipJavadoc` we:
+
+- run the Javadoc generator (javadoc task);
+- collect the generated documentation from build/docs/;
+- package it into a Zip file with the project name and current version;
+- save the Zip in build/deployment/
+- print status messages before and after the task.
+
+And this was the last requested functionality for the part 2 of this assignment!
+
+### Last Considerations
+
+#### Updated build.gradle
+
+After all the extra new tasks, our final build.gradle file will take this form:
 
 ```groovy
 import java.text.SimpleDateFormat
+import org.gradle.internal.os.OperatingSystem
 import org.apache.tools.ant.filters.ReplaceTokens
 
 
@@ -2389,25 +2620,50 @@ task deployToDev {
     }
 
 }
+
+task runFromDistribution(type: Exec) {
+    group = 'DEVOPS'
+    description = 'Runs the application using the generated distribution scripts'
+
+    dependsOn installDist
+
+    // Determine the OS
+    def os = OperatingSystem.current()
+    def script = os.isWindows() ? "bin/${project.name}.bat" : "bin/${project.name}"
+
+    // Set the working directory to the installation directory
+    workingDir "$buildDir/install/${project.name}"
+
+    // Command to execute
+    commandLine script
+
+    doFirst {
+        println "Running application in $os using script: $script"
+    }
+}
+
+
+task zipJavadoc (type: Zip) {
+    group = 'DEVOPS'
+    description = 'Generates the Javadoc of the project and packages the output into a zip file to deployment/'
+
+    dependsOn javadoc
+
+    from("$buildDir/docs")
+    archiveFileName = "${project.name}-${version}-javadoc.zip"
+    destinationDirectory = file("$buildDir/deployment")
+
+    doFirst {
+        println "Packaging Javadoc into $archiveFileName..."
+    }
+
+    doLast {
+        println "Javadoc packaged successfully at $destinationDirectory/$archiveFileName"
+    }
+
+}
 ```
-
-Looking good! Ready for some more extra functionalities? It's time for...
-
-#### Step 5: Creating a custom task named runFromDistribution
-
-
-
-##### Description of the functionality
-
-#### Step 6: Creating a custom task named ZipJavadoc
-
-##### Description of the functionality
-
-#### Step 7: Add a new task to back up the source files of the app
-
-#### Step 8: Add a new task to create a Zip archive of the backup of the app
-
-### Last Considerations
+___
 
 ### Summary of part 2 of CA2 - Gradle
 
