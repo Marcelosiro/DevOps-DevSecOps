@@ -119,7 +119,9 @@ Build tools are applications that automate the compilation, testing, packaging, 
 
 These tools simplify development by defining tasks and workflows that run consistently, managing dependencies, executing tests automatically, and reducing repetitive work.
 
-So, essentialy
+So, essentially, build tools make complex development processes predictable, repeatable, and scalable. They help developers focus more on writing code and less on managing the mechanics of building and delivering software. Whether you’re working alone or on a large team, build tools ensure that everyone follows the same build process—resulting in cleaner, safer, and more maintainable projects.
+
+So, a standard build process from code to deployment could look a lot like this:
 
 ```
           ┌────────────────────────┐
@@ -153,15 +155,39 @@ So, essentialy
 
 Now that we understand the role of build tools, we can take a closer look at Gradle, one of the most modern and flexible build systems used in the Java ecosystem.
 
-Gradle is a build automation tool valued for its flexibility in building software, that streamlines compiling, linking, packaging, testing, and deploying code, making the development process more consistent and reliable.
+Gradle was originally conceived by Hans Dockter, who aimed to create a modern, flexible build automation tool to overcome the limitations of Ant and Maven by combining powerful scripting with efficient, incremental builds for large-scale projects.
 
-It supports languages like Java, Scala, Groovy, Android, and C/C++. Unlike XML-based tools, it uses a Groovy-based or Kotlin-based Domain-Specific Language (DSL), making it easy to define and customize tasks. Gradle enables developers to efficiently build, test, and deploy software across multiple platforms.
+Gradle is valued for its flexibility in building software, that streamlines compiling, linking, packaging, testing, and deploying code, making the development process more consistent and reliable.
+
+It supports languages like Java, Scala, Groovy, Android, and C/C++. Unlike XML-based tools, it uses a Groovy-based or Kotlin-based Domain-Specific Language (DSL), making it easy to define and customize build logic in tasks. Its DSL encourages a declarative style, allowing developers to describe what should happen in the build rather than manually scripting every step. Gradle enables developers to efficiently build, test, and deploy software across multiple platforms.
+
+> Fun Fact: Founder and CEO Hans Dockter has said that he originally wanted to name the project "Cradle". However, to make the name unique and less "diminutive" he instead chose "Gradle", taking the "G" from the use of Groovy.
+ 
+___
+
+### The build.gradle configuration file
+
+Gradle organizes a build around **tasks**. A task represents a single build operation — for example, compiling code, running tests, creating a JAR, or generating documentation. Tasks can depend on other tasks, forming a directed graph of actions that Gradle executes automatically in the correct order. The extensive **plugin ecosystem** provides prebuilt tasks for common operations, reducing the need for boilerplate configuration.
+
+Gradle supports two DSLs for writing build scripts: **Groovy** and **Kotlin**.
+- **Groovy DSL** is more concise and flexible, with a dynamic syntax that is forgiving and widely used in existing projects.
+- **Kotlin DSL** is statically typed, providing better IDE support, autocompletion, and compile-time safety, making it easier to catch errors before running the build.
+
+#### Dependency management
+
+Gradle natively manages dependencies through **repositories**, such as Maven Central. Declaring dependencies in `build.gradle` automatically downloads the required libraries and adds them to the **classpath**.
+
+A **classpath** in Gradle (and Java) is the set of locations where the JVM or compiler looks for `.class` files and JARs. Gradle automatically constructs and manages the classpath for all tasks, streamlining compilation, testing, and execution.
 
 ___
 
-### A Typical Gradle Project Layout
+### A typical Gradle project layout
 
-To get a clearer picture of a Gradle project, it’s helpful to see how a typical Gradle directory layout. Gradle projects follow a clear directory structure that separates source code, test code, resources, build outputs, and configuration files. This makes it easy to find what we need, keeps things tidy, and helps Gradle handle compilation, testing, and packaging smoothly.
+To get a clearer picture of a Gradle project, it’s helpful to see how a typical Gradle directory layout.
+
+Gradle blends both declarative and imperative paradigms, allowing developers to declare what the build should do while still enabling imperative logic when fine-grained customization is needed.
+
+So, by convention, Gradle projects follow a clear directory structure that separates source code, test code, resources, build outputs, and configuration files. This makes it easy to find what we need, keeps things tidy, and helps Gradle handle compilation, testing, and packaging smoothly.
 
 Here’s a visual overview of a standard Gradle project layout:
 ```bash
@@ -190,38 +216,45 @@ my-gradle-project/
 ├── build/                                   # Generated files (compiled classes, JARs, reports)
 └── libs/                                    # Optional: manually added libraries
 ```
-Key concepts in this layout:
-- `src/main/java`this is where your main application code lives, the part that actually runs in production;
-- `src/main/resources` stores supporting files like configuration, images, or any other resources that our app needs;
-- `src/test/java` contains our test code (JUnit, etc.), kept separate from the main code for clarity and proper compilation;
-- `gradle/wrapper` and `gradlew` makes sure everyone uses the same Gradle version, so builds stay consistent and version conflicts are avoided;
-- `build/`is a folder that Gradle generates automatically for compiled classes, JARs, reports, and other build artifacts;
-- `libs/` contains libraries that we can add manually, but for bigger projects it’s better to use repositories like Maven Central to manage dependencies automatically.
+
+The key directories in this layout include:
+- `src/main/java`: this is where your main application code lives, the part that actually runs in production;
+- `src/main/resources`: stores supporting files like configuration, images, or any other resources that our app needs;
+- `src/test/java`: contains our test code (JUnit, etc.), kept separate from the main code for clarity and proper compilation;
+- `gradle/wrapper` and `gradlew`: to make sure that everyone uses the same Gradle version (the "wrapper" around the project), so builds stay consistent and version conflicts are avoided;
+- `build/`: is a folder that Gradle generates automatically for compiled classes, JARs, reports, and other build artifacts;
+- `libs/` contains libraries that we can add manually, but for bigger projects it’s better to use repositories like Maven Central to resolve and manage dependencies automatically.
 ___
 
-### Understanding the Key Directories
+### Understanding the key directories
 
 ####  Our Main Application Code
-`src/main/java` gradle compiles the Java files in this directory into `.class` files, which are later packaged into JARs, WARs, or other distributions depending on our project type. By keeping main code separate from tests and resources, Gradle can clearly understand what should be included in production builds.
 
-For example, in a chat application, all classes responsible for handling messages, connections, or data models belong here. It’s important not to mix test code here and void temporary or experimental code.
+`src/main/java` gradle compiles the Java files (`.java`) in this directory into `.class` files, which are later packaged into JARs, WARs, or other distributions depending on our project type. By keeping the main code separate from tests and resources, Gradle can clearly understand what should be included in production builds.
+
+For example, in a chat application (like the one we will be workin on soon!), all classes responsible for handling messages, connections, or data models belong here. It’s important not to mix test code here and void temporary or experimental code.
 
 #### Our Test Code
-`src/test/java` all unit tests and integration tests go in this folder. Gradle treats this folder differently from main code, it compiles tests separately and it runs them automatically when we execute:
-```
+
+`src/test/java` all unit tests and integration tests go in this folder. Gradle treats this folder differently from main code, it compiles tests separately, and it runs them automatically when we execute:
+
+```bash
 ./gradlew test
 ```
-The tests are kept separate to ensure that they do not interfere with production code and allows for cleaner builds. This folder can include JUnit or TestNG tests, and even experimental implementations or test utilities. By structuring our tests correctly, we make it easier for other developers to understand what is tested and how.
+
+The tests are kept separate to ensure that they do not interfere with the production code and allows for cleaner builds. This folder can include JUnit or TestNG tests, and even experimental implementations or test utilities. By structuring our tests correctly, we make it easier for other developers to understand what is tested and how.
 ___
 
-### Application Resources
+### Application resources
 `src/main/resources` folder is where we put all the extra files our application needs at runtime, such as configuration files, templates, icons, or any other non-Java files. Gradle will automatically add everything in this folder to the application’s classpath, meaning our program can load these files without any special setup.
 
-`src/test/resources` folder works in the same way, but it contains only resources for testing, like mock data, sample inputs or any files our tests rely. This clear distinction ensures that testing artifacts don’t leak into production code, keeping the project clean and organized.
-___
-### Generated Files and Build Outputs
+> A classpath is the list of locations (folders or JAR files) that Java uses to find the classes and libraries needed to compile or run a program.
 
-`build/` folder is fully managed by Gradle, is Gradle's own workspace. It stores compiled `.class` files, packaged JARs, test reports, and other outputs. Developers typically don’t edit this folder manually.
+`src/test/resources` folder works in the same way, but it contains only resources for testing, like mock data, sample inputs or any files our tests rely on. This clear distinction ensures that testing artifacts don’t leak into production code, keeping the project clean and organized.
+___
+### Generated files and Build Outputs
+
+`build/` folder is fully managed by Gradle, is Gradle's own workspace. It stores compiled `.class` files, packaged JARs, test reports, and other outputs. Developers typically don’t edit this folder manually (that's the job for Gradle tasks!).
 
 Gradle creates it, fills it, cleans it, and recreates it whenever needed, ensuring that every build starts fresh, using the latest code and resources. This avoids problems caused by leftover files from previous builds and keeps the build process predictable and reproducible.
 
@@ -236,53 +269,67 @@ However, for larger projects, Gradle’s built-in dependency system is a much be
 ___
 ### Gradle Wrapper
 
-The Gradle Wrapper ensures that a project always uses a specific Gradle version, regardless of what’s or if it's installed on a developer’s machine. It consists of a few files included in the project that automatically download and run the correct version when executing tasks.
+The Gradle Wrapper is a small script and set of supporting files included in a project that allows anyone to build the project with a specific version of Gradle without having to install Gradle manually on their machine. It consists of a few files included in the project that automatically download and run the correct version when executing tasks.
+
+it consists of:
+
+- gradlew / gradlew.bat : scripts for Unix/Linux/macOS and Windows, respectively, that invoke Gradle;
+- gradle/wrapper/gradle-wrapper.jar — the executable wrapper JAR;
+- gradle/wrapper/gradle-wrapper.properties — configuration file specifying the Gradle version to use.
 
 This makes it easy to share projects with developers who don’t have Gradle installed, ensures reproducible builds, and helps teams avoid version conflicts, guaranteeing that everyone builds and runs the project consistently.
+
+To sum it up, the key benefits of Gradle are **consistency**, **convenience** and **portability**. And because of this, using the wrapper is the recommended way to run Gradle builds reliably across machines and environments.
 
 <hr style="height:2px; background-color:navajowhite;">
 
 ### Main Gradle Tasks
 
-#### Core Gradle Tasks
+Gradle provides a rich set of tasks that can be executed as part of the build lifecycle. Many of these tasks come from applying plugins, such as the Java plugin, Application plugin, or Distribution plugin, or simply by creating our very own custom tasks. 
+
+Gradle has a rich plugin environment, so if you need a task to perform a certain action... it was probably already implement in a plugin by someone else!
+
+Below there's a list of commonplace tasks, provided internally by Gradle (via its core code or by the `base`plugin), the `java` plugin or the `application` plugin:
+
+#### Core Gradle Tasks (core Gradle and base plugin)
 - `gradle tasks` lists all available tasks in the project;
 - `gradle tasks --all` lists all tasks, including the ones Gradle uses internally;
 - `gradle help` shows general Gradle help information and documentation references;
 - `gradle wrapper` creates or updates the Gradle Wrapper files;
 - `./gradlew <task>` executes any task using the Gradle Wrapper.
 ___
-#### Build lifecycle & Cleaning
+#### Build lifecycle & Cleaning (base, java and application plugins)
 - `gradle build` compiles source code, runs tests, and packages the application into a deliverable file (ex: Jar file);
 - `gradle assemble` creates the application’s build artifacts without running tests (useful for quick builds);
 - `gradle clean` removes the entire build/ directory, ensuring that no old artifacts interfere with the next build; 
 - `gradle clean build` performs a full cleanup and then rebuilds everything from scratch.
 ___
-#### Compilation Tasks
+#### Compilation Tasks (java plugin)
 - `gradle compileJava` compiles all Java source files into `.class` files;
 - `gradle processResources` processes and copies all resource files (ex: `.properties`, `.txt) into the output directory;
 - `gradle classes` generates all compiled classes and processed resources in one step.
 ___
-#### Testing & Verification
+#### Testing & Verification (java plugin)
 - `gradle test` runs all unit tests in the project and generates test reports;
 - `gradle test --info` runs tests with more detailed output (useful for understanding failures or debugging);
 - `gradle test --tests <testName>` runs a specific test class or test method.
 
 ---
-#### Application Execution & Custom Tasks
+#### Application Execution & Custom Tasks (application plugin and custom tasks)
 - `gradle run` runs the application’s main class (if using the Application plugin);
 - `gradle <taskName>` executes any custom task defined in `build.gradle`.
 ___
-#### Debugging, Logging & Diagnostics
+#### Debugging, Logging & Diagnostics (core Gradle)
 - `gradle build --info` shows intermediate-level logs that provide insight into the build process (logs that are more detailed than the default output);
 - `gradle build --debug` prints very detailed logs (useful for debugging complex builds);
 - `gradle build --scan` generates a complete build scan with diagnostics, performance data, and warnings.
 ___
-#### Dependency Management & Inspection
+#### Dependency Management & Inspection (core Gradle)
 - `gradle dependencies` displays the full dependency tree of the project, including transitive dependencies;
 - `gradle dependencyInsight --dependency <name>` shows detailed information about a specific dependency, including conflicts.
 
 ___
-#### Toolchain & Environment Information
+#### Toolchain & Environment Information (core Gradle)
 - `gradle javaToolchain` displays the Java toolchains detected or configured for the project, showing which JDK is being used for builds;
 - `gradle --version` shows the installed Gradle version and the environment it is running on;
 - `gradle properties` lists all project properties, including paths, plugins, and build configuration details.
@@ -761,7 +808,7 @@ ___
 
 Instead of overwriting existing ZIP files,we added an option to generate a new archive each time by including a timestamp in the filename:
 ```groovy
-# Adds a time variable
+// Adds a time variable
 def timestamp = new Date().format("yyyyMMdd_HHmmss")
 
 archiveFileName = "backup_${timestamp}.zip"
@@ -2576,7 +2623,7 @@ If you remember, we did add some replacement tokens [defined in the application.
 
 But, in order for this code to work, we need to apply some import statements to our build.gradle file, so we can have access to the usage of timestamps and the ReplaceTokens filter:
 
-```java
+```groovy
 import java.text.SimpleDateFormat //This is a standard Java Class
 import org.apache.tools.ant.filters.ReplaceTokens //This is an Ant Filter class
 ```
@@ -3727,7 +3774,7 @@ The only "automatic" file output would be for dependencies, but just in case we 
 
 ___
 
-## Main Ant commands
+## Main Ant tasks
 
 As stated previously, Ant itself doesn’t come with “commands” (built-in or plugin tasks) like Gradle or Maven. Everything in Ant is based on tasks and targets that we define in our build.xml.
 
