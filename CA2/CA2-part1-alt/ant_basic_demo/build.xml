@@ -140,7 +140,7 @@
         </tstamp>
 
         <!-- Destination Directory -->
-        <property name="archive.dir" value="dist"/>
+        <property name="archive.dir" value="archive"/>
         <mkdir dir="${archive.dir}" />
 
         <!-- Zips the archive -->
