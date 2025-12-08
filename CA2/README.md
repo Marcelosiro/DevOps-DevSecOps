@@ -43,7 +43,6 @@ This technical report is shaped like a tutorial. We invite the reader to only re
        - [Dependency Management & Inspection](#dependency-management--inspection)
        - [Toolchain & Environment Information](#toolchain--environment-information)
    - [Implementing new functionalities on a Gradle build](#implementing-new-functionalities-on-a-gradle-build)
-     - [Setup]()
      - [Analysis of the problem](#analysis-of-the-problem)
        - [Design of the solution](#design-of-the-solution)
        - [Implementation](#implementation)
@@ -316,6 +315,150 @@ On the terminal, we could run:
 9. git push --tags
 ```
 ___
+#### Explanation of the build.gradle file 
+
+The sample application already includes a working Gradle setup. It handles everything from a basic Java project, compiles the code, pulls in the required libraries, runs the main program, and provides a custom task for starting the chat client.
+
+It also uses the Application Plugin, sets Java 17 through the toolchain, adds Log4J for logging, and builds a fat JAR so the whole app can be run from a single file.
+
+In this explation we will focus mostly on the intend of the code, and during the implementation we will dive into the code:
+
+```groovy
+plugins {
+    // Apply the application plugin to add support for building a Java application
+    id 'application'
+}
+
+// Configure Java toolchain
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17) 
+    }
+}
+
+application{
+    mainClass = 'basic_demo.App'
+}
+
+description = "A trivial Gradle build"
+version = "0.1.0"
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // Use Apache Log4J for logging
+    implementation group: 'org.apache.logging.log4j', name: 'log4j-api', version: '2.11.2'
+    implementation group: 'org.apache.logging.log4j', name: 'log4j-core', version: '2.11.2'
+}
+ 
+jar {
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE // allow duplicates
+
+    manifest {
+        attributes "Main-Class": "basic_demo.App"
+    }
+
+   from {
+        configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+    }
+}
+
+
+task runClient(type:JavaExec, dependsOn: classes){
+    group = "DevOps"
+    description = "Launches a chat client that connects to a server on localhost:59001 "
+  
+    classpath = sourceSets.main.runtimeClasspath
+
+    mainClass = 'basic_demo.ChatClientApp'
+
+    args 'localhost', '59001'
+}
+```
+Explanation:
+
+The build.gradle file starts by applying the application plugin:
+```groovy
+plugins {
+    id 'application'
+}
+```
+- This tells Gradle that the project is a Java application and should be able to run using commands like gradle run.
+
+Defines Java toolchain:
+```groovy
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17)
+    }
+}
+```
+- This ensures that the project always uses Java 17, even if you have a different Java version installed on your machine. 
+
+Then its specified which class Gradle executes first:
+```groovy
+application {
+    mainClass = 'basic_demo.App'
+}
+```
+- This tells Gradle where the main() method is so it knows what to run.
+
+A small description and version:
+```groovy
+description = "A trivial Gradle build"
+version = "0.1.0"
+```
+- Nothing is complicated, this is just project information.
+
+Maven Central it's used to fetch the dependencies:
+```groovy
+repositories {
+    mavenCentral()
+}
+```
+The project dependencies:
+```groovy
+dependencies {
+    implementation 'org.apache.logging.log4j:log4j-api:2.11.2'
+    implementation 'org.apache.logging.log4j:log4j-core:2.11.2'
+}
+```
+- This part tells Gradle which external libraries the project needs in order to work. In this case, the project uses Log4J, a logging framework that lets the application write log messages.
+
+This part configures how the JAR file is built:
+```groovy
+jar {
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE
+
+    manifest {
+        attributes "Main-Class": "basic_demo.App"
+    }
+
+    from {
+        configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+    }
+}
+``` 
+- A "fat JAR" it's created, it bundles all the project’s code and all its dependencies together into one single runnable file `.jar`.
+
+Lastly, a task for running the chat client:
+```groovy
+task runClient(type: JavaExec, dependsOn: classes) {
+    group = "DevOps"
+    description = "Launches a chat client that connects to a server on localhost:59001"
+
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'basic_demo.ChatClientApp'
+    args 'localhost', '59001'
+}
+```
+- This task launches the chat client using gradle. It automatically compiles the code and then runs the ChatClientApp class.
+
+Now that we understand what the project already gives us, we have a good foundation to build on. With this in place, we can start adding the new tasks and features required for CA2.
+
+___
 
 #### Analysis of the problem
 For this assignment, the task is to enhance a basic multithreaded chat server application by developing several Gradle-based features:
@@ -374,7 +517,7 @@ ___
 
 To make it easier to start the chat server during development, we can add a custom Gradle task called`runServer`, to launch the chat server directly from Gradle. This lets us start the server quickly without typing Java commands manually.
 
-```bash
+```groovy
 task runServer(type:JavaExec, dependsOn: classes){
     group = "DevOps"
     description = "Launches a chat server on port 59001"
@@ -397,10 +540,28 @@ We can execute the task with:
 ./gradlew runServer
 ```
 
-If the task fails, first check for typos. Before running it again, we can perform a clean build to avoid issues caused by old files or previous builds:
+The output should look like this:
+```bash
+./gradlew runServer
+> Task :compileJava UP-TO-DATE
+> Task :processResources UP-TO-DATE
+> Task :classes UP-TO-DATE
+
+> Task :runServer
+The chat server is running...
 ```
+
+If the task fails, first check for typos. Before running it again, we can perform a clean build to avoid issues caused by old files or previous builds:
+```bash
 ./gradlew clean build
 ./gradlew runServer
+```
+
+Lastly, we can send the changes to the repository:
+```bash
+git add build.gradle
+git commit -m "Added custom task runServer"
+git push
 ```
 ___
 
@@ -410,7 +571,7 @@ ___
 
 To introduce automated testing into the project, we added support for JUnit 5 and created a simple test to make sure everything is working correctly. Gradle does not run JUnit tests by default, so the first step was to update the `build.gradle` file to include the JUnit dependency and configure Gradle to use the JUnit Platform:
 
-```bash
+```groovy
 implementation group: 'org.junit.jupiter', name: 'junit-jupiter', version: '5.10.0'
 }
 test {
@@ -419,10 +580,7 @@ test {
 ```
 - The first line (implementation...) adds JUnit 5 as a dependency, letting Gradle download the library and include it on the classpath.
 
-- The second part `test {useJUnitPlatform()}` tells Gradle test task to use the JUnit Platform, which is required to run JUnit 5 tests. Without this, Gradle wouldn’t detect `@Test` annotations from JUnit Jupiter. Gradle will automatically compile tests in `src/test/java` and execute them when we run:
-```
-./gradlew test
-```
+- The second part `test {useJUnitPlatform()}` tells Gradle test task to use the JUnit Platform, which is required to run JUnit 5 tests. Without this, Gradle wouldn’t detect `@Test` annotations from JUnit Jupiter. Gradle will automatically compile tests in `src/test/java` and execute them.
 
 After configuring the `build.gradle` script, we can create a new test file named `AppTest.java` inside the test directory:
 ```
@@ -431,7 +589,7 @@ src/test/java/basic_demo/AppTest.java
 
 Inside we add a test. This test itself is simple, serving mainly to confirm that the setup of JUnit works within the project:
 
-```bash
+```java
 package basic_demo;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
@@ -462,10 +620,10 @@ As we said before we should always clean the project and then execute. We can ru
 ./gradlew clean build
 ./gradlew test
 ```
-If the test succeeds, the output sould be something similar to:
+If the test succeeds, the output should be something similar to:
 ```bash
 BUILD SUCCESSFUL
-1 tests passed
+1 test executed, 1 test passed, 0 failed.
 ```
 
 If anything goes wrong check for typos, before testing again, it can help to clean the project first:
@@ -487,7 +645,7 @@ ___
 Now, let’s create a task to copy the project’s source files and save them in a backup folder. For this we added a new Gradle task called `backupSrc`, which uses Gradle’s built-in `Copy` type, which makes copying folders or files to another location simple.
 
 For what we codded:
-```bash
+```groovy
 task backupSrc(type:Copy) {
     group = "DevOps"
     description = "Copies the contents of src to a new folder"
@@ -522,14 +680,16 @@ We can execute the task with:
 
 The output should be similar to this:
 ```
+> Task :backupSrc
+Backing up src
+Backup complete! :)
 
-
-
-
+BUILD SUCCESSFUL in 393ms
+1 actionable task: 1 executed
 ```
 
 Folder structure after running `backupSrc`:
-```bash
+```
 my-gradle-project/
 ├─ src/
 │    ├─ main/
@@ -554,7 +714,7 @@ ___
 
 For this last implementation, we need to create a compressed archive of our backup folder. For this, we added a Gradle task called `archive`, which uses Gradle’s built in `Zip` type. This task will allows us to easily bundle all backup files into a single `.zip` file, to store, share, or restore a previous project version. So:
 
-```bash
+```groovy
 task archive(type:Zip) {
     group = "DevOps"
     description = "Backups archive to a Zip file"
@@ -584,11 +744,23 @@ Explanation:
 - `destinationDirectory`: specifies where the ZIP file will be saved (build/archives). 
 - `doFirst and doLast`: print messages before and after archiving.
 
+The output should be similar to this when we run:
+```
+./gradlew archive  
+> Task :backupSrc UP-TO-DATE
 
+> Task :archive
+Archiving...
+Archiving completed! :p
+
+BUILD SUCCESSFUL in 398ms
+2 actionable tasks: 1 executed, 1 up-to-date
+```
+___
 **Optional: Our group decided to add a timestamp to create unique archives**
 
 Instead of overwriting existing ZIP files,we added an option to generate a new archive each time by including a timestamp in the filename:
-```bash
+```groovy
 # Adds a time variable
 def timestamp = new Date().format("yyyyMMdd_HHmmss")
 
@@ -601,7 +773,7 @@ my-gradle-project/
      └─ archives/
             └─ backup.zip (or backup_<timestamp>.zip)
 ```
-
+___
 We can now commit, add a tag and push it to the repository:
 ```bash
 git add build.gradle
@@ -615,6 +787,164 @@ The `.zip` file will not be sent to the repository because our `.gitignore` is c
 
 ### Last considerations
 
+#### Complete build
+After all the extra new tasks, our final build.gradle file will take this form:
+```groovy
+plugins {
+    // Apply the application plugin to add support for building a Java application
+    id 'application'
+}
+
+// Configure Java toolchain
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(17) 
+    }
+}
+
+application{
+    mainClass = 'basic_demo.App'
+}
+
+description = "A trivial Gradle build"
+version = "0.1.0"
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    // Use Apache Log4J for logging
+    implementation group: 'org.apache.logging.log4j', name: 'log4j-api', version: '2.11.2'
+    implementation group: 'org.apache.logging.log4j', name: 'log4j-core', version: '2.11.2'
+    implementation group: 'org.junit.jupiter', name: 'junit-jupiter', version: '5.10.0'
+}
+
+test {
+    useJUnitPlatform()
+}
+ 
+jar {
+    duplicatesStrategy = DuplicatesStrategy.INCLUDE // allow duplicates
+
+    manifest {
+        attributes "Main-Class": "basic_demo.App"
+    }
+
+   from {
+        configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+    }
+}
+
+
+task runClient(type:JavaExec, dependsOn: classes){
+    group = "DevOps"
+    description = "Launches a chat client that connects to a server on localhost:59001 "
+  
+    classpath = sourceSets.main.runtimeClasspath
+
+    mainClass = 'basic_demo.ChatClientApp'
+
+    args 'localhost', '59001'
+}
+
+task runServer(type:JavaExec, dependsOn: classes){
+    group = "DevOps"
+    description = "Launches a chat server on port 59001"
+
+    classpath = sourceSets.main.runtimeClasspath
+
+    mainClass = 'basic_demo.ChatServerApp'
+
+    args '59001'
+}
+
+task backupSrc(type:Copy) {
+    group = "DevOps"
+    description = "Copies the contents of src to a new folder"
+
+    doFirst {
+
+        println("Backing up src")
+
+    }
+
+    from 'src'
+    into 'backup'
+
+    doLast {
+
+        println("Backup complete! :)")
+
+    }
+
+}
+
+task archive(type:Zip) {
+    group = "DevOps"
+    description = "Backups archive to a Zip file"
+
+    dependsOn backupSrc
+
+    from 'backup'
+
+    doFirst{
+        println("Archiving...")
+    }
+
+    // Add a time variable
+    def timestamp = new Date().format("yyyyMMdd_HHmmss")
+
+    archiveFileName = "backup_${timestamp}.zip"
+    destinationDirectory = file "$buildDir/archives"
+
+    doLast{
+        println("Archiving completed! :p")
+    }
+}
+```
+___
+#### Task cycle
+
+This diagram shows the complete Gradle build cycle, including compilation, running the app, and backup tasks.
+```
+                ┌───────────────────┐
+                │   Compile Project │
+                └─────────┬─────────┘
+                          │
+        ┌─────────────────┴─────────────────┐
+        │                                   │
+┌───────────────┐                     ┌───────────────┐
+│   runServer   │                     │   runClient   │
+│  (Chat Server)│                     │  (Chat Client)│
+└───────┬───────┘                     └───────┬───────┘
+        │                                     │
+        ▼                                     ▼
+┌───────────────┐                     ┌───────────────┐
+│ Server Running│                     │ Client Running│
+└───────────────┘                     └───────────────┘
+
+-------------- Custom Tasks & Backup Flow --------------
+                                                        
+              ┌───────────────────────────┐                    
+              │    Copies src → backup/   │                    
+              └─────────────┬─────────────┘                    
+                            │                                  
+                            v                                  
+              ┌───────────────────────────┐                    
+              │          archive          │                    
+              │   backup_<timestamp>.zip  │                    
+              │    depends on backupSrc   │  
+              └─────────────┬─────────────┘
+                            │                                  
+                            v                                                         
+              ┌───────────────────────────┐
+              │      build/archives/      │                    
+              │   backup_<timestamp>.zip  │                    
+              └───────────────────────────┘                    
+
+```
+___
 #### How the Gradle Wrapper and JDK Toolchain Ensure Correct Versions Automatically
 
 The Gradle Wrapper and the JDK Toolchain work together to guarantee that every build uses the correct Gradle and Java versions, no matter who runs the project or where it runs. This eliminates one of the most common development problems: “_It works on my machine, but not on yours._”
@@ -694,13 +1024,6 @@ All done! With this SVN tutorial we:
 - Learned what build tools are and how they automate compilation, testing, packaging, and workflow tasks;
 - Understood what Gradle is and how it uses tasks, dependencies, and a DSL (Groovy/Kotlin) to automate builds;
 - Explored the standard Gradle project structure, including src/main, src/test, build/, and the Gradle Wrapper;
-- .
-- .
-- .
-- .
-- .
-- .
-- .
 - Learned how the Gradle Wrapper and JDK Toolchain guarantee consistent Gradle and Java versions across different machines.
 
 We are now ready for part 2!
