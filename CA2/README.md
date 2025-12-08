@@ -12,10 +12,9 @@ This document is divided in three chapters:
 
  - Chapter 1 - Gradle
  - Chapter 2 - An overview of alternative build tools
- - Chapter 3 - Ant
+ - Chapter 3 - Ant + Ivy
 
-
-This technical report is shaped like a tutorial. We invite the reader to only refer to the chapters and subchapters needed. If any additional info is needed to perform a task, links will be provided for other parts of this document.
+This technical report is shaped like a tutorial. We invite the reader to only refer to the chapters and subchapters needed. If any additional info is needed to perform or understand a task, links will be provided for other parts of this document.
 
 >Note: All the members of this group use Mac computers, so every command and action taken on this technical report are based on the assumption that the reader is on a macOS environment.
 
@@ -797,7 +796,7 @@ For this section of the assignment, the issues will include:
          6. Implement a `Copy` task to copy the configuration files (*.properties) to the deployment folder, using a ReplaceTokens filter to inject properties like the current build timestamp or project version;
          7. Test the success of the deployToDev task.
       2. `runFromDistribution`
-         1. Implement a `runFromDistribution` task that depends on the `installDist` task and that determines the OS and runs the generated distribution script (bin/app for Linux/MacOS or bin/app.bat for Windows).
+         1. Implement a `runFromDistribution` task that depends on the `installDist` task and that determines the OS and runs the generated distribution script (bin/app for Linux/macOS or bin/app.bat for Windows).
       3. `ZipJavadoc`
          1. Implement a `ZipJavadoc` task that depends on the `javadoc` task and that generates the application documentation and packages it into a ZIP file to deployment.
 
@@ -2316,7 +2315,7 @@ ___
 
 *This issue was allocated to Vítor Hugo Barros*
 
-In this step, we are asked to implement a `runFromDistribution` task that depends on the `installDist` task and that determines the OS and runs the generated distribution script (bin/app for Linux/MacOS or bin/app.bat for Windows).
+In this step, we are asked to implement a `runFromDistribution` task that depends on the `installDist` task and that determines the OS and runs the generated distribution script (bin/app for Linux/macOS or bin/app.bat for Windows).
 
 ##### Description of the functionality
 
