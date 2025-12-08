@@ -12,10 +12,9 @@ This document is divided in three chapters:
 
  - Chapter 1 - Gradle
  - Chapter 2 - An overview of alternative build tools
- - Chapter 3 - Ant
+ - Chapter 3 - Ant + Ivy
 
-
-This technical report is shaped like a tutorial. We invite the reader to only refer to the chapters and subchapters needed. If any additional info is needed to perform a task, links will be provided for other parts of this document.
+This technical report is shaped like a tutorial. We invite the reader to only refer to the chapters and subchapters needed. If any additional info is needed to perform or understand a task, links will be provided for other parts of this document.
 
 >Note: All the members of this group use Mac computers, so every command and action taken on this technical report are based on the assumption that the reader is on a macOS environment.
 
@@ -1120,7 +1119,7 @@ For this section of the assignment, the issues will include:
          6. Implement a `Copy` task to copy the configuration files (*.properties) to the deployment folder, using a ReplaceTokens filter to inject properties like the current build timestamp or project version;
          7. Test the success of the deployToDev task.
       2. `runFromDistribution`
-         1. Implement a `runFromDistribution` task that depends on the `installDist` task and that determines the OS and runs the generated distribution script (bin/app for Linux/MacOS or bin/app.bat for Windows).
+         1. Implement a `runFromDistribution` task that depends on the `installDist` task and that determines the OS and runs the generated distribution script (bin/app for Linux/macOS or bin/app.bat for Windows).
       3. `ZipJavadoc`
          1. Implement a `ZipJavadoc` task that depends on the `javadoc` task and that generates the application documentation and packages it into a ZIP file to deployment.
 
@@ -2639,7 +2638,7 @@ ___
 
 *This issue was allocated to Vítor Hugo Barros*
 
-In this step, we are asked to implement a `runFromDistribution` task that depends on the `installDist` task and that determines the OS and runs the generated distribution script (bin/app for Linux/MacOS or bin/app.bat for Windows).
+In this step, we are asked to implement a `runFromDistribution` task that depends on the `installDist` task and that determines the OS and runs the generated distribution script (bin/app for Linux/macOS or bin/app.bat for Windows).
 
 ##### Description of the functionality
 
@@ -4425,7 +4424,7 @@ Moving on to...
 
 #### Step 5: Add a new task to create a Zip archive of the backup of the app
 
-THe last task to implement is an `archive` task, that depends on the `backupSrc` task, that compresses the backup folder into a Zip archive. We will need to use a <zip> task inside our target and we will be placing our archive on the dist/ folder. For that we implemented:
+THe last task to implement is an `archive` task, that depends on the `backupSrc` task, that compresses the backup folder into a Zip archive. We will need to use a <zip> task inside our target, and we will be placing our archive on a archive/ folder. For that we implemented:
 
 ```xml
 <!-- ==== Zip backup directory ==== -->
@@ -4439,7 +4438,7 @@ THe last task to implement is an `archive` task, that depends on the `backupSrc`
     </tstamp>
 
     <!-- Destination Directory -->
-    <property name="archive.dir" value="dist"/>
+    <property name="archive.dir" value="archive"/>
     <mkdir dir="${archive.dir}" />
 
     <!-- Zips the archive -->
@@ -4456,7 +4455,7 @@ In summary:
 
 - we created an task named `archive` that depends on the task `backupSrc` (because we need something to archive!);
 - afterwards we decided to spice up this task by generating a timestamp to be inserted in our generated Zip file;
-- we set a property called "archive.dir" with the value "dist" and a <mkdir> task to create our destination directory;
+- we set a property called "archive.dir" with the value "dist" and a <mkdir> task to create our destination in case it does not exist;
 - We zipped the backup folder with a <zip> task;
 - And we printed status messages on the beggining and end of the task.
 
@@ -4472,14 +4471,14 @@ backupSrc:
 
 archive:
      [echo] Archiving...
-      [zip] Building zip: /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/dist/backup_20251207_214929.zip
+      [zip] Building zip: /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/archive/backup_20251207_214929.zip
      [echo] Archiving completed! :)
 
 BUILD SUCCESSFUL
 Total time: 0 seconds
 ```
 
-Nice! it firstly executed the `backupSrc` task and then the `archive` task, creating a brand new `backup_20251207_214929.zip` inside our dist/ folder!
+Nice! it firstly executed the `backupSrc` task and then the `archive` task, creating a brand new `backup_20251207_214929.zip` inside our archive/ folder!
 
 ### Last Considerations
 
