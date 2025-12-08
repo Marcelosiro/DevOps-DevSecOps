@@ -56,19 +56,20 @@ This technical report is shaped like a tutorial. We invite the reader to only re
      - [Last considerations](#last-considerations)
        - [How the Gradle Wrapper and JDK Toolchain Ensure Correct Versions Automatically](#how-the-gradle-wrapper-and-jdk-toolchain-ensure-correct-versions-automatically)
    - [Summary of part 1 of CA2](#summary-of-part-1-of-ca2-)
-   - [Convert a Spring Boot application from Maven to Gradle](#implementing-new-features-on-the-tcpecho-clientserver-apps)
+   - [Converting a Spring Boot application from Maven to Gradle](#converting-a-spring-boot-application-from-maven-to-gradle)
+     - [Initial setup](#initial-setup-1)
      - [Analysis of the problem](#analysis-of-the-problem-1)
      - [Design of the solution](#design-of-the-solution-1)
      - [Implementation](#implementation-1)
-         - [#Step 1: ???](#step-1-create-a-local-branch-named-client)
-         - [#Step 2: ???](#step-2-create-and-share-the-cool-devops-branch)
-         - [#Step 3: ???](#step-3-implement-the-devops-is-cool-message-generator-function)
-         - [#Step 4: ???](#step-4-update-the-tcpechoclient-to-handle-the-new-feature)
-         - [#Step 5: ???](#step-5-merge-cool-devops-into-client-and-test-the-integrated-feature)
-         - [#Step 6: ???](#step-6-merge-client-branch-into-master-and-perform-a-pull-request)
+         - [#Step 1: Create local branches in git](#step-1-create-a-local-branch-named-client)
+         - [#Step 2: Understanding how the Maven application runs](#step-2-create-and-share-the-cool-devops-branch)
+         - [#Step 3: Convert the Maven build to a Gradle build](#step-3-implement-the-devops-is-cool-message-generator-function)
+         - [#Step 4: Creating a custom task named deployToDev](#step-4-update-the-tcpechoclient-to-handle-the-new-feature)
+         - [#Step 5: Creating a custom task named runFromDistribution](#step-5-merge-cool-devops-into-client-and-test-the-integrated-feature)
+         - [#Step 6: Creating a custom task named zipJavadoc](#step-6-merge-client-branch-into-master-and-perform-a-pull-request)
          - [Repository log](#repository-log)
      - [Last considerations](#last-considerations-1)
-   - [Summary of part 2 of CA2](#summary-of-part-2-of-ca1-git-workflow)
+   - [Summary of part 2 of CA2 - Gradle](#summary-of-part-2-of-ca1-git-workflow)
 - [Chapter 2 - An overview of alternative build tools](#chapter-2---an-overview-of-alternative-version-control-systems)
     - [Alternative build tools compared to Gradle](#alternative-build-tools-compared-to-gradle)
       - [Pre Gradle build tools](#pre-gradle-build-tools)
@@ -83,6 +84,7 @@ This technical report is shaped like a tutorial. We invite the reader to only re
         - [Bazel](#bazel-2015)
         - [Pants v2](#pants-v2-2020)
         - [Buck2](#buck2-2023)
+    - [Situations where build tools might be used](#situations-where-build-tools-might-be-used)
     - [Design of Solution With Alternative Tools](#design-of-solution-with-alternative-tools)
 - [Chapter 3 - Ant](#chapter-3---subversion)
   - [Implementing new functionalities on an Ant build](#implementing-new-features-on-the-tcpecho-clientserver-apps)
@@ -112,11 +114,15 @@ This technical report is shaped like a tutorial. We invite the reader to only re
 <hr style="height:2px; background-color:navajowhite;">
 
 # Before everything - What is a build tool?
+
 Before we dive into Gradle, it’s important to understand what build tools are and why they’re so helpful in software development.
 
-Build tools are applications that automate the compilation, testing, packaging, and even deployment of code. Modern projects involve many files and dependencies, making the manual process time-consuming and prone to errors, by utilizing this tools alot of the work and problems can be reduced.
+Build tools are applications that automate the compilation, testing, packaging, and even deployment of code. Modern projects involve many files and dependencies, making the manual process time-consuming and prone to errors. So, by utilizing build tools, a lot of the work load and issues can be reduced.
 
 These tools simplify development by defining tasks and workflows that run consistently, managing dependencies, executing tests automatically, and reducing repetitive work.
+
+So, essentialy
+
 ```
           ┌────────────────────────┐
           │      Source Files      │
@@ -707,7 +713,7 @@ Now let's explore a scenario where we are required to *translate* one build tool
 
 We will be converting a [Spring Boot](https://en.wikipedia.org/wiki/Spring_Boot) application that implements a simple payroll service for managing a company's employees. The application stores employee data in an H2 in-memory database and accesses it using JPA. On top of that, it exposes a REST API through a Spring MVC layer, allowing the service to be accessed over the internet.
 
-<hr style="height:2px; background-color:navajowhite;">
+___
 
 ### Initial Setup
 
@@ -715,7 +721,7 @@ In a similar fashion to part 1's setup, we need to first download the sample app
 
 This time we won't need to worry about deleting the downloaded project's .git folder, as we will be only moving part of the application into a freshly created Gradle build.
 
-<hr style="height:2px; background-color:navajowhite;">
+___
 
 ### Analysis of the Problem
 
@@ -753,7 +759,7 @@ ___
 
 Now that we have a better grasp of what our problem is, let's design the solution!
 
-<hr style="height:2px; background-color:navajowhite;">
+___
 
 ### Design of the solution
 
@@ -799,7 +805,7 @@ The majority of the changes should be made in the `build.gradle` file, which is 
 
 Okay, we have our game plan. Time to get out and implement!
 
-<hr style="height:2px; background-color:navajowhite;">
+___
 
 ### Implementation
 
@@ -808,6 +814,8 @@ Okay, we have our game plan. Time to get out and implement!
 *This issue was allocated to Vítor Hugo Barros*
 
 This step is pretty self-explanatory, and it's in every way similar to what we did before (apply it to part2, of course!). We recommend you to consult the [corresponding step in the part 1 of this assignment](#step-1-_create-local-branches-and-push-them-to-remote_).
+
+___
 
 #### Step 2: Understanding how the Maven application runs
 
@@ -856,6 +864,8 @@ And we verify that this list of employees is present in that URL:
 This means that our Maven Spring Boot application runs!
 
 It seems extremely simple but, as we soon will realise, to translate this seemingly basic functionality into a Gradle build will require some sensible analysis and configurations. That being said let's move in to...
+
+___
 
 #### Step 3: Convert the Maven build into a Gradle build
 
@@ -1772,6 +1782,8 @@ We guaranteed that both the `./gradlew bootRun` and `./gradlew run` commands ini
 
 Since we have our affairs in order, let's expand our functionalities!
 
+___
+
 #### Step 4: Creating a custom task named deployToDev
 
 *This issue was allocated to Marcelo Rocha*
@@ -2298,13 +2310,13 @@ build/
 
 Ready for some more extra functionalities? It's time for...
 
+___
+
 #### Step 5: Creating a custom task named runFromDistribution
 
 *This issue was allocated to Vítor Hugo Barros*
 
 In this step, we are asked to implement a `runFromDistribution` task that depends on the `installDist` task and that determines the OS and runs the generated distribution script (bin/app for Linux/MacOS or bin/app.bat for Windows).
-
-___
 
 ##### Description of the functionality
 
@@ -2404,7 +2416,9 @@ So, by running the command `./gradlew runFromDistribution` we:
 
 Another functionality successfully implemented!
 
-#### Step 6: Creating a custom task named ZipJavadoc
+___
+
+#### Step 6: Creating a custom task named zipJavadoc
 
 *This issue was allocated to Vítor Hugo Barros*
 
@@ -2471,6 +2485,8 @@ By running the command `./gradlew zipJavadoc` we:
 - print status messages before and after the task.
 
 And this was the last requested functionality for the part 2 of this assignment!
+
+___
 
 ### Last Considerations
 
@@ -3081,7 +3097,7 @@ Buck2 excels in huge monorepos where speed, reproducibility, and incremental per
 
 Buck2 targets massive, multi-language monorepos with explicit rules, sandboxed execution, and aggressive parallelism. Gradle offers broader ecosystem support and ease of use for conventional projects, while Buck2 maximizes performance and reproducibility in huge codebases.
 
-<hr style="height:2px; background-color:navajowhite;">
+___
 
 ## Situations where build tools might be used
 
@@ -3100,20 +3116,79 @@ Buck2 targets massive, multi-language monorepos with explicit rules, sandboxed e
 | **Buck2 (2023)**          | Declarative, Starlark-based, hermetic            | Large to Enterprise  | Extreme parallelism; deterministic builds; scalable; remote execution                   | Best for huge monorepos with performance-critical pipelines                 |
 
 
+___
+
+## Design of solutions with alternative tools
+
+In this section we will very succinctly explore three different very high level workflows, each representing a different type of build tool, to get a grasp on how they could handle this class assignment:
+
+### GNU Make
+
+GNU Make is a general-purpose build tool that predates Java-specific build systems. It relies entirely on manually written rules and shell commands, making it flexible but requiring explicit handling of compilation, dependencies, and project structure. **Dependency management is manual: all JARs must be downloaded and referenced explicitly.**
+
+**Build file:** `Makefile`  
+**Extra config needed:** none (manual scripts only)
+
+- Part 1:
+  - **Compile / runServer:** targets invoking `javac` and `java` with manually specified classpaths.
+  - **Tests:** a `test` target manually running JUnit, downloading JARs as needed.
+  - **Backup & Zip:** `backup:` copies `src/` (`cp -r src backup/`) and `zip:` archives it (`zip -r backup.zip backup/`).
+  - **Toolchains:** relies on system `JAVA_HOME` and installed JDK.
+- Part 2
+  - - Analysed original pom.xml files and converted them to a `Makefile`; 
+  - **Spring Boot:** classpath assembled manually; external JARs copied to a `lib/` directory.
+
+---
+
+### Apache Buildr
+
+Apache Buildr is a Ruby-based build system designed for JVM projects. It provides convention-over-configuration features similar to Maven, but with a more concise Ruby DSL, making it easier to define tasks, dependencies, and packaging. **Dependency management is built-in via Maven repositories, automatically downloading and caching required JARs.**
+
+**Build file:** `buildfile` (Ruby DSL)  
+**Extra config:** optional `Gemfile` to pin Buildr version
+
+- Part 1:
+  - **runServer:** defined as a Ruby task in `buildfile` calling `sh "java -cp …"`.
+  - **Tests:** `test.using :junit`; dependencies declared with `compile.with`.
+  - **Backup & Zip:** implemented via custom Ruby tasks (`cp_r`, `zip`).
+  - **Toolchains:** managed via RubyGems + `JAVA_HOME`.
+- Part 2:
+  - Analysed original pom.xml files and converted them to a `buildfile`;
+  - **Spring Boot:** tasks and dependencies added in `buildfile`; JAR packaging handled automatically by Buildr.
+
+---
+
+### Pants V2
+
+Pants V2 is a modern, extensible build system optimized for large-scale, polyglot codebases. It emphasizes reproducible, hermetic builds and dependency inference, reducing boilerplate while supporting incremental and parallel builds. **Dependency management is integrated, using `jvm_artifact` targets to automatically resolve and cache JARs from Maven or other repositories.**
+
+**Build files:** `BUILD` / `BUILD.py` (per directory), plus `pants.toml` for global settings  
+**Extra config:** optional Python plugin folder (`pants-plugins/`) for custom tasks
+
+- Part 1:
+  - **runServer:** define a `jvm_binary` target; execute with `pants run :app`.
+  - **Tests:** `java_tests` targets; run via `pants test`.
+  - **Backup & Zip:** implemented with a custom Python rule in `pants-plugins/` to copy and archive sources.
+  - **Toolchains:** pinned in `pants.toml` under `[jvm]`; fully hermetic.
+- Part 2:
+  - Analysed original pom.xml files and converted them to a `BUILD` / `BUILD.py`;
+  - **Spring Boot:** dependencies defined with `jvm_artifact`; Pants handles runtime JARs and classpaths automatically.
+
+___
+
+This section provided us with a comprehensive overview of the historical and current available build tools for the Java programming language.
+
+In the next chapter, we will select one of our analysed build tools and implement it in our class assignment.
+
 <hr style="height:2px; background-color:navajowhite;">
-
-
-## Design of Solution With Alternative Tools
-
-
-
-
 
 # Chapter 3 - Ant + Ivy
 
-Let's now proceed to our alternative solutions!
+Let’s now explore our alternative solutions! For this class assignment, we opted for a _vintage_ approach by using Ant (enhanced with Ivy) as our alternative build tool.
 
-For this section, we decided to implement a solution by using just Ant on the [first part](#implementing-new-functionalities-on-an-ant-build-without-ivy) and a solution with Ant and Ivy (Ant's dependency management system) for the [second part](#converting-a-spring-boot-application-from-maven-to-ant-with-ivy).
+For the [first part](#implementing-new-functionalities-on-an-ant-build-without-ivy), we decided to implement a solution by using just Ant, and on the [second part](#converting-a-spring-boot-application-from-maven-to-ant-with-ivy) we opted for a solution with Ant and Ivy (Ant's dependency management system).
+
+___
 
 ## What is Ant and Ivy?
 
@@ -3122,6 +3197,8 @@ So, what is Ant and what is Ivy?
 Well, we are in luck, because they were already described in [Chapter 2](#apache-ant-2000). 
 
 Before proceeding, we invite you to revisit that section to get a general introduction to these tools and what they can do, compared to Gradle!
+
+___
 
 ## The build.xml configuration file
 
@@ -3228,6 +3305,8 @@ Now, what to do if you are programming with massive frameworks that require a to
 
 We have two options: either face the herculean task of downloading manually an endless list of dependencies from one or several different places and put them in our lib folder, OR we can use Ivy, that was developed specifically to do that for us.
 
+___
+
 ## The ivy.xml and ivysettings.xml configuration files (dependency management)
 
 So, [Ivy](#apache-ivy-2004) appeared as Ant's long awaited dependency management system.
@@ -3290,6 +3369,8 @@ Now, by running `Ant resolve`, it will, in this order, load our ivysettings.xml 
 
 Great! let's now look to...
 
+___
+
 ## A typical Ant + Ivy project layout
 
 The difference between Ant and Maven/Gradle is that Ant does not have a default directory structure for files, and instead we need to define **every** folder inside the build.xml. 
@@ -3314,17 +3395,23 @@ my-project/
 └── reports/                   # Reports (test reports, coverage, etc.)
 ```
 
+___
+
 ## Generated files and key outputs
 
 So, in an Ant project, most files are manually created (like build.xml) or are part of your source (src/). Ant itself does not generate a lot of files automatically, but it does produce certain outputs when we run build targets.
 
 The only "automatic" file output would be for dependencies, but just in case we configured Ivy in our project.
 
+___
+
 ## Main Ant commands
 
 As stated previously, Ant itself doesn’t come with “commands” (built-in or plugin tasks) like Gradle or Maven. Everything in Ant is based on tasks and targets that we define in our build.xml.
 
 The only help we will have here is that Ant has a set of built-in tasks that we can use inside our targets. Otherwise, every other lifecycle related task will need to be manually configured by ourselves.
+
+___
 
 ## Implementing new functionalities on an Ant build (without Ivy)
 
@@ -3426,6 +3513,8 @@ For this section of the assignment, the issues will include:
 Okay, we have our plan. Time to implement!
 
 ### Implementation
+
+In this implementation we are assuming that we already have a good grasp on how the chat application works because of our Gradle implementation in [Chapter 1](#implementing-new-functionalities-on-a-gradle-build).
 
 #### Step 1: Create local branches in Git and push them to a remote repo
 
@@ -4087,6 +4176,8 @@ All done! With this Ant tutorial we learned:
 - How to use built-in Ant tasks like `<javac>`, `<java>`, `<copy>`, `<mkdir>`, `<delete>`, and `<zip>` to automate the build, testing, running, and archiving of the app.
 - That Ant does **not** provide a Wrapper or JDK Toolchain, so Java and Ant versions must be managed manually by the developer or environment.
 
+___
+
 ## Converting a Spring Boot application from Maven to Ant (with Ivy)
 
 ### Setup
@@ -4133,7 +4224,9 @@ All done! With this Ant tutorial we learned:
 
 # Conclusion and self-evaluation
 
+Given the distribution of work, each team member contributed roughly equally between writing the report and implementing the features of the app, resulting in a 50% / 50% workload split.
 
+As part of a class assignment centered on technologies that improve software automation and team productivity, we believe we successfully learned and applied the key concepts behind modern Java build systems. We examined several build tools including Ant, Maven, and Gradle, and gained an understanding of how they shape the build lifecycle, manage dependencies and plugins, and support consistent project structure. We also implemented two of these tools in practice (Gradle and Ant), configuring and executing real build pipelines while coordinating the tasks required for integrating them into our application and producing this technical report.
 
 
 
