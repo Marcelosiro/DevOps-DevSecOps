@@ -152,8 +152,6 @@
         </java>
     </target>
 
-    <!-- =============== Custom task deployToDev =============== -->
-
     <!-- ==== Task Delete ==== -->
     <target name="cleanDeployment" description="Deletes the previous deployment">
 
@@ -231,6 +229,82 @@
             depends="cleanDeployment,copyMainApp,copyDependencies,copyConfigurations">
 
         <echo>Deployment to dev completed!</echo>
+    </target>
+
+    <target name="runDist" description="Runs the application using the distribution scripts" depends="deployToDev">
+
+        <echo message="Preparing distribution scripts..."/>
+
+        <!-- Create bin folder if not exists -->
+        <mkdir dir="build/deployment/dev/bin"/>
+
+        <!-- Unix / Mac script -->
+        <echo file="build/deployment/dev/bin/app" append="false">
+            #!/bin/bash
+            java -cp "$(dirname "$0")/../lib/*:$(dirname "$0")/../${jar.name}" payroll.PayrollApplication "$@"
+        </echo>
+        <chmod file="build/deployment/dev/bin/app" perm="755"/>
+
+        <!-- Windows batch script -->
+        <echo file="build/deployment/dev/bin/app.bat" append="false">
+            @echo off
+            java -cp "%~dp0\..\lib\*;%~dp0\..\${jar.name}" payroll.PayrollApplication %*
+        </echo>
+
+        <!-- Detect OS -->
+        <condition property="is.windows">
+            <os family="windows"/>
+        </condition>
+
+        <!-- Choose correct script -->
+        <property name="dist.script" value="build/deployment/dev/bin/app"/>
+        <condition property="dist.script" value="build/deployment/dev/bin/app.bat">
+            <isset property="is.windows"/>
+        </condition>
+
+        <echo message="Running distribution script: ${dist.script}"/>
+
+        <!-- Execute the script -->
+        <exec executable="${dist.script}" failonerror="true"/>
+    </target>
+
+    <!-- Generate Javadoc target -->
+    <target name="generateJavadoc" description="Generates project Javadoc">
+        <mkdir dir="build/docs/javadoc"/>
+
+        <javadoc destdir="build/docs/javadoc"
+                 sourcepath="${src.main}"
+                 packagenames="payroll.*"
+                 author="true"
+                 version="true"
+                 windowtitle="Payroll Application API"
+                 doctitle="Payroll Application API Documentation">
+            <classpath>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+        </javadoc>
+    </target>
+
+    <!-- Archive Javadoc target -->
+    <target name="zipJavadoc" description="Backups archive to a Zip file" depends="generateJavadoc">
+        <!-- Print start message -->
+        <echo message="Archiving..."/>
+
+        <!-- Create destination directory if it doesn't exist -->
+        <mkdir dir="build/deployment"/>
+
+        <!-- Generate timestamp -->
+        <tstamp>
+            <format property="timestamp" pattern="yyyyMMdd_HHmmss"/>
+        </tstamp>
+
+        <!-- Create the zip archive -->
+        <zip destfile="build/deployment/javadoc_${timestamp}.zip">
+            <fileset dir="build/docs/javadoc"/>
+        </zip>
+
+        <!-- Print completion message -->
+        <echo message="Archiving completed! :p"/>
     </target>
 
 </project>
