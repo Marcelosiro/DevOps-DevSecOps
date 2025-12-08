@@ -3083,7 +3083,29 @@ Buck2 targets massive, multi-language monorepos with explicit rules, sandboxed e
 
 <hr style="height:2px; background-color:navajowhite;">
 
+## Situations where build tools might be used
+
+| Build Tool (Year)         | Type                                            | Project Size         | Key Features / Strengths                                                                 | Best Use Cases / Notes                                                      |
+|---------------------------|--------------------------------------------------|----------------------|------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------|
+| **GNU Make (1976)**       | Imperative, general-purpose                      | Small                | Runs arbitrary shell commands; very lightweight                                          | Not Java-aware; fully manual scripting; good only for tiny/legacy workflows |
+| **Apache Ant (2000)**     | Imperative, XML-based                            | Small to Medium      | Strong Java tasks; highly customizable; flexible directory layout                       | Verbose; lacks built-in dependency management unless paired with Ivy        |
+| **Apache Ivy (2004)**     | Dependency manager (for Ant)                     | Small to Medium      | Adds Maven-like dependency resolution to Ant                                            | **Not a build tool!**; only handles dependencies                            |
+| **Apache Maven (2004)**   | Declarative, XML, convention-over-configuration  | Small to Large       | Standard layout; predictable lifecycle; rich plugin ecosystem; built-in deps            | Excellent for standard Java projects; rigid for unconventional builds       |
+| **Apache Buildr (2007)**  | Declarative with Ruby DSL                        | Small to Medium      | Concise Ruby syntax; Maven-style conventions; integrated dependency mgmt                | Good for Ruby-friendly teams; small ecosystem                               |
+| **Gradle (2008)**         | Hybrid (Declarative + Imperative), Groovy/Kotlin | Small to Enterprise  | Flexible DSL; incremental builds; build caching; large ecosystem; fast                  | Best all-around JVM tool; great for Android and complex automation          |
+| **sbt (2008)**            | Scala DSL (Declarative + Imperative)             | Medium to Large      | Incremental compiler; strong Scala support; plugin system                               | Ideal for Scala or mixed Scala/Java projects                                |
+| **Mill (2010)**           | Scala-based, programmatic                        | Small to Medium      | Very fast; minimal syntax; modular structure                                             | Lightweight alternative to sbt                                              |
+| **Bazel (2015)**          | Declarative, Starlark, hermetic                  | Medium to Enterprise | Sandboxed builds; remote caching; reproducible; multi-language                          | Perfect for large polyglot monorepos                                        |
+| **Pants v2 (2020)**       | Declarative + rule engine (Python rules)         | Medium to Enterprise | Automatic dependency inference; fine-grained caching; multi-language support            | Excellent for monorepos needing strong automation                           |
+| **Buck2 (2023)**          | Declarative, Starlark-based, hermetic            | Large to Enterprise  | Extreme parallelism; deterministic builds; scalable; remote execution                   | Best for huge monorepos with performance-critical pipelines                 |
+
+
+<hr style="height:2px; background-color:navajowhite;">
+
+
 ## Design of Solution With Alternative Tools
+
+
 
 
 
@@ -3099,7 +3121,7 @@ So, what is Ant and what is Ivy?
 
 Well, we are in luck, because they were already described in [Chapter 2](#apache-ant-2000). 
 
-Before proceeding, we invite you to revisit that section to get a general introduction to these tools and what they can do!
+Before proceeding, we invite you to revisit that section to get a general introduction to these tools and what they can do, compared to Gradle!
 
 ## The build.xml configuration file
 
@@ -3113,7 +3135,7 @@ It's written in XML (eXtensible Markup Language), a text format that uses tags, 
 
 It's also important to understand that XML does not execute anything by itself, it only organizes information so that computers can read it consistently.
 
-Knowing that Ant is an Imperative (rather than Declarative) build tool, we can already infer that our build file will be a lot more verbose than Maven of Gradle's equivalents.
+Knowing that Ant is an Imperative (rather than Declarative) build tool, we can already infer that our build file will be a lot more verbose than Maven or Gradle's equivalents.
 
 ### build.xml
 
@@ -3154,7 +3176,7 @@ Ant comes with a lot of built-in tasks that will help us define the build logic.
 | `<input>`    | Prompts the user for input                         |
 | `<uptodate>` | Checks whether files are up to date                |
 
-So, as an example, to define where a build directory is, we would need to use the <property> task and write something like this:
+So, as an example, to define where a build directory is, we would need to use the <property> task. This property can be expanded later in other parts of the document. We can write something like this:
 
 ```xml
 <property name="build.dir" value="build"/>
@@ -3174,23 +3196,23 @@ A target can also require another target before running (depends="some task"). T
 
 So, in summary, besides Ant's built in basic tasks(like <javac>,<copy> or <jar>), all the other build related tasks from a common project lifecycle (such as compile, package, deploy, clear and others) must be defined manually by us into build steps!
 
-Again, since Ant is **not** convention based, we are responsible for describing **exactly** what our build tasks mean.
+Again, since Ant is **not** convention based, we are responsible for describing **exactly** what our build tasks mean. Also, there's not really a plugin system like in Gradle that can provide use with a lot of handy tasks from the get go. Everything is up to us!
 
-### Dependency managment
+### Dependency management
 
-Ant is just a build tool, not a dependency tool.
+Ant is just a build tool and NOT a dependency tool.
 
 So, if we need a library for our production code we need to:
 
-- Download all the needed JARs manually;
+- Download all the needed JARs manually from somewhere (like Maven Central);
 - Put them into a lib/ folder;
-- Add them to our classpath manually in build.xml 
+- Add them to our classpath manually in build.xml.
 
-A classpath is list of places where Java looks for .class and .jar files when running or compiling a program.
+A classpath is a list of places where Java looks for .class and .jar files when running or compiling a program.
 
 ___
 
-So, if we manually downloaded some dependencies and added them to a lib/ directory, we would need to configure the build.xml file like so:
+So, if we manually downloaded some dependencies and added them to a lib/ directory, we would need to configure the build.xml file so that Java's compiler knows where to look for dependencies, like so:
 
 ```xml
 <path id="classpath">
@@ -3204,19 +3226,19 @@ So, if we manually downloaded some dependencies and added them to a lib/ directo
 
 Now, what to do if you are programming with massive frameworks that require a ton of dependencies?
 
-We now have two options: either face the herculean task of downloading manually a lot of dependencies from several different places and put them in our lib folder, or we can use Ivy, that was developed specifically to do that for us.
+We have two options: either face the herculean task of downloading manually an endless list of dependencies from one or several different places and put them in our lib folder, OR we can use Ivy, that was developed specifically to do that for us.
 
 ## The ivy.xml and ivysettings.xml configuration files (dependency management)
 
 So, [Ivy](#apache-ivy-2004) appeared as Ant's long awaited dependency management system.
 
-Ivy gives Ant the ability to download dependencies automatically, manage versions, manage transitive dependencies (depedencies of dependencies) and use Maven repositories.
+Ivy gives Ant the ability to download dependencies automatically, manage versions, manage transitive dependencies (dependencies of dependencies) and use Maven repositories. This is something that Gradle has as a built-in feature.
 
-In order to configure Ivy to work with Ant, we need to configure two files: ivy.xml and ivysettings.xml
+In order for Ivy to work with Ant, we need to create and configure two files: ivy.xml and ivysettings.xml
 
 ### ivysettings.xml
 
-Let's start with ivysettings.xml. This file defines **where** to download the dependencies we want. We can set up the file like so:
+Let's start with ivysettings.xml. This file defines from **where** to download the dependencies we want. We can set up the file like so:
 
 ```xml
 <ivysettings>
@@ -3226,11 +3248,11 @@ Let's start with ivysettings.xml. This file defines **where** to download the de
 </ivysettings>
 ```
 
-And in this case, we defined that Ivy will fetch its dependencies from Maven Central (<ibiblio name="central" m2compatible="true"/>).
+And in this case, we defined that Ivy will fetch its dependencies from the usual suspect, Maven Central (<ibiblio name="central" m2compatible="true"/>).
 
 ### ivy.xml
 
-This file defines **which** dependencies we want. We can define them in this file, like so:
+This file defines **which** dependencies we want in our project. We can define them in ivy.xml, like so:
 
 ```xml
 <dependencies>
@@ -3253,7 +3275,7 @@ The last thing to do, is to invoke Ivy inside Ant. For that we would need to loa
 <taskdef name="ivy:retrieve" classname="org.apache.ivy.ant.IvyRetrieve" classpath="lib/ivy-2.5.1.jar"/>
 ```
 
-Now we can use Ivy tasks, such as <ivy:resolve> and <ivy:retrive>. The following Ant task would be handy to resolve the dependencies we defined in ivy.xml:
+With <taskdef> we can use Ivy tasks, such as <ivy:resolve> and <ivy:retrive>. The following Ant task would be handy to resolve the dependencies we defined in ivy.xml:
 
 ```xml
 <!-- ==== Resolve dependencies ==== -->
@@ -3264,15 +3286,15 @@ Now we can use Ivy tasks, such as <ivy:resolve> and <ivy:retrive>. The following
 </target>
 ```
 
-Now, by running `Ant resolve`, it will, in this order, load our ivysettings.xml configuration file (where to download dependencies), download them (ivy-resolve) and then copies them to the lib/ folder with a pattern defined by us.
+Now, by running `Ant resolve`, it will, in this order, load our ivysettings.xml configuration file (where to download dependencies), download them (ivy-resolve), and then copy them to the lib/ folder with a naming pattern defined by us.
 
 Great! let's now look to...
 
 ## A typical Ant + Ivy project layout
 
-The difference between Ant and Maven/Gradle is that Ant does not have a default directory structure for files, and instead we need to define every folder inside the build.xml. 
+The difference between Ant and Maven/Gradle is that Ant does not have a default directory structure for files, and instead we need to define **every** folder inside the build.xml. 
 
-If we so wish, we could define a project structure similar to Maven/Gradle's and add all the necessary build.xml, ivy.xml and ivysettings.xml files. The file tree would look similar to this:
+If we so wish, we could define a project structure similar to Maven/Gradle's in our build.xml and then configure our ivy.xml and ivysettings.xml files for dependency management. The file tree of that resulting project would look similar to this:
 
 ```
 my-project/
@@ -3294,15 +3316,15 @@ my-project/
 
 ## Generated files and key outputs
 
-So, in an Ant project, most files are manually created (like build.xml) or are part of your source (src/). Ant itself does not generate a lot of files automatically, but it does produce certain outputs when you run build targets.
+So, in an Ant project, most files are manually created (like build.xml) or are part of your source (src/). Ant itself does not generate a lot of files automatically, but it does produce certain outputs when we run build targets.
 
 The only "automatic" file output would be for dependencies, but just in case we configured Ivy in our project.
 
 ## Main Ant commands
 
-As stated previously, Ant itself doesn’t come with “commands” (built-in or plugin tasks) like Git or Maven. Everything in Ant is based on tasks and targets that we define in our build.xml.
+As stated previously, Ant itself doesn’t come with “commands” (built-in or plugin tasks) like Gradle or Maven. Everything in Ant is based on tasks and targets that we define in our build.xml.
 
-The only help we will have here is that Ant has a set of built in tasks that we can use inside our targets. Otherwise, every other lifecycle related task will need to be manually configured by ourselves.
+The only help we will have here is that Ant has a set of built-in tasks that we can use inside our targets. Otherwise, every other lifecycle related task will need to be manually configured by ourselves.
 
 ## Implementing new functionalities on an Ant build (without Ivy)
 
@@ -3314,13 +3336,13 @@ But for that, we will need to perform one extra step that will be similar to wha
 
 We already have access to our Chat application that was needed to implement the part 1 of this assignment.
 
-What we don't have, is Ant installed in our system yet! So, let's do it with the command:
+What we don't have, is Ant installed in our system yet! So, let's do it with the command in the terminal:
 
 ```bash
 brew install ant
 ```
 
-After installation, we can confirm the sucess of the operation with `ant -version`, and get a result similar to this:
+After installation, we can confirm the success of the operation with `ant -version`. We should get a result similar to this:
 
 ```
 Apache Ant(TM) version 1.10.15 compiled on August 25 2024
@@ -3340,16 +3362,16 @@ In summary, this part of the assignment requires us to:
 - Ensure functional equivalence between the Gradle and Ant builds;
 - Extend the Ant build by implementing the requested custom tasks.
 
-These changes should be made in the `build.xml` file, which is the main configuration file for Ant and it defines how the application is built, tested, and ran. It's where tasks are configured, ensuring that the server, backups, and zip files work in an integrated and consistent way for all developers.
+These changes should be made in the `build.xml` file, which is the main configuration file for Ant. It defines how the application is built, tested, and ran. It's where tasks are configured, ensuring that the server, backups, and zip files work in an integrated and consistent way for all developers.
 
 By the end of the implementation we should have:
 
 - A fully functional and equivalent Ant build to the original Gradle build;
 - New functionalities:
-    - RunServer Ant task to execute the server;
+    - Add a RunServer Ant task to execute the server;
     - Add a unit test and update the Ant build script (and dependencies) to execute it;
-    - A Task of type Copy to make a backup of the sources of the application;
-    - Task of type Zip to make an archive of the backup of the application.
+    - Add a Task of type Copy to make a backup of the sources of the application;
+    - Add a Task of type Zip to make an archive of the backup of the application.
 
 ### Design of the solution
 
@@ -3362,7 +3384,7 @@ Before everything we need to understand how the application runs. So, by working
 - Download the app and execute it via the provided scripts or Gradle tasks;
 - Test the multithreaded chat server by connecting multiple clients and verifying message exchange.
 
-This will provide us with some understanding of how the app works and what to expect after we are done with the initialization and *translation* of Gradle's build configurations into Ant.
+This will provide us with some understanding of how the app works and what to expect after we are done with the initialization and *translation* of Gradle's build configurations into Ant. We already tested the chat application in Chapter 1.
 
 For ease of implementation, we decided to divide the development of this assignment into several steps. We used GitHub's issues tool to create issues and allocate them between the collaborators.
 
@@ -3373,13 +3395,13 @@ For this section of the assignment, the issues will include:
     2. Create the `build.xml` file in the root of the project;
     3. Configure standard properties in `build.xml`, such as `src.dir`, `build.dir`, `lib.dir` and `dist.dir`.
     4. Reproduce the project folder structure as used in the Gradle project (`src/main/java`, `src/test/java`, `lib`, `build`, etc.);
-    5. Create a custom `init` task that mimics Gradle's and creates a Gradle-like folder structure.
+    5. Create a custom `init` task that mimics `gradle init` directory creation part and creates a Gradle-like folder structure.
 2. Translating Gradle build to Ant build:
     1. Define targets in `build.xml` corresponding to Gradle tasks:
-        1. `compile` → compile Java sources;
-        2. `runServer` → execute the chat server;
-        3. `clean` → delete compiled classes and build outputs;
-        4. `test` → execute unit tests;
+        1. `clean`: delete compiled classes and build outputs;
+        2. `test`: execute unit tests;
+        2. `build`: compiles .class src and test files, runs tests and creates the main .jar artifact; 
+        3. `runServer`: execute the chat server;
     2. Configure the classpath to include required dependencies from `lib` folder or external repositories;
     3. Manually download from Maven Central the required dependencies;
     4. Verify compilation and runtime of the server using the Ant targets, ensuring equivalence with Gradle's behavior.
@@ -3396,7 +3418,7 @@ For this section of the assignment, the issues will include:
         1. Implement a `archive` target that compresses the backup folder using the `<zip>` task;
         2. Ensure the ZIP archive is placed in the `dist/` folder for easy distribution.
 4. Testing and validation:
-    1. Run all Ant targets in sequence (`clean`, `compile`, `test`, `runServer`, `backupSrc`, `archive`) to ensure correct functionality;
+    1. Run all Ant targets in sequence (`clean`, `compile`, `test`, `build`, `runServer`, `backupSrc`, `archive`) to ensure correct functionality;
     2. Compare the behavior of the Ant build with the original Gradle build to confirm equivalence;
     3. Verify that backups and zip files are generated correctly;
     4. Test multiple client connections to validate the multithreaded chat server.
