@@ -55,19 +55,20 @@ This technical report is shaped like a tutorial. We invite the reader to only re
      - [Last considerations](#last-considerations)
        - [How the Gradle Wrapper and JDK Toolchain Ensure Correct Versions Automatically](#how-the-gradle-wrapper-and-jdk-toolchain-ensure-correct-versions-automatically)
    - [Summary of part 1 of CA2](#summary-of-part-1-of-ca2-)
-   - [Convert a Spring Boot application from Maven to Gradle](#implementing-new-features-on-the-tcpecho-clientserver-apps)
+   - [Converting a Spring Boot application from Maven to Gradle](#converting-a-spring-boot-application-from-maven-to-gradle)
+     - [Initial setup](#initial-setup-1)
      - [Analysis of the problem](#analysis-of-the-problem-1)
      - [Design of the solution](#design-of-the-solution-1)
      - [Implementation](#implementation-1)
-         - [#Step 1: ???](#step-1-create-a-local-branch-named-client)
-         - [#Step 2: ???](#step-2-create-and-share-the-cool-devops-branch)
-         - [#Step 3: ???](#step-3-implement-the-devops-is-cool-message-generator-function)
-         - [#Step 4: ???](#step-4-update-the-tcpechoclient-to-handle-the-new-feature)
-         - [#Step 5: ???](#step-5-merge-cool-devops-into-client-and-test-the-integrated-feature)
-         - [#Step 6: ???](#step-6-merge-client-branch-into-master-and-perform-a-pull-request)
+         - [#Step 1: Create local branches in git](#step-1-create-a-local-branch-named-client)
+         - [#Step 2: Understanding how the Maven application runs](#step-2-create-and-share-the-cool-devops-branch)
+         - [#Step 3: Convert the Maven build to a Gradle build](#step-3-implement-the-devops-is-cool-message-generator-function)
+         - [#Step 4: Creating a custom task named deployToDev](#step-4-update-the-tcpechoclient-to-handle-the-new-feature)
+         - [#Step 5: Creating a custom task named runFromDistribution](#step-5-merge-cool-devops-into-client-and-test-the-integrated-feature)
+         - [#Step 6: Creating a custom task named zipJavadoc](#step-6-merge-client-branch-into-master-and-perform-a-pull-request)
          - [Repository log](#repository-log)
      - [Last considerations](#last-considerations-1)
-   - [Summary of part 2 of CA2](#summary-of-part-2-of-ca1-git-workflow)
+   - [Summary of part 2 of CA2 - Gradle](#summary-of-part-2-of-ca1-git-workflow)
 - [Chapter 2 - An overview of alternative build tools](#chapter-2---an-overview-of-alternative-version-control-systems)
     - [Alternative build tools compared to Gradle](#alternative-build-tools-compared-to-gradle)
       - [Pre Gradle build tools](#pre-gradle-build-tools)
@@ -82,6 +83,7 @@ This technical report is shaped like a tutorial. We invite the reader to only re
         - [Bazel](#bazel-2015)
         - [Pants v2](#pants-v2-2020)
         - [Buck2](#buck2-2023)
+    - [Situations where build tools might be used](#situations-where-build-tools-might-be-used)
     - [Design of Solution With Alternative Tools](#design-of-solution-with-alternative-tools)
 - [Chapter 3 - Ant](#chapter-3---subversion)
   - [Implementing new functionalities on an Ant build](#implementing-new-features-on-the-tcpecho-clientserver-apps)
@@ -111,11 +113,15 @@ This technical report is shaped like a tutorial. We invite the reader to only re
 <hr style="height:2px; background-color:navajowhite;">
 
 # Before everything - What is a build tool?
+
 Before we dive into Gradle, it’s important to understand what build tools are and why they’re so helpful in software development.
 
-Build tools are applications that automate the compilation, testing, packaging, and even deployment of code. Modern projects involve many files and dependencies, making the manual process time-consuming and prone to errors, by utilizing this tools alot of the work and problems can be reduced.
+Build tools are applications that automate the compilation, testing, packaging, and even deployment of code. Modern projects involve many files and dependencies, making the manual process time-consuming and prone to errors. So, by utilizing build tools, a lot of the work load and issues can be reduced.
 
 These tools simplify development by defining tasks and workflows that run consistently, managing dependencies, executing tests automatically, and reducing repetitive work.
+
+So, essentialy
+
 ```
           ┌────────────────────────┐
           │      Source Files      │
@@ -237,9 +243,9 @@ This makes it easy to share projects with developers who don’t have Gradle ins
 
 <hr style="height:2px; background-color:navajowhite;">
 
-### Main Gradle Commands
+### Main Gradle Tasks
 
-#### Core Gradle Commands
+#### Core Gradle Tasks
 - `gradle tasks` lists all available tasks in the project;
 - `gradle tasks --all` lists all tasks, including the ones Gradle uses internally;
 - `gradle help` shows general Gradle help information and documentation references;
@@ -1030,7 +1036,7 @@ Now let's explore a scenario where we are required to *translate* one build tool
 
 We will be converting a [Spring Boot](https://en.wikipedia.org/wiki/Spring_Boot) application that implements a simple payroll service for managing a company's employees. The application stores employee data in an H2 in-memory database and accesses it using JPA. On top of that, it exposes a REST API through a Spring MVC layer, allowing the service to be accessed over the internet.
 
-<hr style="height:2px; background-color:navajowhite;">
+___
 
 ### Initial Setup
 
@@ -1038,7 +1044,7 @@ In a similar fashion to part 1's setup, we need to first download the sample app
 
 This time we won't need to worry about deleting the downloaded project's .git folder, as we will be only moving part of the application into a freshly created Gradle build.
 
-<hr style="height:2px; background-color:navajowhite;">
+___
 
 ### Analysis of the Problem
 
@@ -1076,7 +1082,7 @@ ___
 
 Now that we have a better grasp of what our problem is, let's design the solution!
 
-<hr style="height:2px; background-color:navajowhite;">
+___
 
 ### Design of the solution
 
@@ -1122,7 +1128,7 @@ The majority of the changes should be made in the `build.gradle` file, which is 
 
 Okay, we have our game plan. Time to get out and implement!
 
-<hr style="height:2px; background-color:navajowhite;">
+___
 
 ### Implementation
 
@@ -1131,6 +1137,8 @@ Okay, we have our game plan. Time to get out and implement!
 *This issue was allocated to Vítor Hugo Barros*
 
 This step is pretty self-explanatory, and it's in every way similar to what we did before (apply it to part2, of course!). We recommend you to consult the [corresponding step in the part 1 of this assignment](#step-1-_create-local-branches-and-push-them-to-remote_).
+
+___
 
 #### Step 2: Understanding how the Maven application runs
 
@@ -1179,6 +1187,8 @@ And we verify that this list of employees is present in that URL:
 This means that our Maven Spring Boot application runs!
 
 It seems extremely simple but, as we soon will realise, to translate this seemingly basic functionality into a Gradle build will require some sensible analysis and configurations. That being said let's move in to...
+
+___
 
 #### Step 3: Convert the Maven build into a Gradle build
 
@@ -2095,6 +2105,8 @@ We guaranteed that both the `./gradlew bootRun` and `./gradlew run` commands ini
 
 Since we have our affairs in order, let's expand our functionalities!
 
+___
+
 #### Step 4: Creating a custom task named deployToDev
 
 *This issue was allocated to Marcelo Rocha*
@@ -2621,13 +2633,13 @@ build/
 
 Ready for some more extra functionalities? It's time for...
 
+___
+
 #### Step 5: Creating a custom task named runFromDistribution
 
 *This issue was allocated to Vítor Hugo Barros*
 
 In this step, we are asked to implement a `runFromDistribution` task that depends on the `installDist` task and that determines the OS and runs the generated distribution script (bin/app for Linux/MacOS or bin/app.bat for Windows).
-
-___
 
 ##### Description of the functionality
 
@@ -2727,7 +2739,9 @@ So, by running the command `./gradlew runFromDistribution` we:
 
 Another functionality successfully implemented!
 
-#### Step 6: Creating a custom task named ZipJavadoc
+___
+
+#### Step 6: Creating a custom task named zipJavadoc
 
 *This issue was allocated to Vítor Hugo Barros*
 
@@ -2794,6 +2808,8 @@ By running the command `./gradlew zipJavadoc` we:
 - print status messages before and after the task.
 
 And this was the last requested functionality for the part 2 of this assignment!
+
+___
 
 ### Last Considerations
 
@@ -2990,6 +3006,16 @@ ___
 
 ### Summary of part 2 of CA2 - Gradle
 
+This was hard work! But with this Maven to Gradle conversion tutorial we learned:
+
+- The general functioning of a Spring Boot application and REST;
+- How to analyse `pom.xml` files and extract relevant information to a `build.gradle` file;
+- How to configure a .properties file with replaceable metadata tokens and to alter the persistence of a database;
+- How to perform a `deployToDev` task with multiple sub-tasks in the pipeline;
+- How to use a `ReplaceTokens` filter to inject properties on a given file;
+- How to generate distribution scripts and create a custom task that auto-detects the OS and runs the appropriate script;
+- How to create a `zipJavadoc` task that generates the application documentation and packages it into a Zip file for deployment.
+
 <hr style="height:2px; background-color:navajowhite;">
 
 # Chapter 2 - An overview of alternative build tools
@@ -3106,7 +3132,7 @@ However, Ivy integrates seamlessly into Ant through tasks and configurations, tu
 
 > Plugins are extensions to our build tools, whereas dependencies are extensions to our application code.
 
-We can declare our dependencies in an ivy.xml file and run ivy tasks inside Ant. This will automatically download JARs from Maven repositories (like Maven Central) and then put them into a local lib directory or an Ant path.
+We can declare our dependencies in an ivy.xml file and run Ivy tasks inside Ant. This will automatically download JARs from Maven repositories (like Maven Central) and then put them into a local lib directory or an Ant path.
 
 So, even though Ivy greatly improves Ant’s dependency management capabilities, it still does not allow Ant to outperform Gradle in other areas, such as ease of defining custom tasks, automation features, performance, or incremental builds.
 
@@ -3394,63 +3420,1086 @@ Buck2 excels in huge monorepos where speed, reproducibility, and incremental per
 
 Buck2 targets massive, multi-language monorepos with explicit rules, sandboxed execution, and aggressive parallelism. Gradle offers broader ecosystem support and ease of use for conventional projects, while Buck2 maximizes performance and reproducibility in huge codebases.
 
-## Design of Solution With Alternative Tools
+___
+
+## Situations where build tools might be used
+
+| Build Tool (Year)         | Type                                            | Project Size         | Key Features / Strengths                                                                 | Best Use Cases / Notes                                                      |
+|---------------------------|--------------------------------------------------|----------------------|------------------------------------------------------------------------------------------|-----------------------------------------------------------------------------|
+| **GNU Make (1976)**       | Imperative, general-purpose                      | Small                | Runs arbitrary shell commands; very lightweight                                          | Not Java-aware; fully manual scripting; good only for tiny/legacy workflows |
+| **Apache Ant (2000)**     | Imperative, XML-based                            | Small to Medium      | Strong Java tasks; highly customizable; flexible directory layout                       | Verbose; lacks built-in dependency management unless paired with Ivy        |
+| **Apache Ivy (2004)**     | Dependency manager (for Ant)                     | Small to Medium      | Adds Maven-like dependency resolution to Ant                                            | **Not a build tool!**; only handles dependencies                            |
+| **Apache Maven (2004)**   | Declarative, XML, convention-over-configuration  | Small to Large       | Standard layout; predictable lifecycle; rich plugin ecosystem; built-in deps            | Excellent for standard Java projects; rigid for unconventional builds       |
+| **Apache Buildr (2007)**  | Declarative with Ruby DSL                        | Small to Medium      | Concise Ruby syntax; Maven-style conventions; integrated dependency mgmt                | Good for Ruby-friendly teams; small ecosystem                               |
+| **Gradle (2008)**         | Hybrid (Declarative + Imperative), Groovy/Kotlin | Small to Enterprise  | Flexible DSL; incremental builds; build caching; large ecosystem; fast                  | Best all-around JVM tool; great for Android and complex automation          |
+| **sbt (2008)**            | Scala DSL (Declarative + Imperative)             | Medium to Large      | Incremental compiler; strong Scala support; plugin system                               | Ideal for Scala or mixed Scala/Java projects                                |
+| **Mill (2010)**           | Scala-based, programmatic                        | Small to Medium      | Very fast; minimal syntax; modular structure                                             | Lightweight alternative to sbt                                              |
+| **Bazel (2015)**          | Declarative, Starlark, hermetic                  | Medium to Enterprise | Sandboxed builds; remote caching; reproducible; multi-language                          | Perfect for large polyglot monorepos                                        |
+| **Pants v2 (2020)**       | Declarative + rule engine (Python rules)         | Medium to Enterprise | Automatic dependency inference; fine-grained caching; multi-language support            | Excellent for monorepos needing strong automation                           |
+| **Buck2 (2023)**          | Declarative, Starlark-based, hermetic            | Large to Enterprise  | Extreme parallelism; deterministic builds; scalable; remote execution                   | Best for huge monorepos with performance-critical pipelines                 |
+
+
+___
+
+## Design of solutions with alternative tools
+
+In this section we will very succinctly explore three different very high level workflows, each representing a different type of build tool, to get a grasp on how they could handle this class assignment:
+
+### GNU Make
+
+GNU Make is a general-purpose build tool that predates Java-specific build systems. It relies entirely on manually written rules and shell commands, making it flexible but requiring explicit handling of compilation, dependencies, and project structure. **Dependency management is manual: all JARs must be downloaded and referenced explicitly.**
+
+**Build file:** `Makefile`  
+**Extra config needed:** none (manual scripts only)
+
+- Part 1:
+  - **Compile / runServer:** targets invoking `javac` and `java` with manually specified classpaths.
+  - **Tests:** a `test` target manually running JUnit, downloading JARs as needed.
+  - **Backup & Zip:** `backup:` copies `src/` (`cp -r src backup/`) and `zip:` archives it (`zip -r backup.zip backup/`).
+  - **Toolchains:** relies on system `JAVA_HOME` and installed JDK.
+- Part 2
+  - - Analysed original pom.xml files and converted them to a `Makefile`; 
+  - **Spring Boot:** classpath assembled manually; external JARs copied to a `lib/` directory.
+
+---
+
+### Apache Buildr
+
+Apache Buildr is a Ruby-based build system designed for JVM projects. It provides convention-over-configuration features similar to Maven, but with a more concise Ruby DSL, making it easier to define tasks, dependencies, and packaging. **Dependency management is built-in via Maven repositories, automatically downloading and caching required JARs.**
+
+**Build file:** `buildfile` (Ruby DSL)  
+**Extra config:** optional `Gemfile` to pin Buildr version
+
+- Part 1:
+  - **runServer:** defined as a Ruby task in `buildfile` calling `sh "java -cp …"`.
+  - **Tests:** `test.using :junit`; dependencies declared with `compile.with`.
+  - **Backup & Zip:** implemented via custom Ruby tasks (`cp_r`, `zip`).
+  - **Toolchains:** managed via RubyGems + `JAVA_HOME`.
+- Part 2:
+  - Analysed original pom.xml files and converted them to a `buildfile`;
+  - **Spring Boot:** tasks and dependencies added in `buildfile`; JAR packaging handled automatically by Buildr.
+
+---
+
+### Pants V2
+
+Pants V2 is a modern, extensible build system optimized for large-scale, polyglot codebases. It emphasizes reproducible, hermetic builds and dependency inference, reducing boilerplate while supporting incremental and parallel builds. **Dependency management is integrated, using `jvm_artifact` targets to automatically resolve and cache JARs from Maven or other repositories.**
+
+**Build files:** `BUILD` / `BUILD.py` (per directory), plus `pants.toml` for global settings  
+**Extra config:** optional Python plugin folder (`pants-plugins/`) for custom tasks
+
+- Part 1:
+  - **runServer:** define a `jvm_binary` target; execute with `pants run :app`.
+  - **Tests:** `java_tests` targets; run via `pants test`.
+  - **Backup & Zip:** implemented with a custom Python rule in `pants-plugins/` to copy and archive sources.
+  - **Toolchains:** pinned in `pants.toml` under `[jvm]`; fully hermetic.
+- Part 2:
+  - Analysed original pom.xml files and converted them to a `BUILD` / `BUILD.py`;
+  - **Spring Boot:** dependencies defined with `jvm_artifact`; Pants handles runtime JARs and classpaths automatically.
+
+___
+
+This section provided us with a comprehensive overview of the historical and current available build tools for the Java programming language.
+
+In the next chapter, we will select one of our analysed build tools and implement it in our class assignment.
+
+<hr style="height:2px; background-color:navajowhite;">
 
 # Chapter 3 - Ant + Ivy
 
+Let’s now explore our alternative solutions! For this class assignment, we opted for a _vintage_ approach by using Ant (enhanced with Ivy) as our alternative build tool.
+
+For the [first part](#implementing-new-functionalities-on-an-ant-build-without-ivy), we decided to implement a solution by using just Ant, and on the [second part](#converting-a-spring-boot-application-from-maven-to-ant-with-ivy) we opted for a solution with Ant and Ivy (Ant's dependency management system).
+
+___
+
 ## What is Ant and Ivy?
+
+So, what is Ant and what is Ivy?
+
+Well, we are in luck, because they were already described in [Chapter 2](#apache-ant-2000). 
+
+Before proceeding, we invite you to revisit that section to get a general introduction to these tools and what they can do, compared to Gradle!
+
+___
 
 ## The build.xml configuration file
 
-## The ivy.xml and ivysetting.xml configuration files
+Now that we are properly introduced with the alternative tools that we will be using in this chapter, let's start describing and analysing the way they operate.
+
+### XML
+
+The build.xml file is the heart of an Ant project. It's the direct equivalent to Maven's pom.xml and Gradle's build.gradle files.
+
+It's written in XML (eXtensible Markup Language), a text format that uses tags, attributes and hierarchy to organize information. Unlike Gradle's DSLs (Kotlin and Groovy), there is no logic involved in the creation of the build.xml, only structured data. XML is similar to the more popular HTML (Hyper Text Markup Language). While HTML describes how things *look*, XML describe what things *are*.
+
+It's also important to understand that XML does not execute anything by itself, it only organizes information so that computers can read it consistently.
+
+Knowing that Ant is an Imperative (rather than Declarative) build tool, we can already infer that our build file will be a lot more verbose than Maven or Gradle's equivalents.
+
+### build.xml
+
+Ant projects are composed of targets, and each target contains tasks. Tasks do the actual work. Targets define build steps and dependencies between them.
+
+Ant comes with a lot of built-in tasks that will help us define the build logic. These are some of the most commonly used ones:
+
+| Task         | Description                                       |
+|--------------|---------------------------------------------------|
+| `<copy>`     | Copies files or directories                       |
+| `<delete>`   | Deletes files or directories                       |
+| `<mkdir>`    | Creates a directory                                |
+| `<move>`     | Moves or renames files                             |
+| `<chmod>`    | Changes file permissions                           |
+| `<touch>`    | Updates file timestamp or creates an empty file    |
+| `<javac>`    | Compiles Java source files                         |
+| `<java>`     | Runs a Java class                                  |
+| `<javadoc>`  | Generates Java documentation                       |
+| `<jar>`      | Creates a JAR archive                              |
+| `<exec>`     | Runs an external program (OS command)              |
+| `<zip>`      | Creates a ZIP archive                              |
+| `<unzip>`    | Extracts a ZIP archive                             |
+| `<tar>`      | Creates a TAR archive                              |
+| `<untar>`    | Extracts a TAR archive                             |
+| `<gzip>`     | Compresses files with GZIP                         |
+| `<property>` | Declares or loads a variable                       |
+| `<echo>`     | Prints a message to the console                    |
+| `<loadfile>` | Loads a file’s contents into a property            |
+| `<condition>`| Creates conditional logic                          |
+| `<target>`   | Defines a build step                               |
+| `depends`    | Specifies target dependencies                      |
+| `<antcall>`  | Calls another target                               |
+| `<fail>`     | Stops the build with an error                      |
+| `<path>`     | Defines a classpath                                |
+| `<pathelement>` | Adds an entry to a classpath                    |
+| `<fileset>`  | Defines a group of files using patterns            |
+| `<filterset>`| Replaces placeholders in files                     |
+| `<input>`    | Prompts the user for input                         |
+| `<uptodate>` | Checks whether files are up to date                |
+
+So, as an example, to define where a build directory is, we would need to use the <property> task. This property can be expanded later in other parts of the document. We can write something like this:
+
+```xml
+<property name="build.dir" value="build"/>
+```
+
+And to create a simple cleaning task of the build directory that we just defined, we would need to define a <target>, with a <delete> task inside. It would look something like this:
+
+```xml
+<target name="clean">
+    <delete dir="${build.dir}"/>
+</target>
+```
+
+A target is not really a task in itself. Targets group tasks together, and can be seen as _containers_ of tasks.
+
+A target can also require another target before running (depends="some task"). This is exactly the same behaviour as Groovy's dependsOn.
+
+So, in summary, besides Ant's built in basic tasks(like <javac>,<copy> or <jar>), all the other build related tasks from a common project lifecycle (such as compile, package, deploy, clear and others) must be defined manually by us into build steps!
+
+Again, since Ant is **not** convention based, we are responsible for describing **exactly** what our build tasks mean. Also, there's not really a plugin system like in Gradle that can provide use with a lot of handy tasks from the get go. Everything is up to us!
+
+### Dependency management
+
+Ant is just a build tool and NOT a dependency tool.
+
+So, if we need a library for our production code we need to:
+
+- Download all the needed JARs manually from somewhere (like Maven Central);
+- Put them into a lib/ folder;
+- Add them to our classpath manually in build.xml.
+
+A classpath is a list of places where Java looks for .class and .jar files when running or compiling a program.
+
+___
+
+So, if we manually downloaded some dependencies and added them to a lib/ directory, we would need to configure the build.xml file so that Java's compiler knows where to look for dependencies, like so:
+
+```xml
+<path id="classpath">
+    <fileset dir="lib">
+        <include name="*.jar"/>
+    </fileset>
+</path>
+
+<javac srcdir="src" destdir="build/classes" classpathref="classpath"/>
+```
+
+Now, what to do if you are programming with massive frameworks that require a ton of dependencies?
+
+We have two options: either face the herculean task of downloading manually an endless list of dependencies from one or several different places and put them in our lib folder, OR we can use Ivy, that was developed specifically to do that for us.
+
+___
+
+## The ivy.xml and ivysettings.xml configuration files (dependency management)
+
+So, [Ivy](#apache-ivy-2004) appeared as Ant's long awaited dependency management system.
+
+Ivy gives Ant the ability to download dependencies automatically, manage versions, manage transitive dependencies (dependencies of dependencies) and use Maven repositories. This is something that Gradle has as a built-in feature.
+
+In order for Ivy to work with Ant, we need to create and configure two files: ivy.xml and ivysettings.xml
+
+### ivysettings.xml
+
+Let's start with ivysettings.xml. This file defines from **where** to download the dependencies we want. We can set up the file like so:
+
+```xml
+<ivysettings>
+    <resolvers>
+        <ibiblio name="central" m2compatible="true"/>
+    </resolvers>
+</ivysettings>
+```
+
+And in this case, we defined that Ivy will fetch its dependencies from the usual suspect, Maven Central (<ibiblio name="central" m2compatible="true"/>).
+
+### ivy.xml
+
+This file defines **which** dependencies we want in our project. We can define them in ivy.xml, like so:
+
+```xml
+<dependencies>
+    <dependency org="org.springframework.boot"
+                name="spring-boot-starter-web"
+                rev="latest.release"/>
+</dependencies>
+```
+
+In this case, this would add the latest release of the Spring Boot Starter Web dependency to our project.
+
+### Configuring Ivy in the build.xml
+
+The last thing to do, is to invoke Ivy inside Ant. For that we would need to load Ivy like so:
+
+```xml
+<!-- Load Ivy -->
+<taskdef name="ivy" classname="org.apache.ivy.ant.IvyAntSettings" classpath="lib/ivy-2.5.1.jar"/>
+<taskdef name="ivy:resolve" classname="org.apache.ivy.ant.IvyResolve" classpath="lib/ivy-2.5.1.jar"/>
+<taskdef name="ivy:retrieve" classname="org.apache.ivy.ant.IvyRetrieve" classpath="lib/ivy-2.5.1.jar"/>
+```
+
+With <taskdef> we can use Ivy tasks, such as <ivy:resolve> and <ivy:retrive>. The following Ant task would be handy to resolve the dependencies we defined in ivy.xml:
+
+```xml
+<!-- ==== Resolve dependencies ==== -->
+<target name="resolve">
+    <ivy-configure file="ivysettings.xml"/>
+    <ivy-resolve/>
+    <ivy-retrieve pattern="lib/[artifact]-[revision](-[type]).[ext]" />
+</target>
+```
+
+Now, by running `Ant resolve`, it will, in this order, load our ivysettings.xml configuration file (where to download dependencies), download them (ivy-resolve), and then copy them to the lib/ folder with a naming pattern defined by us.
+
+Great! let's now look to...
+
+___
 
 ## A typical Ant + Ivy project layout
 
-## Dependency management
+The difference between Ant and Maven/Gradle is that Ant does not have a default directory structure for files, and instead we need to define **every** folder inside the build.xml. 
+
+If we so wish, we could define a project structure similar to Maven/Gradle's in our build.xml and then configure our ivy.xml and ivysettings.xml files for dependency management. The file tree of that resulting project would look similar to this:
+
+```
+my-project/
+├── build.xml                  # Main Ant build file
+├── ivy.xml                    # Ivy module descriptor (declares dependencies)
+├── ivysettings.xml            # Ivy settings (resolvers, cache, etc.)
+├── src/
+│   ├── main/
+│   │   └── java/              # Java source code
+│   └── test/
+│       └── java/              # Test source code
+├── lib/                       # Manually added libraries (optional, if ivy is not set up)
+├── build/                     # Output directory for compiled classes, jars, etc.
+│   ├── classes/               # Compiled classes
+│   ├── test-classes/          # Compiled test classes
+│   └── jars/                  # Generated jars
+└── reports/                   # Reports (test reports, coverage, etc.)
+```
+
+___
 
 ## Generated files and key outputs
 
+So, in an Ant project, most files are manually created (like build.xml) or are part of your source (src/). Ant itself does not generate a lot of files automatically, but it does produce certain outputs when we run build targets.
+
+The only "automatic" file output would be for dependencies, but just in case we configured Ivy in our project.
+
+___
+
 ## Main Ant commands
+
+As stated previously, Ant itself doesn’t come with “commands” (built-in or plugin tasks) like Gradle or Maven. Everything in Ant is based on tasks and targets that we define in our build.xml.
+
+The only help we will have here is that Ant has a set of built-in tasks that we can use inside our targets. Otherwise, every other lifecycle related task will need to be manually configured by ourselves.
+
+___
 
 ## Implementing new functionalities on an Ant build (without Ivy)
 
+Now that we understand what Ivy can do (and most importantly, *cannot* do), let's apply the same requirements from the part 1 of this class assignment, but in Ant (without ivy).
+
+But for that, we will need to perform one extra step that will be similar to what we did on the part 2 of this assignment. In order to create the required tasks for an Ant project, we will need to translate our Gradle build into an Ant build.
+
 ### Setup
+
+We already have access to our Chat application that was needed to implement the part 1 of this assignment.
+
+What we don't have, is Ant installed in our system yet! So, let's do it with the command in the terminal:
+
+```bash
+brew install ant
+```
+
+After installation, we can confirm the success of the operation with `ant -version`. We should get a result similar to this:
+
+```
+Apache Ant(TM) version 1.10.15 compiled on August 25 2024
+```
+
+Great, we are good to go!
 
 ### Analysis of the problem
 
+Similarly to part 1 with Gradle, the task is to enhance a basic multithreaded chat server application that is built with Gradle.
+
+So, before everything, we will need to create an Ant project that will correspond in functionality to the Gradle one.
+
+In summary, this part of the assignment requires us to:
+
+- Recreate the Gradle-based build of **Chat application** using Ant;
+- Ensure functional equivalence between the Gradle and Ant builds;
+- Extend the Ant build by implementing the requested custom tasks.
+
+These changes should be made in the `build.xml` file, which is the main configuration file for Ant. It defines how the application is built, tested, and ran. It's where tasks are configured, ensuring that the server, backups, and zip files work in an integrated and consistent way for all developers.
+
+By the end of the implementation we should have:
+
+- A fully functional and equivalent Ant build to the original Gradle build;
+- New functionalities:
+    - Add a RunServer Ant task to execute the server;
+    - Add a unit test and update the Ant build script (and dependencies) to execute it;
+    - Add a Task of type Copy to make a backup of the sources of the application;
+    - Add a Task of type Zip to make an archive of the backup of the application.
+
 ### Design of the solution
+
+Let’s break down the requested task and our workflow into smaller parts, focusing on how to initialize, translate, configure and expand the functionalities of our newly created Ant project.
+
+> At this point we will assume that every new part of this class assignment will be managed in Git with its own branch, and we won't cover extended information about Git management.
+
+Before everything we need to understand how the application runs. So, by working only with the original Gradle-based chat server project we should:
+
+- Download the app and execute it via the provided scripts or Gradle tasks;
+- Test the multithreaded chat server by connecting multiple clients and verifying message exchange.
+
+This will provide us with some understanding of how the app works and what to expect after we are done with the initialization and *translation* of Gradle's build configurations into Ant. We already tested the chat application in Chapter 1.
+
+For ease of implementation, we decided to divide the development of this assignment into several steps. We used GitHub's issues tool to create issues and allocate them between the collaborators.
+
+For this section of the assignment, the issues will include:
+
+1. Initializing the Ant project:
+    1. Create a local branch named `CA2-part2-alt` and push it to the repo;
+    2. Create the `build.xml` file in the root of the project;
+    3. Configure standard properties in `build.xml`, such as `src.dir`, `build.dir`, `lib.dir` and `dist.dir`.
+    4. Reproduce the project folder structure as used in the Gradle project (`src/main/java`, `src/test/java`, `lib`, `build`, etc.);
+    5. Create a custom `init` task that mimics `gradle init` directory creation part and creates a Gradle-like folder structure.
+2. Translating Gradle build to Ant build:
+    1. Define targets in `build.xml` corresponding to Gradle tasks:
+        1. `clean`: delete compiled classes and build outputs;
+        2. `test`: execute unit tests;
+        2. `build`: compiles .class src and test files, runs tests and creates the main .jar artifact; 
+        3. `runServer`: execute the chat server;
+    2. Configure the classpath to include required dependencies from `lib` folder or external repositories;
+    3. Manually download from Maven Central the required dependencies;
+    4. Verify compilation and runtime of the server using the Ant targets, ensuring equivalence with Gradle's behavior.
+3. Implementing custom Ant tasks:
+    1. `runServer` task:
+        1. Create a target `runServer` that starts the chat server in a separate process;
+        2. Ensure the server runs on the expected port and accepts multiple client connections; 
+    2. Unit test task:
+        1. Add a simple test class in `src/test/java`;
+        2. Configure a target `test` that compiles and runs unit tests;
+    3. Backup task:
+        1. Implement a `backupSrc` target using the `<copy>` task to copy all sources into a `backup/` folder;
+    4. Zip task:
+        1. Implement a `archive` target that compresses the backup folder using the `<zip>` task;
+        2. Ensure the ZIP archive is placed in the `dist/` folder for easy distribution.
+4. Testing and validation:
+    1. Run all Ant targets in sequence (`clean`, `compile`, `test`, `build`, `runServer`, `backupSrc`, `archive`) to ensure correct functionality;
+    2. Compare the behavior of the Ant build with the original Gradle build to confirm equivalence;
+    3. Verify that backups and zip files are generated correctly;
+    4. Test multiple client connections to validate the multithreaded chat server.
+
+Okay, we have our plan. Time to implement!
 
 ### Implementation
 
+In this implementation we are assuming that we already have a good grasp on how the chat application works because of our Gradle implementation in [Chapter 1](#implementing-new-functionalities-on-a-gradle-build).
+
 #### Step 1: Create local branches in Git and push them to a remote repo
 
-#### Step 2: Convert the Gradle build into a Ant build
+This step is pretty self-explanatory, and it's in every way similar to what we did before (apply it to part2, of course!). We recommend you to consult the [corresponding step in the part 1 of this assignment](#step-1-_create-local-branches-and-push-them-to-remote_).
+
+#### Step 2: Convert the Gradle build into an Ant build
 
 ##### Translating the build.gradle into a build.xml file
 
+Since we did an extensive pom.xml analysis in [Chapter 2](#converting-a-spring-boot-application-from-maven-to-gradle), the current task will be in every way similar, with the exception that we will need to translate a build.gradle file.
+
+Thus, we won't enter in extensive analysis details of the build.gradle file like we did before, and instead we will just gather all the key features that we need to implement in our new Ant build:
+
+| Category                              | Values                                                                                        |
+|---------------------------------------|-----------------------------------------------------------------------------------------------|
+| Java Version                          | 17                                                                                            |
+| Main Class                            | `basic_demo.App`                                                                              |
+| Custom Task                           | `runClient`                                                                                   |
+| Dependencies (To download into libs/) | - log4j-api-2.11.2.jar<br>- log4j-core-2.11.2.jar<br>- junit-jupiter-5.10.0.jar (for testing) |
+| Source Directories                    | - `src/main/java`<br>- `src/test/java`                                                        |
+| Output Directories                    | - `build/classes` (compiled classes)<br>- `build/jar` (jar output)                            |
+
+Besides this, we also know that Gradle comes with very handy tasks via the `application` plugin, such as `clean`, `compile`, `test` and `build`. We will also recreate these tasks in our Ant build.
+
+##### build.xml
+
+Good! Let's start to populate our build.xml file, section by section.
+
+___
+
+###### Project definition
+
+```xml
+<project name="antIvy_basic_demo" default="build" basedir=".">
+```
+
+This section defines the project's name, default target (when we run `ant`on our terminal, it will execute the build task), and that all paths and targets are relative to the base directory.
+
+___
+
+###### Properties
+
+```xml
+<property name="src.main" value="src/main/java"/>
+<property name="src.test" value="src/test/java"/>
+<property name="lib.dir" value="lib"/>
+<property name="build.dir" value="build"/>
+<property name="dist.dir" value="dist"/>
+<property name="jar.name" value="antIvy_basic_demo.jar"/>
+```
+
+This section defines reusable constants (like variables) for our directories and jar file name. So we know that, for instance, ${src.main} will expand to src/main/java.
+
+___
+
+###### init Task
+
+```xml
+<target name="init">
+    <mkdir dir="${src.main}"/>
+    <mkdir dir="${src.test}"/>
+    <mkdir dir="${lib.dir}"/>
+    <mkdir dir="${build.dir}"/>
+    <mkdir dir="${dist.dir}"/>
+    <echo message="Project directories created!"/>
+</target>
+```
+
+This is a task mimicking the folder creation section of the `gradle init` task and it's conventional fil structure. It creates the folder structure required by the project.
+
+It will also ensure, though depending tasks, that src, lib, build, and dist directories exist before compilation.
+
+___
+
+###### clean Task
+
+```xml
+<target name="clean">
+    <delete dir="${build.dir}"/>
+    <delete dir="${dist.dir}"/>
+    <echo message="Cleaned build and dist directories"/>
+    <mkdir dir="${build.dir}"/>
+    <mkdir dir="${dist.dir}"/>
+</target>
+```
+
+this task deletes previous build artifacts (build/ and dist/) to ensure a fresh build and then recreates the directories for a clean environment, preventing leftover files from previous builds.
+
+___
+
+###### compile Task
+
+```xml
+<target name="compile" depends="init">
+    <javac srcdir="${src.main}" destdir="${build.dir}" includeantruntime="true">
+        <classpath>
+            <fileset dir="${lib.dir}" includes="**/*.jar"/>
+        </classpath>
+    </javac>
+    <echo message="Main compilation finished"/>
+</target>
+```
+
+This task depends on init, to ensure that every needed directory exists before compiling. Then it compiles the .java source files from src/main/java to build/.
+
+It also has a classpath task that includes all the jars in lib/ for dependencies.
+
+___
+
+###### compileTest and test Tasks
+
+```xml
+<target name="compileTest" depends="compile">
+    <mkdir dir="${build.dir}/test"/>
+    <javac srcdir="${src.test}" destdir="${build.dir}/test" includeantruntime="false">
+        <classpath>
+            <pathelement path="${build.dir}"/>
+            <fileset dir="${lib.dir}" includes="**/*.jar"/>
+        </classpath>
+    </javac>
+    <echo message="Test compilation finished"/>
+</target>
+
+<target name="test" depends="compileTest">
+    <java classname="org.junit.platform.console.ConsoleLauncher" fork="true">
+        <classpath>
+            <pathelement path="${build.dir}"/>
+            <pathelement path="${build.dir}/test"/>
+            <fileset dir="${lib.dir}" includes="**/*.jar"/>
+        </classpath>
+        <arg value="--scan-classpath"/>
+        <arg value="${build.dir}/test"/>
+        <arg value="--details=tree"/>
+    </java>
+</target>
+```
+
+The test task, that depends on the compileTest task, will depend on the main compilation and then compile test sources from src/test/java into build/test, including compiled main classes and jars in the classpath.
+
+Afterwards, it will run JUnit 5 tests using the ConsoleLauncher, scan build/test for test classes and produce test outputs.
+
+___
+
+###### jar Task
+
+```xml
+<target name="jar" depends="test">
+    <mkdir dir="${dist.dir}"/>
+    <jar destfile="${dist.dir}/${jar.name}" basedir="${build.dir}">
+        <manifest>
+            <attribute name="Main-Class" value="basic_demo.App"/>
+        </manifest>
+    </jar>
+    <echo message="Jar created at ${dist.dir}/${jar.name}"/>
+</target>
+```
+
+This task, that depends on the test class (and by consequence, to a lot of other tasks), packages the compiled classes into a .jar and sets the main class so it can be executed via `java -jar`.
+
+___
+
+###### build Task
+
+```xml
+<target name="build" depends="jar">
+    <echo message="Full build completed."/>
+</target>
+```
+
+This is an "orchestrator" task, in the sense that it does not perform any action in itself but, by depending on all the others, will execute the full build in the order that we established.
+
+___
+
+###### runClient Task
+
+```xml
+<target name="runClient" depends="compile">
+    <java classname="basic_demo.ChatClientApp" fork="true">
+        <classpath>
+            <pathelement path="${build.dir}"/>
+            <fileset dir="${lib.dir}" includes="**/*.jar"/>
+        </classpath>
+        <arg value="127.0.0.1"/>
+        <arg value="59001"/>
+    </java>
+</target>
+```
+
+This is one of the custom tasks that was present on our Gradle build. It runs a compiled Java client app (so it depends on the `compile` task to start a chat client), connecting to localhost on port 59001.
+
+___
+
 ##### Managing dependencies
+
+To ensure our build works, we need to make have all the dependencies available in our project!
+
+All the classpaths were previously defined, so now we need to do is to go to Maven Central and download our needed dependencies.
+
+For that, we need to source the [junit-platform-console-standalone-1.10.0.jar](https://mvnrepository.com/artifact/org.junit.platform/junit-platform-console-standalone/1.10.0), [log4j-api-2.20.0.jar](https://mvnrepository.com/artifact/org.apache.logging.log4j/log4j-api/2.20.0) and [log4j-core-2.20.0.jar](https://mvnrepository.com/artifact/org.apache.logging.log4j/log4j-core/2.20.0) and then put them in our project's libs/ directory.
+
+##### Testing build.xml and set up files
+
+This is our build.xml file at this point:
+
+```xml
+<project name="antIvy_basic_demo" default="build" basedir=".">
+
+    <!-- ==== Properties ==== -->
+    <property name="src.main" value="src/main/java"/>
+    <property name="src.test" value="src/test/java"/>
+    <property name="lib.dir" value="lib"/>
+    <property name="build.dir" value="build"/>
+    <property name="dist.dir" value="dist"/>
+    <property name="jar.name" value="antIvy_basic_demo.jar"/>
+
+    <!-- ==== Initialize project directories ==== -->
+    <target name="init">
+        <mkdir dir="${src.main}"/>
+        <mkdir dir="${src.test}"/>
+        <mkdir dir="${lib.dir}"/>
+        <mkdir dir="${build.dir}"/>
+        <mkdir dir="${dist.dir}"/>
+        <echo message="Project directories created!"/>
+    </target>
+
+    <!-- ==== Clean build and dist directories ==== -->
+    <target name="clean">
+        <delete dir="${build.dir}"/>
+        <delete dir="${dist.dir}"/>
+        <echo message="Cleaned build and dist directories"/>
+        <mkdir dir="${build.dir}"/>
+        <mkdir dir="${dist.dir}"/>
+       </target>
+
+    <!-- ==== Compile main sources ==== -->
+    <target name="compile" depends="init">
+        <javac srcdir="${src.main}" destdir="${build.dir}" includeantruntime="true">
+            <classpath>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+        </javac>
+        <echo message="Main compilation finished"/>
+    </target>
+
+    <!-- ==== Compile tests ==== -->
+    <target name="compileTest" depends="compile">
+        <mkdir dir="${build.dir}/test"/>
+        <javac srcdir="${src.test}" destdir="${build.dir}/test" includeantruntime="false">
+            <classpath>
+                <pathelement path="${build.dir}"/>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+        </javac>
+        <echo message="Test compilation finished"/>
+    </target>
+
+    <!-- ==== Runs JUnit 5 tests ==== -->
+    <target name="test" depends="compileTest">
+        <echo message="Running JUnit 5 tests..." />
+
+        <java classname="org.junit.platform.console.ConsoleLauncher" fork="true">
+            <classpath>
+                <pathelement path="${build.dir}"/>
+                <pathelement path="${build.dir}/test"/>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+
+            <!-- Tells ConsoleLauncher to search for tests -->
+            <arg value="--scan-classpath"/>
+            <arg value="${build.dir}/test"/>
+
+            <!-- Nicer output -->
+            <arg value="--details=tree"/>
+        </java>
+    </target>
+
+    <!-- ==== Create jar ==== -->
+    <target name="jar" depends="test">
+        <mkdir dir="${dist.dir}"/>
+        <jar destfile="${dist.dir}/${jar.name}" basedir="${build.dir}">
+            <manifest>
+                <!-- Choice of main class -->
+                <attribute name="Main-Class" value="basic_demo.App"/>
+            </manifest>
+        </jar>
+        <echo message="Jar created at ${dist.dir}/${jar.name}"/>
+    </target>
+
+    <!-- ==== Full Build ==== -->
+    <target name="build" depends="jar">
+        <echo message="Full build completed."/>
+    </target>
+
+    <!-- ==== Run Chat Client (fixed localhost:59001) ==== -->
+    <target name="runClient" depends="compile">
+        <java classname="basic_demo.ChatClientApp" fork="true">
+            <classpath>
+                <!-- compiled classes root -->
+                <pathelement path="${build.dir}"/>
+                <!-- all jars in lib/ -->
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+            <!-- fixed arguments -->
+            <arg value="127.0.0.1"/>
+            <arg value="59001"/>
+        </java>
+    </target>
+    
+</project>
+```
+
+Now, let's do the following to finish our set up:
+
+- execute `ant init`. Now, we have our folder structure generated;
+- add the .java files from the original Gradle project to our src/main/java folder;
+- add the downloaded dependencies to our libs/ folder.
+
+Okay, our project *should* work by now, but, as always, the proof is in the pudding. Let's test!
+
+Let's first try a full build! for that we can run `ant build`, or simply `ant`(since we defined `build` as our standard task):
+
+```
+vitorbarros@Mac antivy_basic_demo % ant build
+Buildfile: /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/build.xml
+
+init:
+     [echo] Project directories created!
+
+compile:
+    [javac] Compiling 5 source files to /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/build
+    [javac] Note: Annotation processing is enabled because one or more processors were found
+    [javac]   on the class path. A future release of javac may disable annotation processing
+    [javac]   unless at least one processor is specified by name (-processor), or a search
+    [javac]   path is specified (--processor-path, --processor-module-path), or annotation
+    [javac]   processing is enabled explicitly (-proc:only, -proc:full).
+    [javac]   Use -Xlint:-options to suppress this message.
+    [javac]   Use -proc:none to disable annotation processing.
+     [echo] Main compilation finished
+
+compileTest:
+    [mkdir] Created dir: /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/build/test
+    [javac] Compiling 0 source files to /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/build/test
+     [echo] Test compilation finished
+
+test:
+     [echo] Running JUnit 5 tests...
+     [java] 
+     [java] Thanks for using JUnit! Support its development at https://junit.org/sponsoring
+     [java] 
+     [java] ╷
+     [java] ├─ JUnit Jupiter ✔
+     [java] ├─ JUnit Vintage ✔
+     [java] └─ JUnit Platform Suite ✔
+     [java] 
+     [java] Test run finished after 10 ms
+     [java] [         0 containers found      ]
+     [java] [         0 containers skipped    ]
+     [java] [         0 containers started    ]
+     [java] [         0 containers aborted    ]
+     [java] [         0 containers successful ]
+     [java] [         0 containers failed     ]
+     [java] [         0 tests found           ]
+     [java] [         0 tests skipped         ]
+     [java] [         0 tests started         ]
+     [java] [         0 tests aborted         ]
+     [java] [         0 tests successful      ]
+     [java] [         0 tests failed          ]
+     [java] 
+     [java] WARNING: Delegated to the 'execute' command.
+     [java]          This behaviour has been deprecated and will be removed in a future release.
+     [java]          Please use the 'execute' command directly.
+
+jar:
+      [jar] Building jar: /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/dist/antIvy_basic_demo.jar
+     [echo] Jar created at dist/antIvy_basic_demo.jar
+
+build:
+     [echo] Full build completed.
+
+BUILD SUCCESSFUL
+Total time: 0 seconds
+```
+
+Great! Our build task works! The src and test files are compiled, and a .jar artifact is created!
+
+Now, let's test the `runClient` task:
+
+```
+vitorbarros@Mac antivy_basic_demo % ant runClient
+Buildfile: /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/build.xml
+
+init:
+     [echo] Project directories created!
+
+compile:
+    [javac] Compiling 5 source files to /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/build
+    [javac] Note: Annotation processing is enabled because one or more processors were found
+    [javac]   on the class path. A future release of javac may disable annotation processing
+    [javac]   unless at least one processor is specified by name (-processor), or a search
+    [javac]   path is specified (--processor-path, --processor-module-path), or annotation
+    [javac]   processing is enabled explicitly (-proc:only, -proc:full).
+    [javac]   Use -Xlint:-options to suppress this message.
+    [javac]   Use -proc:none to disable annotation processing.
+     [echo] Main compilation finished
+
+runClient:
+     [java] java.net.ConnectException: Connection refused
+     [java]     at java.base/sun.nio.ch.Net.connect0(Native Method)
+     [java]     at java.base/sun.nio.ch.Net.connect(Net.java:589)
+     [java]     at java.base/sun.nio.ch.Net.connect(Net.java:578)
+     [java]     at java.base/sun.nio.ch.NioSocketImpl.connect(NioSocketImpl.java:583)
+     [java]     at java.base/java.net.SocksSocketImpl.connect(SocksSocketImpl.java:327)
+     [java]     at java.base/java.net.Socket.connect(Socket.java:751)
+     [java]     at java.base/java.net.Socket.connect(Socket.java:686)
+     [java]     at java.base/java.net.Socket.<init>(Socket.java:555)
+     [java]     at java.base/java.net.Socket.<init>(Socket.java:324)
+     [java]     at basic_demo.ChatClient.run(Unknown Source)
+     [java]     at java.base/java.lang.Thread.run(Thread.java:1583)
+
+BUILD SUCCESSFUL
+Total time: 4 seconds
+```
+
+It also works! It didn't materialize in anything because we don't have a server running, but we can attest that the build of this task was successful.
+
+Awesome! We successfully translated this Gradle build to Ant. Let's add the other requested functionalities now!
 
 #### Step 2: Add a new runServer Ant task to execute the chat server
 
-##### Description of the functionality
+We now need to add a task that sets up a running chat server on port 89001.
+
+This task is in every way similar to the runClient task, but we just need to switch the class to be executed and provide only the port as an argument:
+
+```xml
+<target name="runServer" depends="compile">
+<java classname="basic_demo.ChatServerApp" fork="true">
+    <classpath>
+        <!-- compiled classes root -->
+        <pathelement path="${build.dir}"/>
+        <!-- all jars in lib/ -->
+        <fileset dir="${lib.dir}" includes="**/*.jar"/>
+    </classpath>
+    <!-- fixed arguments -->
+    <arg value="59001"/>
+</java>
+</target>
+```
+
+This task compiles the project (if needed) and then runs the basic_demo.ChatServerApp class with the project’s classpath, starting the server on port 59001.
 
 #### Step 3: Add a unit test and update the Ant build
 
-##### Description of the functionality
+For this step we are requested to implement a unit test and update the ant build.
 
-##### Managing dependencies
+In the process of recreating a full Gradle build we already implemented our JUnit 5 dependencies and a `compileTest` and `test` tasks!
+
+So, the last thing to do is to add a unit test to one of our classes and make sure that our `test` task succeeds!
+
+To prove that our tasks work, and in similar fashion to Chapter 1 of this assignment, we decided to create a test to our App class that always passes. So, we created a simple sum test that ensures that we always have a valid return:
+
+```java
+package basic_demo;
+
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class AppTest {
+
+    @Test
+    void testSoma() {
+        int a = 20;
+        int b = 20;
+        int c = a + b;
+
+        assertEquals(40, c);
+    }
+}
+```
+Looks good! Lets run the `ant test` task and see our output:
+
+```bash
+Buildfile: /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/build.xml
+
+init:
+     [echo] Project directories created!
+
+compile:
+    [javac] Compiling 5 source files to /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/build
+    [javac] Note: Annotation processing is enabled because one or more processors were found
+    [javac]   on the class path. A future release of javac may disable annotation processing
+    [javac]   unless at least one processor is specified by name (-processor), or a search
+    [javac]   path is specified (--processor-path, --processor-module-path), or annotation
+    [javac]   processing is enabled explicitly (-proc:only, -proc:full).
+    [javac]   Use -Xlint:-options to suppress this message.
+    [javac]   Use -proc:none to disable annotation processing.
+     [echo] Main compilation finished
+
+compileTest:
+    [mkdir] Created dir: /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/build/test
+    [javac] Compiling 1 source file to /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/build/test
+    [javac] Note: Annotation processing is enabled because one or more processors were found
+    [javac]   on the class path. A future release of javac may disable annotation processing
+    [javac]   unless at least one processor is specified by name (-processor), or a search
+    [javac]   path is specified (--processor-path, --processor-module-path), or annotation
+    [javac]   processing is enabled explicitly (-proc:only, -proc:full).
+    [javac]   Use -Xlint:-options to suppress this message.
+    [javac]   Use -proc:none to disable annotation processing.
+     [echo] Test compilation finished
+
+test:
+     [echo] Running JUnit 5 tests...
+     [java] 
+     [java] Thanks for using JUnit! Support its development at https://junit.org/sponsoring
+     [java] 
+     [java] ╷
+     [java] ├─ JUnit Jupiter ✔
+     [java] │  └─ AppTest ✔
+     [java] │     └─ testSoma() ✔
+     [java] ├─ JUnit Vintage ✔
+     [java] └─ JUnit Platform Suite ✔
+     [java] 
+     [java] Test run finished after 33 ms
+     [java] [         4 containers found      ]
+     [java] [         0 containers skipped    ]
+     [java] [         4 containers started    ]
+     [java] [         0 containers aborted    ]
+     [java] [         4 containers successful ]
+     [java] [         0 containers failed     ]
+     [java] [         1 tests found           ]
+     [java] [         0 tests skipped         ]
+     [java] [         1 tests started         ]
+     [java] [         0 tests aborted         ]
+     [java] [         1 tests successful      ]
+     [java] [         0 tests failed          ]
+     [java] 
+     [java] 
+     [java] WARNING: Delegated to the 'execute' command.
+     [java]          This behaviour has been deprecated and will be removed in a future release.
+     [java]          Please use the 'execute' command directly.
+
+BUILD SUCCESSFUL
+Total time: 0 seconds
+```
+Cool! The `test` task ran the init task (to ensure the correct folder strucuture), then compiled both the src and test classes and then ran the JUnit 5 tests successfully!
 
 #### Step 4: Add a new task to back up the source files of the app
 
-##### Description of the functionality
+Okay, let's move forward and create a task that backs up the src directory to a new folder called backup. We will need to use the <copy> task for this implementation:
+
+```xml
+<!-- ==== Backup src directory ==== -->
+<target name="backupSrc" description="Copies the contents from src to a new folder">
+    <!-- doFirst equivalent -->
+    <echo message="Backing up src"/>
+
+    <!-- Copy 'src' to 'backup' -->
+    <copy todir="backup">
+        <fileset dir="src"/>
+    </copy>
+
+    <!-- doLast equivalent -->
+    <echo message="Backup complete! :)"/>
+</target>
+```
+
+So, we created a `backupSrc` task that delivers a message "Backing up src" before starting the process, copies the contents from src to the backup directory and finishes by delivering a "Backup complete! :)" message.
+
+Let's run `ant backupSrc`:
+
+```bash
+Buildfile: /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/build.xml
+
+backupSrc:
+     [echo] Backing up src
+     [copy] Copying 6 files to /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/backup
+     [echo] Backup complete! :)
+     
+BUILD SUCCESSFUL
+Total time: 0 seconds
+```
+
+Cool, now we have a backup directory with the contents of our src directory!
+
+Moving on to...
 
 #### Step 5: Add a new task to create a Zip archive of the backup of the app
 
-##### Description of the functionality
+THe last task to implement is an `archive` task, that depends on the `backupSrc` task, that compresses the backup folder into a Zip archive. We will need to use a <zip> task inside our target and we will be placing our archive on the dist/ folder. For that we implemented:
+
+```xml
+<!-- ==== Zip backup directory ==== -->
+<target name="archive" description="Backups archive to a Zip file" depends="backupSrc">
+    <!-- doFirst equivalent -->
+    <echo message="Archiving..."/>
+
+    <!-- Generate a timestamp -->
+    <tstamp>
+        <format property="timestamp" pattern="yyyyMMdd_HHmmss"/>
+    </tstamp>
+
+    <!-- Destination Directory -->
+    <property name="archive.dir" value="dist"/>
+    <mkdir dir="${archive.dir}" />
+
+    <!-- Zips the archive -->
+    <zip destfile="${archive.dir}/backup_${timestamp}.zip">
+        <fileset dir="backup"/>
+    </zip>
+
+    <!-- doLast equivalent -->
+    <echo message="Archiving completed! :)"/>
+</target>
+```
+
+In summary: 
+
+- we created an task named `archive` that depends on the task `backupSrc` (because we need something to archive!);
+- afterwards we decided to spice up this task by generating a timestamp to be inserted in our generated Zip file;
+- we set a property called "archive.dir" with the value "dist" and a <mkdir> task to create our destination directory;
+- We zipped the backup folder with a <zip> task;
+- And we printed status messages on the beggining and end of the task.
+
+Let's run `ant archive`:
+
+```bash
+Buildfile: /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/build.xml
+
+backupSrc:
+     [echo] Backing up src
+     [copy] Copying 6 files to /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/backup
+     [echo] Backup complete! :)
+
+archive:
+     [echo] Archiving...
+      [zip] Building zip: /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/antivy_basic_demo/dist/backup_20251207_214929.zip
+     [echo] Archiving completed! :)
+
+BUILD SUCCESSFUL
+Total time: 0 seconds
+```
+
+Nice! it firstly executed the `backupSrc` task and then the `archive` task, creating a brand new `backup_20251207_214929.zip` inside our dist/ folder!
 
 ### Last Considerations
 
+In contrast to Gradle's last considerations regarding the guarantee of the correct Gradle wrapper and JDK toolchain versions without requiring manual installation, Ant has nothing as automatic or standardized.
+
+There is no "Ant wrapper", which means that each developer an CI needs to install Ant manually and manage carefully the versions they are working on.
+
+However, it's possible to generate scripts that will download an appropriate version of Ant, but that is **not** a built-in Ant functionality.
+
 ### Summary of part 1 of CA2 - Ant
+
+All done! With this Ant tutorial we learned:
+
+- How to translate a Gradle-based Java project into an Ant build using `build.xml`.
+- How to structure an Ant project with folders like `src/`, `build/`, `dist/`, `lib/`, and `backup/`.
+- How to create core Ant tasks (targets) such as `init`, `clean`, `compile`, `test`, `runClient`, `runServer`, `backupSrc`, and `archive`.
+- How to use built-in Ant tasks like `<javac>`, `<java>`, `<copy>`, `<mkdir>`, `<delete>`, and `<zip>` to automate the build, testing, running, and archiving of the app.
+- That Ant does **not** provide a Wrapper or JDK Toolchain, so Java and Ant versions must be managed manually by the developer or environment.
+
+___
 
 ## Converting a Spring Boot application from Maven to Ant (with Ivy)
 
@@ -3494,9 +4543,13 @@ Buck2 targets massive, multi-language monorepos with explicit rules, sandboxed e
 
 ### Summary of part 2 of CA2 - Ant + Ivy
 
+<hr style="height:2px; background-color:navajowhite;">
+
 # Conclusion and self-evaluation
 
+Given the distribution of work, each team member contributed roughly equally between writing the report and implementing the features of the app, resulting in a 50% / 50% workload split.
 
+As part of a class assignment centered on technologies that improve software automation and team productivity, we believe we successfully learned and applied the key concepts behind modern Java build systems. We examined several build tools including Ant, Maven, and Gradle, and gained an understanding of how they shape the build lifecycle, manage dependencies and plugins, and support consistent project structure. We also implemented two of these tools in practice (Gradle and Ant), configuring and executing real build pipelines while coordinating the tasks required for integrating them into our application and producing this technical report.
 
 
 
