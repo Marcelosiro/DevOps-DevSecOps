@@ -618,7 +618,7 @@ As we said before we should always clean the project and then execute. We can ru
 If the test succeeds, the output should be something similar to:
 ```bash
 BUILD SUCCESSFUL
-1 tests passed
+1 test executed, 1 test passed, 0 failed.
 ```
 
 If anything goes wrong check for typos, before testing again, it can help to clean the project first:
@@ -783,7 +783,7 @@ The `.zip` file will not be sent to the repository because our `.gitignore` is c
 ### Last considerations
 
 #### Complete build
-
+After all the extra new tasks, our final build.gradle file will take this form:
 ```groovy
 plugins {
     // Apply the application plugin to add support for building a Java application
