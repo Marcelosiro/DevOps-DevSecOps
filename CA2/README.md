@@ -4503,17 +4503,78 @@ ___
 
 ## Converting a Spring Boot application from Maven to Ant (with Ivy)
 
-### Setup
+In this second part of the alternative build tool, we will migrate a working Spring Boot application from Gradle to Apache Ant, but this time we will be also using Apache Ivy. Since Ant does not include built-in dependency management, it will not be able to automatically fetch the libraries the project needs. To solve this, we will integrate Ivy, which will handle dependency resolution for Ant. With Ivy managing our external libraries, Ant will be fully capable of building and running the Spring Boot application just as Gradle did.
+
+But for that, we will need to perform one extra step that will be similar to what we did on the part 1 of this alternative build tool assignment.In order to create the required tasks for an Ant project,we will need to translate our Gradle build into an Ant build.
+
+___ 
 
 ### Analysis of the problem
 
+Similarly to part 2 with Gradle, the task focuses on migrating an existing Spring Boot application that was built with Gradle. So, before everything, we will need to create an Ant project that will correspond in functionality to the Gradle one.
+
+In summary, this part of the assignment requires us to:
+- Recreate the Maven-based build of Building REST services with Spring using Ant;
+- Ensure functional equivalence between the Maven and Ant builds;
+- Extend the Ant build by implementing the requested custom tasks.
+
+By the end of the implementation we should have:
+- A fully functional and equivalent Ant build to the original Maven build;
+- New functionalities:
+- A deployToDev task that moves the main app artifact, external dependencies and .properties files into a new directory;
+- A runApp task that executes the app based on the operating system using the appropriate generated distribution scripts;
+- A ZipJavadoc task that generates and packages the project's documentation.
+
+Before advancing to the design of the solution, we recommend revisit the explanation of Spring Boot and REST Service in [analysis of the problem chapter-1 part2](#analysis-of-the-problem-2).
+
+___
+
 ### Design of the solution
+
+Let’s break down the requested task and our workflow into smaller parts, focusing on how to initialize, translate, configure and expand the functionalities of our newly created Ant project.
+
+For ease of implementation, we decided to divide the development of this assignment into several steps, and we will use branches to organize our work efficiently:
+
+1. Initializing the Ant project:
+   1. Create a local branch and folder named `CA2-part2-alt` and push them to the remote repo;
+   2. Create the `build.xml` file in the root of the project;
+   3. Configure standard properties in `build.xml`, such as `src.dir`, `build.dir`, `lib.dir` and `dist.dir`.
+   4. Configure Apache Ivy, create `ivysettings.xml`, `ivy.xml`, and configure `build.xml`;
+   5. Reproduce the project folder structure of the Gradle project (`src/main/java`, `src/test/java`, `lib`, `build`, etc.);
+   6. Create a custom `init` task that mimics `gradle init` directory creation part and creates a Gradle-like folder structure.
+2. Translating Maven build to Ant build:
+    1. Define targets in `build.xml` corresponding to Gradle tasks:
+       1. `clean`: delete compiled classes and build outputs;
+       2. `build`: compiles `.class` src and test files, runs tests and creates the main `.jar` artifact;
+    2. Configure the classpath for compilation, testing, and runtime to include all dependencies retrieved by Ivy.
+3. Implementing custom Ant tasks:
+   1. `deployToDev`
+      1. Implement a `Delete` task to clear the target deployment directory; 
+      2. Implement a `Copy` task to copy the compiled app artifact to the deployment/dev/; 
+      3. Implement a Copy task toCopy only the runtime dependencies to deployment/dev/lib 
+      4. Generate a configuration file (application.properties) to alter the persistence of the database; 
+      5. Alter the code in the `LoadDatabase class to avoid duplicate values with the reboot of the database; 
+      6. Implement a `Copy` task to copy the configuration files (*.properties) to the deployment folder, using a ReplaceTokens filter to inject properties like the current build timestamp or project version; 
+      7. Test the success of the deployToDev task.
+   2. `runFromDistribution`
+      1. Implement a runFromDistribution task that depends on the installDist task and that determines the OS and runs the generated distribution script (bin/app for Linux/macOS or bin/app.bat for Windows).
+   3. `ZipJavadoc`
+      1. Implement a `ZipJavadoc` task that depends on the `javadoc` task and that generates the application documentation and packages it into a ZIP file to deployment.
+
+___
 
 ### Implementation
 
 #### Step 1: Create local branches in Git and push them to a remote repo
+*This issue was allocated to Vítor Hugo Barros*
 
+This step is similar to what we did in Chapter 1. We recommend you revisit the  [chapter 1, part1, Step 1](#step-1-_create-local-branches-and-push-them-to-remote_) and apply it here.
+
+___
 #### Step 2: Convert the Maven build into a Ant + Ivy build
+*This issue was allocated to Vítor Hugo Barros*
+
+
 
 ##### Translating the build.gradle into a build.xml file
 
