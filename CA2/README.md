@@ -33,8 +33,10 @@ This technical report is shaped like a tutorial. We invite the reader to only re
        - [Generated Files and Build Outputs](#generated-files-and-build-outputs)
        - [Optional Libraries](#optional-libraries)
      - [Gradle Wrapper](#gradle-wrapper)
-     - [Main Gradle commands](#main-git-commands)
-       - [Core Gradle Commands](#core-gradle-commands)
+     - [Plugins](#plugins)
+     - [Dependecies](#dependencies)
+     - [Main Gradle Tasks](#main-gradle-tasks)
+       - [Core Gradle Tasks](#core-gradle-tasks)
        - [Build lifecycle & Cleaning](#build-lifecycle--cleaning)
        - [Compilation Tasks](#compilation-tasks)
        - [Testing & Verification](#testing--verification)
@@ -52,23 +54,23 @@ This technical report is shaped like a tutorial. We invite the reader to only re
          - [#Step 4: Add a new task of type Copy to backup the sources of the app](#step-4-add-a-new-task-of-type-copy-to-backup-the-sources-of-the-app)
          - [#Step 5: Add a new task of type Zip to make an archive of the backup of the app](#step-5-add-a-new-task-of-type-zip-to-make-an-archive-of-the-backup-of-the-app)
      - [Last considerations](#last-considerations)
+       - [Complete build](#complete-build)
        - [How the Gradle Wrapper and JDK Toolchain Ensure Correct Versions Automatically](#how-the-gradle-wrapper-and-jdk-toolchain-ensure-correct-versions-automatically)
-   - [Summary of part 1 of CA2](#summary-of-part-1-of-ca2-)
+   - [Summary of part 1 of CA2 - Gradle](#summary-of-part-1-of-ca2---gradle)
    - [Converting a Spring Boot application from Maven to Gradle](#converting-a-spring-boot-application-from-maven-to-gradle)
      - [Initial setup](#initial-setup-1)
      - [Analysis of the problem](#analysis-of-the-problem-1)
      - [Design of the solution](#design-of-the-solution-1)
      - [Implementation](#implementation-1)
-         - [#Step 1: Create local branches in git](#step-1-create-a-local-branch-named-client)
-         - [#Step 2: Understanding how the Maven application runs](#step-2-create-and-share-the-cool-devops-branch)
-         - [#Step 3: Convert the Maven build to a Gradle build](#step-3-implement-the-devops-is-cool-message-generator-function)
-         - [#Step 4: Creating a custom task named deployToDev](#step-4-update-the-tcpechoclient-to-handle-the-new-feature)
-         - [#Step 5: Creating a custom task named runFromDistribution](#step-5-merge-cool-devops-into-client-and-test-the-integrated-feature)
-         - [#Step 6: Creating a custom task named zipJavadoc](#step-6-merge-client-branch-into-master-and-perform-a-pull-request)
-         - [Repository log](#repository-log)
+         - [#Step 1: Create local branches in git](#step-1-create-local-branches-in-git-and-push-them-to-a-remote-repo)
+         - [#Step 2: Understanding how the Maven application runs](#step-2-understanding-how-the-maven-application-runs)
+         - [#Step 3: Convert the Maven build to a Gradle build](#step-3-convert-the-maven-build-into-a-gradle-build)
+         - [#Step 4: Creating a custom task named deployToDev](#step-4-creating-a-custom-task-named-deploytodev)
+         - [#Step 5: Creating a custom task named runFromDistribution](#step-5-creating-a-custom-task-named-runfromdistribution)
+         - [#Step 6: Creating a custom task named zipJavadoc](#step-6-creating-a-custom-task-named-zipjavadoc)
      - [Last considerations](#last-considerations-1)
-   - [Summary of part 2 of CA2 - Gradle](#summary-of-part-2-of-ca1-git-workflow)
-- [Chapter 2 - An overview of alternative build tools](#chapter-2---an-overview-of-alternative-version-control-systems)
+   - [Summary of part 2 of CA2 - Gradle](#summary-of-part-2-of-ca2---gradle)
+- [Chapter 2 - An overview of alternative build tools](#chapter-2---an-overview-of-alternative-build-tools)
     - [Alternative build tools compared to Gradle](#alternative-build-tools-compared-to-gradle)
       - [Pre Gradle build tools](#pre-gradle-build-tools)
         - [GNU Make](#gnu-make-1976)
@@ -83,30 +85,40 @@ This technical report is shaped like a tutorial. We invite the reader to only re
         - [Pants v2](#pants-v2-2020)
         - [Buck2](#buck2-2023)
     - [Situations where build tools might be used](#situations-where-build-tools-might-be-used)
-    - [Design of Solution With Alternative Tools](#design-of-solution-with-alternative-tools)
-- [Chapter 3 - Ant](#chapter-3---subversion)
-  - [Implementing new functionalities on an Ant build](#implementing-new-features-on-the-tcpecho-clientserver-apps)
-  - [Analysis of the problem](#analysis-of-the-problem)
-  - [Design of the solution](#design-of-the-solution)
-  - [Implementation](#implementation)
-    - [#Step 1: ???](#step-1-implementing-a-string-reversal-feature)
-    - [#Step 2: ???](#step-2-implementing-a-case-reversal-feature)
-    - [#Step 3: ???](#step-3-implementing-the-count-of-lower-case-characters-of-the-output-string)
-  - [Last considerations](#last-considerations)
-  - [Summary of part 1 of CA2](#summary-of-part-1-of-ca1)
-  - [Convert a Spring Boot application from Ant to Gradle](#implementing-new-features-on-the-tcpecho-clientserver-apps)
-    - [Analysis of the problem](#analysis-of-the-problem-1)
-    - [Design of the solution](#design-of-the-solution-1)
-      - [Implementation](#implementation-1)
-      - [#Step 1: ???](#step-1-create-a-local-branch-named-client)
-      - [#Step 2: ???](#step-2-create-and-share-the-cool-devops-branch)
-      - [#Step 3: ???](#step-3-implement-the-devops-is-cool-message-generator-function)
-      - [#Step 4: ???](#step-4-update-the-tcpechoclient-to-handle-the-new-feature)
-      - [#Step 5: ???](#step-5-merge-cool-devops-into-client-and-test-the-integrated-feature)
-      - [#Step 6: ???](#step-6-merge-client-branch-into-master-and-perform-a-pull-request)
-  - [Last considerations](#last-considerations-1)
-  - [Summary of part 2 of CA2](#summary-of-part-2-of-ca1-git-workflow)
-
+    - [Design of solutions with alternative tools](#design-of-solutions-with-alternative-tools)
+      - [GNU MAKE](#gnu-make)
+      - [Apache Buildr](#apache-buildr)
+      - [Pants V2](#pants-v2)
+- [Chapter 3 - Ant + Ivy](#chapter-3---ant--ivy)
+  - [What is Ant and Ivy?](#what-is-ant-and-ivy)
+  - [The build.xml configuration file](#the-buildxml-configuration-file)
+  - [The ivy.xml and ivysettings.xml configuration files](#the-ivyxml-and-ivysettingsxml-configuration-files-dependency-management)
+  - [A typical Ant + Ivy project layout](#a-typical-ant--ivy-project-layout)
+  - [Generated files and key outputs](#generated-files-and-key-outputs)
+  - [Main Ant commands](#main-ant-commands)
+  - [Implementing new functionalities on an Ant build](#implementing-new-functionalities-on-an-ant-build-without-ivy)
+    - [Analysis of the problem](#analysis-of-the-problem-2)
+    - [Design of the solution](#design-of-the-solution-2)
+    - [Implementation](#implementation-2)
+      - [#Step 1: Create local branches in Git](#step-1-create-local-branches-in-git-and-push-them-to-a-remote-repo-1)
+      - [#Step 2: Convert the Gradle build into an Ant build](#step-2-convert-the-gradle-build-into-an-ant-build)
+      - [#Step 3: Add a new runServer Ant task to execute the chat server](#step-3-add-a-new-runserver-ant-task-to-execute-the-chat-server)
+      - [#Step 4: Add a unit test and update the Ant build](#step-4-add-a-unit-test-and-update-the-ant-build)
+      - [#Step 5: Add a new task to back up the source files of the app](#step-5-add-a-new-task-to-back-up-the-source-files-of-the-app)
+      - [#Step 6: Add a new task to create a Zip archive of the backup of the app](#step-6-add-a-new-task-to-create-a-zip-archive-of-the-backup-of-the-app)
+    - [Last considerations](#last-considerations-2)
+    - [Summary of part 1 of CA2 - Ant](#summary-of-part-1-of-ca2---ant)
+  - [Converting a Spring Boot application from Maven to Ant](#converting-a-spring-boot-application-from-maven-to-gradle)
+    - [Analysis of the problem](#analysis-of-the-problem-3)
+    - [Design of the solution](#design-of-the-solution-3)
+      - [Implementation](#implementation-3)
+      - [#Step 1: Create local branches in Git](#step-1-_create-local-branches-in-git-and-push-them-to-a-remote-repo_)
+      - [#Step 2: Convert the Maven build into a Ant + Ivy build](#step-2-_convert-the-maven-build-into-a-ant--ivy-build_)
+      - [#Step 3: Creating a custom task named deployToDev](#step-3-_creating-a-custom-task-named-deploytodev_)
+      - [#Step 4: Creating a custom task named runDist](#step-4-_creating-a-custom-task-named-rundist_)
+      - [#Step 5: Creating a custom task named ZipJavadoc](#step-5-_creating-a-custom-task-named-zipjavadoc_)
+    - [Last considerations](#last-considerations-3)
+    - [Summary of part 2 of CA2 - Ant + Ivy](#summary-of-part-2-of-ca2---ant--ivy)
 - [Conclusion and self-evaluation](#conclusion-and-self-evaluation)
 
 <hr style="height:2px; background-color:navajowhite;">
@@ -1154,7 +1166,7 @@ By the end of the implementation we should have:
 - A fully functional and equivalent Gradle build to the original Maven build;
 - New functionalities:
   - A deployToDev task that moves the main app artifact, external dependencies and .properties files into a new directory;
-  - A runApp task that executes the app based on the operating system using the appropriate generated distribution scripts;
+  - A runFromDistribution task that executes the app based on the operating system using the appropriate generated distribution scripts;
   - A ZipJavadoc task that generates and packages the project's documentation.
 
 Before advancing to the design of the solution, let's briefly try to understand what is Spring Boot and REST.
@@ -3894,7 +3906,7 @@ For ease of implementation, we decided to divide the development of this assignm
 For this section of the assignment, the issues will include:
 
 1. Initializing the Ant project:
-    1. Create a local branch named `CA2-part2-alt` and push it to the repo;
+    1. Create a local branch named `CA2-part1-alt` and push it to the repo;
     2. Create the `build.xml` file in the root of the project;
     3. Configure standard properties in `build.xml`, such as `src.dir`, `build.dir`, `lib.dir` and `dist.dir`.
     4. Reproduce the project folder structure as used in the Gradle project (`src/main/java`, `src/test/java`, `lib`, `build`, etc.);
@@ -4358,7 +4370,7 @@ It also works! It didn't materialize in anything because we don't have a server 
 
 Awesome! We successfully translated this Gradle build to Ant. Let's add the other requested functionalities now!
 
-#### Step 2: _Add a new runServer Ant task to execute the chat server_
+#### Step 3: _Add a new runServer Ant task to execute the chat server_
 
 We now need to add a task that sets up a running chat server on port 89001.
 
@@ -4381,7 +4393,7 @@ This task is in every way similar to the runClient task, but we just need to swi
 
 This task compiles the project (if needed) and then runs the basic_demo.ChatServerApp class with the project’s classpath, starting the server on port 59001.
 
-#### Step 3: _Add a unit test and update the Ant build_
+#### Step 4: _Add a unit test and update the Ant build_
 
 For this step we are requested to implement a unit test and update the ant build.
 
@@ -4476,7 +4488,7 @@ Total time: 0 seconds
 ```
 Cool! The `test` task ran the init task (to ensure the correct folder strucuture), then compiled both the src and test classes and then ran the JUnit 5 tests successfully!
 
-#### Step 4: _Add a new task to back up the source files of the app_
+#### Step 5: _Add a new task to back up the source files of the app_
 
 Okay, let's move forward and create a task that backs up the src directory to a new folder called backup. We will need to use the <copy> task for this implementation:
 
@@ -4516,7 +4528,7 @@ Cool, now we have a backup directory with the contents of our src directory!
 
 Moving on to...
 
-#### Step 5: _Add a new task to create a Zip archive of the backup of the app_
+#### Step 6: _Add a new task to create a Zip archive of the backup of the app_
 
 THe last task to implement is an `archive` task, that depends on the `backupSrc` task, that compresses the backup folder into a Zip archive. We will need to use a <zip> task inside our target, and we will be placing our archive on a archive/ folder. For that we implemented:
 
@@ -4615,7 +4627,7 @@ By the end of the implementation we should have:
 - A fully functional and equivalent Ant build to the original Maven build;
 - New functionalities:
 - A deployToDev task that moves the main app artifact, external dependencies and .properties files into a new directory;
-- A runApp task that executes the app based on the operating system using the appropriate generated distribution scripts;
+- A runFromDistribution task that executes the app based on the operating system using the appropriate generated distribution scripts;
 - A ZipJavadoc task that generates and packages the project's documentation.
 
 Before advancing to the design of the solution, we recommend revisit the explanation of Spring Boot and REST Service in [analysis of the problem](#analysis-of-the-problem-2) in chapter 1 part2.
@@ -4626,7 +4638,10 @@ ___
 
 Let’s break down the requested task and our workflow into smaller parts, focusing on how to initialize, translate, configure and expand the functionalities of our newly created Ant project.
 
-For ease of implementation, we decided to divide the development of this assignment into several steps, and we will use branches and GitHub's tasks to organize our work efficiently:
+> At this point we will assume that every new part of this class assignment will be managed in Git with its own branch, and we won't cover extended information about Git management.
+
+
+For ease of implementation, we decided to divide the development of this assignment into several steps, and we will use branches to organize our work efficiently:
 
 1. Initializing the Ant project:
    1. Create a local branch and folder named `CA2-part2-alt` and push them to the remote repo;
@@ -4679,11 +4694,10 @@ As mentioned, in this first part we will be focusing on setting up the build.xml
 
 *This issue was allocated to Vítor Hugo Barros*
 
-Since we already performed a detailed analysis of an Ant build.xml configuration in [Chapter 3](#step-2-convert-the-gradle-build-into-an-ant-build), we recommend you to revisit it. 
+Since we already carried out a detailed analysis of Ant’s `build.xml` structure in [Chapter 3](#step-2-convert-the-gradle-build-into-an-ant-build), we recommend revisiting that section.
 
-Instead of detailing every section, we can reuse what was created in that build.xml. 
-
-We can go ahead and copy the following sections:
+Rather than repeating the same explanations, you can directly reuse the equivalent parts from the previous `build.xml`.
+The following sections can be copied as they are:
 - properties; 
 - init Task; clean Task; 
 - compile Task; 
@@ -4691,8 +4705,7 @@ We can go ahead and copy the following sections:
 - jar Task; 
 - build Task.
 
-These will be the only sections that differed from the last one:
-
+Below, we will focus only on the parts that differ from the earlier build and require changes specific to this project.
 ###### Project definition
 
 ```xml
@@ -4835,7 +4848,7 @@ Now, to finish our `build.xml` set up, we need to do the following:
 - execute ant init. Now, we have our folder structure generated;
 - add the `.java` files from the original maven project to our `src/main/java folder`;
 
-The file tree of that resulting project would look similar to this:
+The file tree of that resulting project should look similar to this:
 ```
 my-project/
 ├── build.xml                  # Main Ant build file
@@ -4858,9 +4871,9 @@ ___
 
 Our application will not be running without dependencies, and there are quite a few for this particular app. Luckily we have Ivy to help us with that! Let's firstly setup our Ivy files and then proceed to load Ivy in our build.xml.
 
-##### ivysettings.xml
+###### ivysettings.xml
 
-Let's start with ivysettings.xml. It defines from where Ivy should retrieve all the dependencies needed for our project:
+Let's start with `ivysettings.xml`. It defines from where Ivy should retrieve all the dependencies needed for our project:
 ```xml
 <ivysettings>
     <settings defaultResolver="central"/>
@@ -4870,11 +4883,10 @@ Let's start with ivysettings.xml. It defines from where Ivy should retrieve all 
     </resolvers>
 </ivysettings>
 ```
-This sets Maven Central as the default repository. 
+Here, Ivy is configured to use Maven Central as the default and only repository for resolving all project dependencies. 
 
-##### ivy.xml:
-
-This file defines which dependencies we want in our project:
+###### ivy.xml:
+This file lists all the dependencies required by our project. Ivy will use this file together with `ivysettings.xml` to download the correct libraries from Maven Central:
 ```xml
 <ivy-module version="2.0">
     <info organisation="building_REST_services_with_spring" module="demo-app"/>
@@ -4915,6 +4927,11 @@ This file defines which dependencies we want in our project:
     </dependencies>
 </ivy-module>
 ```
+This code identifies the project dependencies and lists every library Ivy must download, which are Spring Boot starters, the H2 database, and the full JUnit platform for testing.
+Each `<dependency>` entry specifies:
+- `org` the group Id;
+- `name` the artifact Id;
+- `rev` the version, can be the latest.release or a specific one.
 
 We are defining that we want the spring-boot-starter-web, spring-boot-starter-data-jpa, spring-boot-starter-hateoas, h2 and JUnit5 dependencies. But, we might be getting many more because Spring Boot starters bring many **transitive dependencies** (dependencies of dependencies!).
 
@@ -4928,6 +4945,10 @@ We are defining that we want the spring-boot-starter-web, spring-boot-starter-da
 <taskdef name="ivy-retrieve"  classname="org.apache.ivy.ant.IvyRetrieve"
          classpath="lib/ivy-2.5.3.jar"/>
 ```
+Here we tell Ant how to use Ivy. These entries let us run Ivy tasks directly from the build file:
+- `ivy-configure` reads the `ivysettings.xml` to know where to find dependencies;
+- `ivy-resolve` downloads the libraries listed in `ivy.xml`;
+- `ivy-retrieve` copies those libraries into the lib folder so the project can use them.
 
 This loads Ivy in our Ant build, by giving us new tasks. Now Ant can use Ivy's functionalities.
 
@@ -4947,12 +4968,6 @@ With all these configuration in place, we are now in a good position to run the 
 
 It works! The server started and could access the employee list by visiting http://localhost:8080/employees in our browser.
 
-Knowing everything is in its right place, we can commit and push our project to the repository:
-```bash
-git add .
-git commit -m "Converted Maven build into a Ant + Ivy build"
-git push
-```
 ___
 #### Step 3: _Creating a custom task named deployToDev_
 *This issue was allocated to Marcelo Rocha*
@@ -5099,18 +5114,12 @@ The task coordinates the complete deployment process by depending on all related
 - copyConfigurations
 - Finally, deployToDev's final message "Deployment to dev completed!".
 
-After testing the task, we can commit and push it to the repository:
-```bash
-git add build.xml
-git commit -m "Added custom task named deployToDev"
-git push
-```
 ___
-#### Step 4: _Creating a custom task named runApp_
+#### Step 4: _Creating a custom task named runDist_
 
 *This issue was allocated to Vítor Hugo Barros*
 
-In this step, it was requested to implement a runApp task that depends on the installDist task and that determines the OS and runs the generated distribution script.
+In this step, it was requested to implement a runDist task that depends on the installDist task and that determines the OS and runs the generated distribution script.
 
 In Gradle, installDist automatically prepares a distribution folder with the application JAR, dependencies, and executable scripts. Since this project is being converted from Maven to Ant, we do not have a built-in direct equivalent task like Gradle's installDist. Therefore, we must replicate this process manually.
 
@@ -5123,7 +5132,7 @@ This is how we are creating a `runApp` task in Ant:
 
 To fulfill all the requested functionalities, we implemented:
 ```xml
-<target name="runApp" description="Runs the application using the distribution scripts" depends="deployToDev">
+<target name="runDist" description="Runs the application using the distribution scripts" depends="deployToDev">
 
     <echo message="Preparing distribution scripts..."/>
 
@@ -5172,12 +5181,6 @@ This section is arguably the most critical part of the task. After the folder fo
 
 In the end we get a "Running application using script: ${dist.script}" message, that informs us of our current OS and the appropriate script that was chosen for execution.
 
-Finally, after testing the task, we can commit and push it to the repository:
-```bash
-git add build.xml
-git commit -m "Added custom task named runApp"
-git push
-```
 ___
 #### Step 5: _Creating a custom task named ZipJavadoc_
 
@@ -5214,7 +5217,7 @@ This is the resulting code:
 - Runs the Javadoc tool to create HTML documentation for the project’s code, including all classes in the payroll.* packages;
 - Adds author and version information to the documentation;
 - Sets the HTML title and header for the documentation for better clarity;
-- Uses the JARs in ${lib.dir} so that any code references are correctly resolved.
+- Uses the JARs in `${lib.dir}` so that any code references are correctly resolved.
 
 ___
 
@@ -5252,12 +5255,6 @@ The `zipJavadoc` task will depend on the `generateJavadoc` task. This is how we 
 - Packages all files from `build/docs/javadoc` into a ZIP file named `javadoc_${timestamp}.zip` inside `build/deployment`;
 - Finally, prints the message “Archiving completed! :p” to signal that the ZIP file was successfully created!
 
-Finally, after testing the task, we can commit and push it to the repository:
-```bash
-git add build.xml
-git commit -m "Added custom task named ZipJavadoc"
-git push
-```
 <hr style="height:2px; background-color:navajowhite;">
 
 ### Last Considerations
@@ -5428,8 +5425,8 @@ After all the extra new tasks, our final build.xml file will take this form:
         <echo>Deployment to dev completed!</echo>
     </target>
 
-    <!-- ==== Task RunApp==== -->
-    <target name="runApp" description="Runs the application using the distribution scripts" depends="deployToDev">
+    <!-- ==== Task RunDist==== -->
+    <target name="runDist" description="Runs the application using the distribution scripts" depends="deployToDev">
         <echo message="Preparing distribution scripts..."/>
         <mkdir dir="build/deployment/dev/bin"/>
 
@@ -5500,9 +5497,12 @@ Uff, that is LONG! It's no surprise that devs moved on to more comprehensive bui
 ### Summary of part 2 of CA2 - Ant + Ivy
 
 All done! With this alternative build tool project conversion we:
-
-- .
-- .
+- Translated the Maven build into an Ant `build.xml` with tasks: init, clean, compile, test, jar, and build;
+- Configured Ivy to automatically resolve and retrieve project dependencies from Maven Central;
+- Created a run task that launches the Spring Boot app in a separate JVM with all dependencies;
+- Implemented a deployToDev task to clean, copy artifacts, dependencies, and configuration files with dynamic tokens;
+- Implemented runFromDistribution for OS aware execution using distribution scripts;
+- Generated and packaged project documentation with a ZipJavadoc task.
 
 
 <hr style="height:2px; background-color:navajowhite;">
