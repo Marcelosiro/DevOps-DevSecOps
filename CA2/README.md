@@ -290,7 +290,7 @@ Gradle plugins can be built-in, like java or application; third-party, which are
 
 The main benefit of using plugins is that they save time and simplify the build process. Instead of writing tasks and configurations, we can use existing solutions. Plugins also make our build scripts cleaner, more consistent, and easier to maintain.
 
-There are two main ways to add plugins in Gradle. The recommended approach is using the plugins block. For example, if we want to add Java support to our project, we simply write:
+There are two main ways to add plugins in Gradle. The recommended approach is using the plugins block. For example, if we want to add Java support to our project (which is a core Gradle plugin that ships with Gradle itself), we simply write:
 ```groovy
 plugins {
     id 'java'
@@ -312,14 +312,15 @@ plugins {
 Unlike plugins that extend gradle itself, dependencies extends our projects. Gradle dependencies are external libraries or modules our project needs to compile, run, or test. The main benefit of using dependencies is that they simplify development and reduce the amount of code we need to maintain. Instead of manually downloading and linking libraries, Gradle handles downloading, versioning, and including them in the correct classpaths.
 
 For example, if we want to add support for JUnit testing, we can write:
-```
+
+```groovy
 dependencies {
     testImplementation 'junit:junit:4.13.2'
 }
 ```
 This ensures the JUnit library is available for writing and running tests.
 
-We can also add third-party dependencies in the same way, specifying the library coordinates (group, name, version):
+All third-party dependencies are added in the same way, specifying the library coordinates (group, name, version):
 ```groovy
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web:3.2.0'
@@ -413,7 +414,7 @@ The sample application already includes a working Gradle setup. It handles every
 
 It also uses the Application Plugin, sets Java 17 through the toolchain, adds Log4J for logging, and builds a fat JAR so the whole app can be run from a single file.
 
-In this explation we will focus mostly on the intend of the code, and during the implementation we will dive into the code:
+In this explanation we will focus mostly on the intent of the code, and during the implementation we will dive into the code:
 
 ```groovy
 plugins {
@@ -469,15 +470,15 @@ task runClient(type:JavaExec, dependsOn: classes){
     args 'localhost', '59001'
 }
 ```
-Explanation:
+So, let's begin:
 
-The build.gradle file starts by applying the application plugin:
+This build.gradle file starts by applying the application plugin:
 ```groovy
 plugins {
     id 'application'
 }
 ```
-- This tells Gradle that the project is a Java application and should be able to run using commands like gradle run.
+- This tells Gradle that the project is a Java application and should be able to run using tasks like gradle run.
 
 Defines Java toolchain:
 ```groovy
@@ -487,9 +488,9 @@ java {
     }
 }
 ```
-- This ensures that the project always uses Java 17, even if you have a different Java version installed on your machine. 
+- This ensures that the project always uses Java 17, even if you have a different Java version installed on your machine. It's important to know that this affects Gradle tasks, not your system Java.
 
-Then its specified which class Gradle executes first:
+Then it specifies which class Gradle executes first:
 ```groovy
 application {
     mainClass = 'basic_demo.App'
@@ -497,20 +498,20 @@ application {
 ```
 - This tells Gradle where the main() method is so it knows what to run.
 
-A small description and version:
+A small description and version definition:
 ```groovy
 description = "A trivial Gradle build"
 version = "0.1.0"
 ```
-- Nothing is complicated, this is just project information.
+- Nothing complicated, this is just project information.
 
-Maven Central it's used to fetch the dependencies:
+Maven Central is used to fetch dependencies:
 ```groovy
 repositories {
     mavenCentral()
 }
 ```
-The project dependencies:
+And these are the project dependencies:
 ```groovy
 dependencies {
     implementation 'org.apache.logging.log4j:log4j-api:2.11.2'
@@ -533,7 +534,7 @@ jar {
     }
 }
 ``` 
-- A "fat JAR" it's created, it bundles all the project’s code and all its dependencies together into one single runnable file `.jar`.
+- A "fat JAR" is created: it bundles all the project’s code and all its dependencies together into one single runnable file `.jar`.
 
 Lastly, a task for running the chat client:
 ```groovy
@@ -559,7 +560,7 @@ For this assignment, the task is to enhance a basic multithreaded chat server ap
 - Task of type Copy to make a backup of the sources of the application.
 - Task of type Zip to make an archive of the backup of the application.
 
-These changes should be made in the `build.gradle`file, which is the main configuration file for Gradle and it defines how the application is built, tested, and run. It's where dependencies and tasks are configured, ensuring that the server, backups, and zip files work in an integrated and consistent way for all developers.
+These changes should be made in the `build.gradle` file, which is the main configuration file for Gradle, and it defines how the application is built, tested, and run. It's where dependencies and tasks are configured, ensuring that the server, backups, and zip files work in an integrated and consistent way for all developers.
 ___
 
 #### Design of the solution
@@ -569,10 +570,8 @@ Lets breakdown the requested task and our workflow into smaller parts, focusing 
 For this part of the assignment, we will use branches to organize our work efficiently:
 
 - `master` will store a stable version of the application at all times.
-- `CA2-part1` be the branch where both members will apply changes to the build.gradle file and implement new Gradle tasks.
+- `CA2-part1` will be the branch where both members will apply changes to the build.gradle file and implement new Gradle tasks.
 - `CA2-README`will be the branch where both members will work on the README.md file, keeping the master branch free of multiple minor commits updating documentation.
-
-All merges into master will be made through pull requests. This will allow us to review and integrate changes in a controlled manner, ensuring that the master branch always contains a stable and fully tested version of the application.
 
 For ease of implementation, we decided to divide the development of this assignment into several steps. We used GitHub's issues tool to create tasks and allocate them between the collaborators.
 
@@ -607,7 +606,7 @@ ___
 
 *This issue was allocated to Vítor Hugo Barros*
 
-To make it easier to start the chat server during development, we can add a custom Gradle task called`runServer`, to launch the chat server directly from Gradle. This lets us start the server quickly without typing Java commands manually.
+To make it easier to start the chat server during development, we can add a custom Gradle task called `runServer`, to launch the chat server directly from Gradle. This lets us start the server quickly without typing Java commands manually.
 
 ```groovy
 task runServer(type:JavaExec, dependsOn: classes){
@@ -624,6 +623,7 @@ task runServer(type:JavaExec, dependsOn: classes){
 Let's examine the task:
 - It uses JavaExec to run the `ChatServerApp` class, the server’s entry point;
 - It depends on `classes`, so Gradle compiles the project before starting the server;
+- the `classpath` is the list of all files (directories and JARs) that the JVM needs to run our program;
 - It belongs to the DevOps group to keep tasks organized (visible with`gradle tasks`);
 - The argument `59001` sets the port where the server will listen for client connections.
 
@@ -679,7 +679,7 @@ After configuring the `build.gradle` script, we can create a new test file named
 src/test/java/basic_demo/AppTest.java
 ```
 
-Inside we add a test. This test itself is simple, serving mainly to confirm that the setup of JUnit works within the project:
+Inside we add a test. The test itself is simple, serving mainly to confirm that the setup of JUnit works within the project:
 
 ```java
 package basic_demo;
@@ -702,13 +702,13 @@ class AppTest() {
 key parts:
 - `package basic_demo` declares that this class belongs to the basic_demo package. Packages help organize your code and avoid name conflicts with other classes;
 - `import org.junit.jupiter.api.Test` allows using @Test to mark test methods;
-- `import static org.junit.jupiter.api.Assertions.*` gives access to assertion methods like assertEquals to verify results.
+- `import static org.junit.jupiter.api.Assertions.*` gives access to assertion methods like `assertEquals` to verify results.
 
 
 This test performs a small calculation and verifies the expected result. While simple, it confirms that the testing setup is functioning correctly and establishes a clear foundation for adding more meaningful tests later. It also shows how JUnit assertions work and how test methods are structured.
 
 As we said before we should always clean the project and then execute. We can run the test with:
-```
+```bash
 ./gradlew clean build
 ./gradlew test
 ```
@@ -718,7 +718,7 @@ BUILD SUCCESSFUL
 1 test executed, 1 test passed, 0 failed.
 ```
 
-If anything goes wrong check for typos, before testing again, it can help to clean the project first:
+If anything goes wrong check for typos before testing again, it can also help to clean the project first:
 ```bash
 ./gradlew clean test
 ```
@@ -736,7 +736,7 @@ ___
 
 Now, let’s create a task to copy the project’s source files and save them in a backup folder. For this we added a new Gradle task called `backupSrc`, which uses Gradle’s built-in `Copy` type, which makes copying folders or files to another location simple.
 
-For what we codded:
+For that, we coded:
 ```groovy
 task backupSrc(type:Copy) {
     group = "DevOps"
@@ -756,7 +756,7 @@ task backupSrc(type:Copy) {
 
 ```
 Explanation:
-- `type: Copy`: used to copy files and folders;
+- `type: Copy`: it's a task type used to copy files and folders;
 - `group & description`: categorized under DevOps with a short explanation;
 - `doFirst`: prints "Backing up src" before copying starts;
 - `from / into`: copies everything from `src/` into a new `backup/` folder (created automatically);
@@ -771,7 +771,7 @@ We can execute the task with:
 ```
 
 The output should be similar to this:
-```
+```bash
 > Task :backupSrc
 Backing up src
 Backup complete! :)
@@ -780,7 +780,7 @@ BUILD SUCCESSFUL in 393ms
 1 actionable task: 1 executed
 ```
 
-Folder structure after running `backupSrc`:
+The folder structure after running `backupSrc`:
 ```
 my-gradle-project/
 ├─ src/
@@ -804,7 +804,7 @@ ___
 
 *This issue was allocated to Marcelo Rocha*
 
-For this last implementation, we need to create a compressed archive of our backup folder. For this, we added a Gradle task called `archive`, which uses Gradle’s built in `Zip` type. This task will allows us to easily bundle all backup files into a single `.zip` file, to store, share, or restore a previous project version. So:
+For this last implementation, we need to create a compressed archive of our backup folder. For this, we added a Gradle task called `archive`, which uses Gradle’s built in `Zip` type. This task will allow us to easily bundle all backup files into a single `.zip` file, to store, share, or restore a previous project version. So:
 
 ```groovy
 task archive(type:Zip) {
@@ -837,7 +837,7 @@ Explanation:
 - `doFirst and doLast`: print messages before and after archiving.
 
 The output should be similar to this when we run:
-```
+```bash
 ./gradlew archive  
 > Task :backupSrc UP-TO-DATE
 
@@ -849,7 +849,7 @@ BUILD SUCCESSFUL in 398ms
 2 actionable tasks: 1 executed, 1 up-to-date
 ```
 ___
-**Optional: Our group decided to add a timestamp to create unique archives**
+**Optional: We decided to add a timestamp to create unique archives**
 
 Instead of overwriting existing ZIP files,we added an option to generate a new archive each time by including a timestamp in the filename:
 ```groovy
@@ -858,6 +858,8 @@ def timestamp = new Date().format("yyyyMMdd_HHmmss")
 
 archiveFileName = "backup_${timestamp}.zip"
 ```
+This creates a timestamp by formatting a new Date object using the pattern yyyyMMdd_HHmmss. We then add the timestamp variable to the archivefile name.
+
 After executing it, we'll find the archive in:
 ```bash
 my-gradle-project/
@@ -1043,7 +1045,7 @@ The Gradle Wrapper and the JDK Toolchain work together to guarantee that every b
 
 Firstly, we recommend brushing up on the [Gradle Wrapper](#gradle-wrapper) concept that we covered earlier.
 
-But let's explore the process. When we run `./gradlew build` Gradle reads the wrapper configuration in gradle/wrapper/gradle-wrapper.properties, downloads the correct version if it’s missing, and uses it to execute the build with it. This ensures that everyone ( developers, CI servers, or teammates) runs the project the same way, without requiring anyone to install Gradle manually.
+But let's explore the process. When we run `./gradlew build` Gradle reads the wrapper configuration in gradle/wrapper/gradle-wrapper.properties, downloads the correct version if it’s missing, and uses it to execute the build with it. This ensures that everyone (developers, CI servers, or teammates) runs the project the same way, without requiring anyone to install Gradle manually.
 
 The JDK Toolchain applies the same idea to Java. Instead of depending on the JDK version that the  developer has installed, we declare the required Java version in `build.gradle`:
 ```bash
@@ -1106,13 +1108,13 @@ From this output, we can see that:
 
 This shows how the Gradle Wrapper and JDK Toolchain create a controlled, reproducible environment. Anyone can clone the project and build it, without worrying about local installations or version conflicts.
 
-By combining the Gradle Wrapper and the JDK Toolchain, the project becomes self-contained, predictable, and easier to maintain. This remove a lot of the usual headaches in team development and ensures that the project works consistently for everyone.
+By combining the Gradle Wrapper and the JDK Toolchain, the project becomes self-contained, predictable, and easier to maintain. This removes a lot of the usual headaches in team development and ensures that the project works consistently for everyone.
 
 <hr style="height:2px; background-color:navajowhite;">
 
 ### Summary of part 1 of CA2 - Gradle
 
-All done! With this SVN tutorial we:
+All done! With this Implementing new functionalities on a Gradle build tutorial we:
 - Learned what build tools are and how they automate compilation, testing, packaging, and workflow tasks;
 - Understood what Gradle is and how it uses tasks, dependencies, and a DSL (Groovy/Kotlin) to automate builds;
 - Explored the standard Gradle project structure, including src/main, src/test, build/, and the Gradle Wrapper;
@@ -1223,7 +1225,7 @@ ___
 
 ### Implementation
 
-#### Step 1: Create local branches in Git and push them to a remote repo
+#### Step 1: _Create local branches in Git and push them to a remote repo_
 
 *This issue was allocated to Vítor Hugo Barros*
 
@@ -1231,7 +1233,7 @@ This step is pretty self-explanatory, and it's in every way similar to what we d
 
 ___
 
-#### Step 2: Understanding how the Maven application runs
+#### Step 2: _Understanding how the Maven application runs_
 
 *This issue was allocated to Vítor Hugo Barros*
 
@@ -1281,7 +1283,7 @@ It seems extremely simple but, as we soon will realise, to translate this seemin
 
 ___
 
-#### Step 3: Convert the Maven build into a Gradle build
+#### Step 3: _Convert the Maven build into a Gradle build_
 
 *This issue was allocated to Vítor Hugo Barros*
 
@@ -2198,7 +2200,7 @@ Since we have our affairs in order, let's expand our functionalities!
 
 ___
 
-#### Step 4: Creating a custom task named deployToDev
+#### Step 4: _Creating a custom task named deployToDev_
 
 *This issue was allocated to Marcelo Rocha*
 
@@ -2726,7 +2728,7 @@ Ready for some more extra functionalities? It's time for...
 
 ___
 
-#### Step 5: Creating a custom task named runFromDistribution
+#### Step 5: _Creating a custom task named runFromDistribution_
 
 *This issue was allocated to Vítor Hugo Barros*
 
@@ -2832,7 +2834,7 @@ Another functionality successfully implemented!
 
 ___
 
-#### Step 6: Creating a custom task named zipJavadoc
+#### Step 6: _Creating a custom task named zipJavadoc_
 
 *This issue was allocated to Vítor Hugo Barros*
 
@@ -3930,11 +3932,11 @@ Okay, we have our plan. Time to implement!
 
 In this implementation we are assuming that we already have a good grasp on how the chat application works because of our Gradle implementation in [Chapter 1](#implementing-new-functionalities-on-a-gradle-build).
 
-#### Step 1: Create local branches in Git and push them to a remote repo
+#### Step 1: _Create local branches in Git and push them to a remote repo_
 
 This step is pretty self-explanatory, and it's in every way similar to what we did before (apply it to part2, of course!). We recommend you to consult the [corresponding step in the part 1 of this assignment](#step-1-_create-local-branches-and-push-them-to-remote_).
 
-#### Step 2: Convert the Gradle build into an Ant build
+#### Step 2: _Convert the Gradle build into an Ant build_
 
 ##### Translating the build.gradle into a build.xml file
 
@@ -4356,7 +4358,7 @@ It also works! It didn't materialize in anything because we don't have a server 
 
 Awesome! We successfully translated this Gradle build to Ant. Let's add the other requested functionalities now!
 
-#### Step 2: Add a new runServer Ant task to execute the chat server
+#### Step 2: _Add a new runServer Ant task to execute the chat server_
 
 We now need to add a task that sets up a running chat server on port 89001.
 
@@ -4379,7 +4381,7 @@ This task is in every way similar to the runClient task, but we just need to swi
 
 This task compiles the project (if needed) and then runs the basic_demo.ChatServerApp class with the project’s classpath, starting the server on port 59001.
 
-#### Step 3: Add a unit test and update the Ant build
+#### Step 3: _Add a unit test and update the Ant build_
 
 For this step we are requested to implement a unit test and update the ant build.
 
@@ -4474,7 +4476,7 @@ Total time: 0 seconds
 ```
 Cool! The `test` task ran the init task (to ensure the correct folder strucuture), then compiled both the src and test classes and then ran the JUnit 5 tests successfully!
 
-#### Step 4: Add a new task to back up the source files of the app
+#### Step 4: _Add a new task to back up the source files of the app_
 
 Okay, let's move forward and create a task that backs up the src directory to a new folder called backup. We will need to use the <copy> task for this implementation:
 
@@ -4514,7 +4516,7 @@ Cool, now we have a backup directory with the contents of our src directory!
 
 Moving on to...
 
-#### Step 5: Add a new task to create a Zip archive of the backup of the app
+#### Step 5: _Add a new task to create a Zip archive of the backup of the app_
 
 THe last task to implement is an `archive` task, that depends on the `backupSrc` task, that compresses the backup folder into a Zip archive. We will need to use a <zip> task inside our target, and we will be placing our archive on a archive/ folder. For that we implemented:
 
@@ -4596,13 +4598,13 @@ ___
 
 In this second part of the alternative build tool, we will migrate a working Spring Boot application from Gradle to Apache Ant, but this time we will be also using Apache Ivy. Since Ant does not include built-in dependency management, it will not be able to automatically fetch the libraries the project needs. To solve this, we will integrate Ivy, which will handle dependency resolution for Ant. With Ivy managing our external libraries, Ant will be fully capable of building and running the Spring Boot application just as Gradle did.
 
-But for that, we will need to perform one extra step that will be similar to what we did on the part 1 of this alternative build tool assignment.In order to create the required tasks for an Ant project,we will need to translate our Gradle build into an Ant build.
+But for that, we will need to perform one extra step that will be similar to what we did on the part 1 of this alternative build tool assignment.In order to create the required tasks for an Ant project,we will need to translate our Maven build into an Ant build.
 
 ___ 
 
 ### Analysis of the problem
 
-Similarly to part 2 with Gradle, the task focuses on migrating an existing Spring Boot application that was built with Gradle. So, before everything, we will need to create an Ant project that will correspond in functionality to the Gradle one.
+Similarly to part 2 with Gradle, the task focuses on migrating an existing Spring Boot application that was built with Maven. So, before everything, we will need to create an Ant project that will correspond in functionality to the Maven one.
 
 In summary, this part of the assignment requires us to:
 - Recreate the Maven-based build of Building REST services with Spring using Ant;
@@ -4624,14 +4626,14 @@ ___
 
 Let’s break down the requested task and our workflow into smaller parts, focusing on how to initialize, translate, configure and expand the functionalities of our newly created Ant project.
 
-For ease of implementation, we decided to divide the development of this assignment into several steps, and we will use branches to organize our work efficiently:
+For ease of implementation, we decided to divide the development of this assignment into several steps, and we will use branches and GitHub's tasks to organize our work efficiently:
 
 1. Initializing the Ant project:
    1. Create a local branch and folder named `CA2-part2-alt` and push them to the remote repo;
    2. Create the `build.xml` file in the root of the project;
    3. Configure standard properties in `build.xml`, such as `src.dir`, `build.dir`, `lib.dir` and `dist.dir`.
    4. Configure Apache Ivy, create `ivysettings.xml`, `ivy.xml`, and configure `build.xml`;
-   5. Reproduce the project folder structure of the Gradle project (`src/main/java`, `src/test/java`, `lib`, `build`, etc.);
+   5. Reproduce the project folder structure of the Maven project (`src/main/java`, `src/test/java`, `lib`, `build`, etc.);
    6. Create a custom `init` task that mimics `gradle init` directory creation part and creates a Gradle-like folder structure.
 2. Translating Maven build to Ant build:
     1. Define targets in `build.xml` corresponding to Gradle tasks:
@@ -4660,32 +4662,28 @@ ___
 #### Step 1: _Create local branches in Git and push them to a remote repo_
 *This issue was allocated to Vítor Hugo Barros*
 
-To start the development of Part 2, we will create a dedicated branch:
-```bash
-git switch -c CA2-part2
-git push -u origin CA2-part2
-```
+This step is pretty self-explanatory, and it's in every way similar to what we did before (apply it to part2, of course!). We recommend you to consult the [corresponding step in the part 1 of this assignment](#step-1-_create-local-branches-and-push-them-to-remote_).
 ___
 
 #### Step 2: _Convert the Maven build into a Ant + Ivy build_
 
 *This issue was allocated to Vítor Hugo Barros*
 
-Como mencionado, Nesta primeir fase iremos falar da setup do build.xml e Ivy:
-- primeiro irmeos construir o nosso fichiero build.xml.
-- cirar a nossa estrtura de diretorios
--  Configure Apache Ivy, create `ivysettings.xml`, `ivy.xml`, and configure `build.xml`;
-- lasty, test spring boot aplication.
+As mentioned, in this first part we will be focusing on setting up the build.xml file and Ivy:
+- We'll create build.xml;
+- Generate our directories structure;
+- Configure Apache Ivy: create `ivysettings.xml`, `ivy.xml` and `build.xml`;
+- Last, but really not least, test the Spring Boot app.
 
 ##### Translating the pom.xml into a build.xml file
 
 *This issue was allocated to Vítor Hugo Barros*
 
-Since we already performed a detailed analysis of Ant build.xml configuration in [Chapter 3](#step-2-convert-the-gradle-build-into-an-ant-build), we recommend you to revisit it. 
+Since we already performed a detailed analysis of an Ant build.xml configuration in [Chapter 3](#step-2-convert-the-gradle-build-into-an-ant-build), we recommend you to revisit it. 
 
-Instead, detailing every section, you can copy what was made in that build.xml. 
+Instead of detailing every section, we can reuse what was created in that build.xml. 
 
-You can go ahead and copy the following sections:
+We can go ahead and copy the following sections:
 - properties; 
 - init Task; clean Task; 
 - compile Task; 
@@ -4693,7 +4691,8 @@ You can go ahead and copy the following sections:
 - jar Task; 
 - build Task.
 
-Down below are the only sections that differ from:
+These will be the only sections that differed from the last one:
+
 ###### Project definition
 
 ```xml
@@ -4722,11 +4721,11 @@ By setting up the task that runs the application now, we’re essentially laying
 This section defines the task that launches the Spring Boot app:
 - depends on `test`, meaning that the application will only run after all tests have been executed and successful;
 - prints the startup message "Running Spring Boot application...";
-- java> runs the main Spring Boot class (payroll.PayrollApplication) in a separate JVM (fork="true").
+- `<java>` runs the main Spring Boot class (payroll.PayrollApplication) in a separate JVM (fork="true").
 - `<classpath>` provides everything required for the application to run: the compiled classes from `${build.dir}` and all dependency JARs located in `${lib.dir}`.
 
 ___
-This is our build.xml file at this point:
+This is our build.xml file at the current moment:
 
 ```xml
 <project name="building_REST_services_with_spring" default="run" basedir=".">
@@ -4832,7 +4831,7 @@ This is our build.xml file at this point:
 </project>
 ```
 
-Now, let's do the following to finish our `build.xml` set up:
+Now, to finish our `build.xml` set up, we need to do the following:
 - execute ant init. Now, we have our folder structure generated;
 - add the `.java` files from the original maven project to our `src/main/java folder`;
 
@@ -4857,11 +4856,11 @@ my-project/
 ___
 ##### Managing dependencies
 
-Setting up the ivy.xml and ivysettings.xml configuration files introduction
+Our application will not be running without dependencies, and there are quite a few for this particular app. Luckily we have Ivy to help us with that! Let's firstly setup our Ivy files and then proceed to load Ivy in our build.xml.
 
 ##### ivysettings.xml
 
-Let's start with ivysettings.xml. It defines how Ivy should retrieve all dependencies needed for our project:
+Let's start with ivysettings.xml. It defines from where Ivy should retrieve all the dependencies needed for our project:
 ```xml
 <ivysettings>
     <settings defaultResolver="central"/>
@@ -4871,9 +4870,10 @@ Let's start with ivysettings.xml. It defines how Ivy should retrieve all depende
     </resolvers>
 </ivysettings>
 ```
-Here we set Maven Central as the default repository. 
+This sets Maven Central as the default repository. 
 
 ##### ivy.xml:
+
 This file defines which dependencies we want in our project:
 ```xml
 <ivy-module version="2.0">
@@ -4916,6 +4916,7 @@ This file defines which dependencies we want in our project:
 </ivy-module>
 ```
 
+We are defining that we want the spring-boot-starter-web, spring-boot-starter-data-jpa, spring-boot-starter-hateoas, h2 and JUnit5 dependencies. But, we might be getting many more because Spring Boot starters bring many **transitive dependencies** (dependencies of dependencies!).
 
 ###### Configuring Ivy in the build.xml
 
@@ -4928,9 +4929,11 @@ This file defines which dependencies we want in our project:
          classpath="lib/ivy-2.5.3.jar"/>
 ```
 
+This loads Ivy in our Ant build, by giving us new tasks. Now Ant can use Ivy's functionalities.
+
 ###### Resolve dependencies
 
-We will use an Ivy tasks, such as ivy:resolve to automatically download and resolve all dependencies we defined in ivy.xml:
+We will use an Ivy task, ivy:resolve, to automatically download and resolve all dependencies we defined in ivy.xml:
 ```xml
 <target name="resolve">
     <ivy-configure file="ivysettings.xml"/>
@@ -4938,11 +4941,13 @@ We will use an Ivy tasks, such as ivy:resolve to automatically download and reso
     <ivy-retrieve pattern="lib/[artifact]-[revision](-[type]).[ext]" />
 </target>
 ```
-We can now run `ant resolve` to load our `ivysettings.xml` configuration file and download them and add them to the lib/ folder.
+We can now run `ant resolve` to load our `ivysettings.xml` configuration file, download all the needed dependencies and add them to the lib/ folder.
 ___
-With all this configuration in place, we are now ready to run the Spring Boot application task.
+With all these configuration in place, we are now in a good position to run the Spring Boot application task.
 
-After building and testing build.xml, we can go ahead commit and push them to the repository:
+It works! The server started and could access the employee list by visiting http://localhost:8080/employees in our browser.
+
+Knowing everything is in its right place, we can commit and push our project to the repository:
 ```bash
 git add .
 git commit -m "Converted Maven build into a Ant + Ivy build"
@@ -4954,7 +4959,7 @@ ___
 
 With the main structure of the `build.xml` fully configured, we can now start to expand the functionalities of our Ant build.
 
-The first task requested is a deployment sequence designed specifically for preparing the application for a development environment:
+The first requested task is a deployment sequence designed specifically for preparing the application for a development environment:
 - Cleans the target deployment directory;
 - Copies the packaged application artifacts into the deployment location;
 - Includes only the required runtime dependencies, placing them in an appropriate subfolder;
@@ -5005,7 +5010,7 @@ This task, depending on build and cleanDeployment, copies the generated JAR from
 
 ##### Implement a copyRuntimeDependencies task
 
-The next task `copy` that all runtime dependencies required by the application into the deployment folder:
+The next `copy` task, will copy all runtime dependencies required by the application into the deployment folder:
 ```xml
 <target name="copyDependencies"
         description="Copies runtime dependencies (Fat jar) into a lib folder inside deployment/"
@@ -5025,9 +5030,17 @@ The next task `copy` that all runtime dependencies required by the application i
 ```
 This task, which depends on `copyMainApp`, first creates the `build/deployment/dev/lib` folder if it doesn’t exist. Then copies all JAR files from the lib directory into this folder and prints “Dependencies were copied!” if successful.
 
-###### Generate an application.properties file for database persistence
+###### Generate an application.properties file
 
-Before proceeding with copyConfigurations, we need actual .properties files. Currently, our REST service uses a volatile JSON file—adding or deleting employees via curl works, but all changes are lost when the service restarts. We want to switch from in-memory/file-based storage to a persistent database.
+Before running copyConfigurations, we need an actual .properties files. Unlike in part 1 of this assignment, we chose to create a simple application.properties file containing only some metadata with tokens that can be injected later on:
+
+```xml
+#This is a property file to persistently save data to the disk.
+app.name=Payroll App
+app.environment=dev
+app.version=@version@
+app.buildTime=@buildTime@
+```
 
 This step is similar to what we did on the gradle.build. We recommend you to follow the steps that explain the creation of [application.properties](#configuring-applicationproperties) in the correct folder and configuration.
 
@@ -5066,7 +5079,7 @@ This task `copy` makes sure that all `*.properties` files are copied into the de
 ```
 This task, depending on copyDependencies, prepares the deployment folder with up-to-date configuration files, sets a build timestamp and project version, copies all `.properties` files with buildTime and version tokens replaced, and prints “Configuration files copied!” upon completion.
 
-Unlike gradle, in order for this code to work, we do not need to apply import statements to our `build.xml` file, to be able to access to the usage of timestamps and the ReplaceTokens filter.
+Unlike gradle, in order for this code to work, we do not need to apply import statements to our `build.xml` file to be able to access to the usage of timestamps and the ReplaceTokens filter (and actually, the ReplaceTokens filter is a part of Ant's framework!).
 
 ##### Implement a deployToDev task
 
@@ -5099,12 +5112,12 @@ ___
 
 In this step, it was requested to implement a runApp task that depends on the installDist task and that determines the OS and runs the generated distribution script.
 
-Since this project is being converted from Maven to Ant, some built-in Gradle tasks like installDist. In Gradle, installDist automatically prepares a distribution folder with the application JAR, dependencies, and executable scripts. In Ant, we must replicate this process manually.
+In Gradle, installDist automatically prepares a distribution folder with the application JAR, dependencies, and executable scripts. Since this project is being converted from Maven to Ant, we do not have a built-in direct equivalent task like Gradle's installDist. Therefore, we must replicate this process manually.
 
-The task creates a standalone directory in this order:
+This is how we are creating a `runApp` task in Ant:
 - Creates the bin folder inside the deployment directory:
 - Generates specific OS executable scripts that reference the application JAR and runtime dependencies;
-- Detects the operating system and selects the appropriate script;
+- Detects the OS and selects the appropriate script;
 - Sets executable permissions for the scripts;
 - Executes the selected script to start the application.
 
@@ -5147,7 +5160,7 @@ To fulfill all the requested functionalities, we implemented:
     <exec executable="${dist.script}" failonerror="true"/>
 </target>
 ```
-Following the comments in the code, we can quickly grasp what each section does.
+Following the comments in the code, we can quickly grasp what each section does. However, after creating the scprits:
 
 ```xml
 <property name="dist.script" value="build/deployment/dev/bin/app"/>
@@ -5168,13 +5181,13 @@ git push
 ___
 #### Step 5: _Creating a custom task named ZipJavadoc_
 
-*This issue was allocated to Vítor Hugo Barros*
-
 Lastly, it was requested to create a custom task that depends on Javadoc. The goal of this task is to:
 - first generate Javadoc files for the project, documenting all classes, methods, and packages;
 - second, package it into a ZIP archive file for consistent backups and simplifying distribution to other developers.
 
-This is the resulting code of our task:
+Similarly to the previous task, we do NOT have any native Ant task that will automatically generate Java documentation in a specific folder for us. Therefore, in Ant fashion, we need to manually create that task.
+
+This is the resulting code:
 ```xml
 <target name="generateJavadoc" description="Generates project Javadoc">
 
@@ -5203,7 +5216,12 @@ This is the resulting code of our task:
 - Sets the HTML title and header for the documentation for better clarity;
 - Uses the JARs in ${lib.dir} so that any code references are correctly resolved.
 
-After the generateJavadoc task completes, the zipJavadoc task automatically starts:
+___
+
+Now we are ready to implement the `zipJavadoc` task!
+
+The `zipJavadoc` task will depend on the `generateJavadoc` task. This is how we implemented it:
+
 ```xml
 <target name="zipJavadoc" description="Backups archive to a Zip file" depends="generateJavadoc">
     <!-- Print start message -->
@@ -5244,7 +5262,7 @@ git push
 
 ### Last Considerations
 
-After all the extra new tasks, our final build.gradle file will take this form:
+After all the extra new tasks, our final build.xml file will take this form:
 
 ```xml
 <project name="building_REST_services_with_spring" default="run" basedir=".">
@@ -5476,6 +5494,8 @@ After all the extra new tasks, our final build.gradle file will take this form:
 
 </project>
 ```
+
+Uff, that is LONG! It's no surprise that devs moved on to more comprehensive build tools, like Gradle!
 
 ### Summary of part 2 of CA2 - Ant + Ivy
 
