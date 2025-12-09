@@ -4589,6 +4589,9 @@ ___
 
 Let’s break down the requested task and our workflow into smaller parts, focusing on how to initialize, translate, configure and expand the functionalities of our newly created Ant project.
 
+> At this point we will assume that every new part of this class assignment will be managed in Git with its own branch, and we won't cover extended information about Git management.
+
+
 For ease of implementation, we decided to divide the development of this assignment into several steps, and we will use branches to organize our work efficiently:
 
 1. Initializing the Ant project:
@@ -4912,15 +4915,9 @@ We will use an Ivy tasks, such as ivy:resolve to automatically download and reso
 </target>
 ```
 We can now run `ant resolve` to load our `ivysettings.xml` configuration file and download them and add them to the lib/ folder.
-___
+
 With all this configuration in place, we are now ready to run the Spring Boot application task.
 
-After building and testing build.xml, we can go ahead commit and push them to the repository:
-```bash
-git add .
-git commit -m "Converted Maven build into a Ant + Ivy build"
-git push
-```
 ___
 #### Step 3: _Creating a custom task named deployToDev_
 *This issue was allocated to Marcelo Rocha*
@@ -5059,12 +5056,6 @@ The task coordinates the complete deployment process by depending on all related
 - copyConfigurations
 - Finally, deployToDev's final message "Deployment to dev completed!".
 
-After testing the task, we can commit and push it to the repository:
-```bash
-git add build.xml
-git commit -m "Added custom task named deployToDev"
-git push
-```
 ___
 #### Step 4: _Creating a custom task named runDist_
 
@@ -5132,12 +5123,6 @@ This section is arguably the most critical part of the task. After the folder fo
 
 In the end we get a "Running application using script: ${dist.script}" message, that informs us of our current OS and the appropriate script that was chosen for execution.
 
-Finally, after testing the task, we can commit and push it to the repository:
-```bash
-git add build.xml
-git commit -m "Added custom task named runDist"
-git push
-```
 ___
 #### Step 5: _Creating a custom task named ZipJavadoc_
 
@@ -5207,12 +5192,6 @@ After the generateJavadoc task completes, the zipJavadoc task automatically star
 - Packages all files from `build/docs/javadoc` into a ZIP file named `javadoc_${timestamp}.zip` inside `build/deployment`;
 - Finally, prints the message “Archiving completed! :p” to signal that the ZIP file was successfully created!
 
-Finally, after testing the task, we can commit and push it to the repository:
-```bash
-git add build.xml
-git commit -m "Added custom task named ZipJavadoc"
-git push
-```
 <hr style="height:2px; background-color:navajowhite;">
 
 ### Last Considerations
