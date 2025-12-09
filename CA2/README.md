@@ -4610,7 +4610,7 @@ ___
 
 ### Implementation
 
-#### Step 1: Create local branches in Git and push them to a remote repo
+#### Step 1: _Create local branches in Git and push them to a remote repo_
 *This issue was allocated to Vítor Hugo Barros*
 
 To start the development of Part 2, we will create a dedicated branch:
@@ -4620,22 +4620,67 @@ git push -u origin CA2-part2
 ```
 ___
 
-#### Step 2: Convert the Maven build into a Ant + Ivy build
-
-##### Translating the build.gradle into a build.xml file
+#### Step 2: _Convert the Maven build into a Ant + Ivy build_
 
 *This issue was allocated to Vítor Hugo Barros*
 
-Firstly we start by building our build.xml file, section by section. T
-___
+Como mencionado, Nesta primeir fase iremos falar da setup do build.xml e Ivy:
+- primeiro irmeos construir o nosso fichiero build.xml.
+- cirar a nossa estrtura de diretorios
+-  Configure Apache Ivy, create `ivysettings.xml`, `ivy.xml`, and configure `build.xml`;
+- lasty, test spring boot aplication.
+
+##### Translating the pom.xml into a build.xml file
+
+*This issue was allocated to Vítor Hugo Barros*
+
+Since we already performed a detailed analysis of Ant build.xml configuration in [Chapter 3](#step-2-convert-the-gradle-build-into-an-ant-build), we recommend you to revisit it. 
+
+Instead, detailing every section, you can copy what was made in that build.xml. 
+
+You can go ahead and copy the following sections:
+- properties; 
+- init Task; clean Task; 
+- compile Task; 
+- compileTest and test Tasks; 
+- jar Task; 
+- build Task.
+
+Down below are the only sections that differ from:
 ###### Project definition
 
 ```xml
 <project name="building_REST_services_with_spring" default="run" basedir=".">
 ```
+This section defines the project's name, default target, and that all paths and targets are relative to the base directory.
+
+___
+###### Spring Boot Application
+
+Although we cannot run the Spring Boot application yet, since dependency management will only work after Ivy is fully configured, we can already translate the execution logic into Ant.
+
+By setting up the task that runs the application now, we’re essentially laying the groundwork for the rest of the build process. Once Ivy is configured and all the necessary JAR files are downloaded, this task will be ready to work straight away, with no extra changes needed.
+
+```xml
+<target name="run" depends="test">
+    <echo message="Running Spring Boot application..." />
+    <java classname="payroll.PayrollApplication" fork="true">
+        <classpath>
+            <pathelement path="${build.dir}"/>
+            <fileset dir="${lib.dir}" includes="**/*.jar"/>
+        </classpath>
+    </java>
+</target>
+```
+This section defines the task that launches the Spring Boot app:
+- depends on `test`, meaning that the application will only run after all tests have been executed and successful;
+- prints the startup message "Running Spring Boot application...";
+- java> runs the main Spring Boot class (payroll.PayrollApplication) in a separate JVM (fork="true").
+- `<classpath>` provides everything required for the application to run: the compiled classes from `${build.dir}` and all dependency JARs located in `${lib.dir}`.
 
 ___
 This is our build.xml file at this point:
+
 ```xml
 <project name="building_REST_services_with_spring" default="run" basedir=".">
 
@@ -4656,7 +4701,7 @@ This is our build.xml file at this point:
         <mkdir dir="${dist.dir}"/>
         <echo message="Project directories created!"/>
     </target>
-    
+
     <!-- ==== Clean build and dist directories ==== -->
     <target name="clean">
         <delete dir="${build.dir}"/>
@@ -4705,7 +4750,7 @@ This is our build.xml file at this point:
             <arg value="--scan-classpath"/>
             <arg value="${build.dir}/test"/>
 
-            <!-- Nice output -->
+            <!-- Nicer output -->
             <arg value="--details=tree"/>
         </java>
     </target>
@@ -4726,33 +4771,63 @@ This is our build.xml file at this point:
     <target name="build" depends="jar">
         <echo message="Full build completed."/>
     </target>
-    
+
+    <!-- ==== Runs the Spring Boot Application ==== -->
+    <target name="run" depends="test">
+        <echo message="Running Spring Boot application..." />
+        <java classname="payroll.PayrollApplication" fork="true">
+            <classpath>
+                <pathelement path="${build.dir}"/>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+        </java>
+    </target>
 </project>
 ```
-___
-##### Step 2: Adding Apache Ivy to Ant
 
-[dependence manegment](#the-ivyxml-and-ivysettingsxml-configuration-files-dependency-management)
+Now, let's do the following to finish our `build.xml` set up:
+- execute ant init. Now, we have our folder structure generated;
+- add the `.java` files from the original maven project to our `src/main/java folder`;
 
-
-Changes to the build-xml:
-
-```xml
-<taskdef name="ivy-configure" classname="org.apache.ivy.ant.IvyConfigure"
-         classpath="lib/ivy-2.5.3.jar"/>
-<taskdef name="ivy-resolve"   classname="org.apache.ivy.ant.IvyResolve"
-         classpath="lib/ivy-2.5.3.jar"/>
-<taskdef name="ivy-retrieve"  classname="org.apache.ivy.ant.IvyRetrieve"
-         classpath="lib/ivy-2.5.3.jar"/>
+The file tree of that resulting project would look similar to this:
 ```
+my-project/
+├── build.xml                  # Main Ant build file
+├── ivy.xml                    # Ivy module descriptor (declares dependencies)
+├── ivysettings.xml            # Ivy settings (resolvers, cache, etc.)
+├── src/
+│   ├── main/
+│   │   └── java/              # Java source code
+│   └── test/
+│       └── java/              # Test source code
+├── lib/                       # Manually added libraries (optional, if ivy is not set up)
+├── build/                     # Output directory for compiled classes, jars, etc.
+│   ├── classes/               # Compiled classes
+│   ├── test-classes/          # Compiled test classes
+│   └── jars/                  # Generated jars
+└── reports/                   # Reports (test reports, coverage, etc.)
+```
+___
+##### Managing dependencies
 
+Setting up the ivy.xml and ivysettings.xml configuration files introduction
 
+##### ivysettings.xml
 
+Let's start with ivysettings.xml. It defines how Ivy should retrieve all dependencies needed for our project:
+```xml
+<ivysettings>
+    <settings defaultResolver="central"/>
 
-###### Setting up the ivy.xml and ivysettings.xml configuration files
+    <resolvers>
+        <ibiblio name="central" m2compatible="true"/>
+    </resolvers>
+</ivysettings>
+```
+Here we set Maven Central as the default repository. 
 
-
-ivy.xml:
+##### ivy.xml:
+This file defines which dependencies we want in our project:
 ```xml
 <ivy-module version="2.0">
     <info organisation="building_REST_services_with_spring" module="demo-app"/>
@@ -4795,20 +4870,20 @@ ivy.xml:
 ```
 
 
-ivysettings.xml:
-```xml
-<ivysettings>
-    <settings defaultResolver="central"/>
+###### Configuring Ivy in the build.xml
 
-    <resolvers>
-        <ibiblio name="central" m2compatible="true"/>
-    </resolvers>
-</ivysettings>
+```xml
+<taskdef name="ivy-configure" classname="org.apache.ivy.ant.IvyConfigure"
+         classpath="lib/ivy-2.5.3.jar"/>
+<taskdef name="ivy-resolve"   classname="org.apache.ivy.ant.IvyResolve"
+         classpath="lib/ivy-2.5.3.jar"/>
+<taskdef name="ivy-retrieve"  classname="org.apache.ivy.ant.IvyRetrieve"
+         classpath="lib/ivy-2.5.3.jar"/>
 ```
-___
-##### Managing dependencies
 
 ###### Resolve dependencies
+
+We will use an Ivy tasks, such as ivy:resolve to automatically download and resolve all dependencies we defined in ivy.xml:
 ```xml
 <target name="resolve">
     <ivy-configure file="ivysettings.xml"/>
@@ -4816,25 +4891,19 @@ ___
     <ivy-retrieve pattern="lib/[artifact]-[revision](-[type]).[ext]" />
 </target>
 ```
+We can now run `ant resolve` to load our `ivysettings.xml` configuration file and download them and add them to the lib/ folder.
 ___
-#### Step 3: Add spring boot aplication
+With all this configuration in place, we are now ready to run the Spring Boot application task.
 
-```xml
-###### Spring Boot Application
-```xml
-<target name="run" depends="test">
-    <echo message="Running Spring Boot application..." />
-    <java classname="payroll.PayrollApplication" fork="true">
-        <classpath>
-            <pathelement path="${build.dir}"/>
-            <fileset dir="${lib.dir}" includes="**/*.jar"/>
-        </classpath>
-    </java>
-</target>
+After building and testing build.xml, we can go ahead commit and push them to the repository:
+```bash
+git add .
+git commit -m "Converted Maven build into a Ant + Ivy build"
+git push
 ```
-
 ___
-#### Step 4: Creating a custom task named deployToDev
+#### Step 3: _Creating a custom task named deployToDev_
+*This issue was allocated to Marcelo Rocha*
 
 With the main structure of the `build.xml` fully configured, we can now start to expand the functionalities of our Ant build.
 
@@ -4909,7 +4978,7 @@ The next task `copy` that all runtime dependencies required by the application i
 ```
 This task, which depends on `copyMainApp`, first creates the `build/deployment/dev/lib` folder if it doesn’t exist. Then copies all JAR files from the lib directory into this folder and prints “Dependencies were copied!” if successful.
 
-###### Generate a application.properties file for database persistence
+###### Generate an application.properties file for database persistence
 
 Before proceeding with copyConfigurations, we need actual .properties files. Currently, our REST service uses a volatile JSON file—adding or deleting employees via curl works, but all changes are lost when the service restarts. We want to switch from in-memory/file-based storage to a persistent database.
 
@@ -4970,8 +5039,16 @@ The task coordinates the complete deployment process by depending on all related
 - copyConfigurations
 - Finally, deployToDev's final message "Deployment to dev completed!".
 
+After testing the task, we can commit and push it to the repository:
+```bash
+git add build.xml
+git commit -m "Added custom task named deployToDev"
+git push
+```
 ___
-#### Step 3: Creating a custom task named runApp
+#### Step 4: _Creating a custom task named runApp_
+
+*This issue was allocated to Vítor Hugo Barros*
 
 In this step, it was requested to implement a runApp task that depends on the installDist task and that determines the OS and runs the generated distribution script.
 
@@ -5035,8 +5112,16 @@ This section is arguably the most critical part of the task. After the folder fo
 
 In the end we get a "Running application using script: ${dist.script}" message, that informs us of our current OS and the appropriate script that was chosen for execution.
 
+Finally, after testing the task, we can commit and push it to the repository:
+```bash
+git add build.xml
+git commit -m "Added custom task named runApp"
+git push
+```
 ___
-#### Step 4: Creating a custom task named ZipJavadoc
+#### Step 5: _Creating a custom task named ZipJavadoc_
+
+*This issue was allocated to Vítor Hugo Barros*
 
 Lastly, it was requested to create a custom task that depends on Javadoc. The goal of this task is to:
 - first generate Javadoc files for the project, documenting all classes, methods, and packages;
@@ -5102,6 +5187,12 @@ After the generateJavadoc task completes, the zipJavadoc task automatically star
 - Packages all files from `build/docs/javadoc` into a ZIP file named `javadoc_${timestamp}.zip` inside `build/deployment`;
 - Finally, prints the message “Archiving completed! :p” to signal that the ZIP file was successfully created!
 
+Finally, after testing the task, we can commit and push it to the repository:
+```bash
+git add build.xml
+git commit -m "Added custom task named ZipJavadoc"
+git push
+```
 <hr style="height:2px; background-color:navajowhite;">
 
 ### Last Considerations
