@@ -265,7 +265,6 @@ ___
 
 However, for larger projects, Gradle’s built-in dependency system is a much better system, which automatically downloads the right libraries, keeps versions consistent across all developers, and makes updates far easier.
 
-
 ___
 ### Gradle Wrapper
 
@@ -280,6 +279,52 @@ it consists of:
 This makes it easy to share projects with developers who don’t have Gradle installed, ensures reproducible builds, and helps teams avoid version conflicts, guaranteeing that everyone builds and runs the project consistently.
 
 To sum it up, the key benefits of Gradle are **consistency**, **convenience** and **portability**. And because of this, using the wrapper is the recommended way to run Gradle builds reliably across machines and environments.
+
+---
+
+### Plugins
+
+Gradle plugins are extensions that add functionality to our build. They let us automate tasks, configure projects, and apply standard conventions without writing everything from scratch. Plugins can do things like add new tasks, modify existing ones, or set up standard conventions for different types of projects, like Java, Kotlin, or Android, so we don’t have to configure everything manually.
+
+Gradle plugins can be built-in, like java or application; third-party, which are downloaded from repositories; or custom, which we create ourselves.
+
+The main benefit of using plugins is that they save time and simplify the build process. Instead of writing tasks and configurations, we can use existing solutions. Plugins also make our build scripts cleaner, more consistent, and easier to maintain.
+
+There are two main ways to add plugins in Gradle. The recommended approach is using the plugins block. For example, if we want to add Java support to our project, we simply write:
+```groovy
+plugins {
+    id 'java'
+}
+```
+This adds all the standard Java tasks, like compiling code, running tests, and packaging.
+
+We can also include third-party plugins in the same way, specifying the version we want to use:
+```groovy
+plugins {
+    id 'org.springframework.boot' version '3.2.0'
+}
+```
+
+---
+
+### Dependencies
+
+Unlike plugins that extend gradle itself, dependencies extends our projects. Gradle dependencies are external libraries or modules our project needs to compile, run, or test. The main benefit of using dependencies is that they simplify development and reduce the amount of code we need to maintain. Instead of manually downloading and linking libraries, Gradle handles downloading, versioning, and including them in the correct classpaths.
+
+For example, if we want to add support for JUnit testing, we can write:
+```
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+}
+```
+This ensures the JUnit library is available for writing and running tests.
+
+We can also add third-party dependencies in the same way, specifying the library coordinates (group, name, version):
+```groovy
+dependencies {
+    implementation 'org.springframework.boot:spring-boot-starter-web:3.2.0'
+}
+```
 
 <hr style="height:2px; background-color:navajowhite;">
 
@@ -4549,45 +4594,896 @@ ___
 
 ## Converting a Spring Boot application from Maven to Ant (with Ivy)
 
-### Setup
+In this second part of the alternative build tool, we will migrate a working Spring Boot application from Gradle to Apache Ant, but this time we will be also using Apache Ivy. Since Ant does not include built-in dependency management, it will not be able to automatically fetch the libraries the project needs. To solve this, we will integrate Ivy, which will handle dependency resolution for Ant. With Ivy managing our external libraries, Ant will be fully capable of building and running the Spring Boot application just as Gradle did.
+
+But for that, we will need to perform one extra step that will be similar to what we did on the part 1 of this alternative build tool assignment.In order to create the required tasks for an Ant project,we will need to translate our Gradle build into an Ant build.
+
+___ 
 
 ### Analysis of the problem
 
+Similarly to part 2 with Gradle, the task focuses on migrating an existing Spring Boot application that was built with Gradle. So, before everything, we will need to create an Ant project that will correspond in functionality to the Gradle one.
+
+In summary, this part of the assignment requires us to:
+- Recreate the Maven-based build of Building REST services with Spring using Ant;
+- Ensure functional equivalence between the Maven and Ant builds;
+- Extend the Ant build by implementing the requested custom tasks.
+
+By the end of the implementation we should have:
+- A fully functional and equivalent Ant build to the original Maven build;
+- New functionalities:
+- A deployToDev task that moves the main app artifact, external dependencies and .properties files into a new directory;
+- A runApp task that executes the app based on the operating system using the appropriate generated distribution scripts;
+- A ZipJavadoc task that generates and packages the project's documentation.
+
+Before advancing to the design of the solution, we recommend revisit the explanation of Spring Boot and REST Service in [analysis of the problem](#analysis-of-the-problem-2) in chapter 1 part2.
+
+___
+
 ### Design of the solution
+
+Let’s break down the requested task and our workflow into smaller parts, focusing on how to initialize, translate, configure and expand the functionalities of our newly created Ant project.
+
+For ease of implementation, we decided to divide the development of this assignment into several steps, and we will use branches to organize our work efficiently:
+
+1. Initializing the Ant project:
+   1. Create a local branch and folder named `CA2-part2-alt` and push them to the remote repo;
+   2. Create the `build.xml` file in the root of the project;
+   3. Configure standard properties in `build.xml`, such as `src.dir`, `build.dir`, `lib.dir` and `dist.dir`.
+   4. Configure Apache Ivy, create `ivysettings.xml`, `ivy.xml`, and configure `build.xml`;
+   5. Reproduce the project folder structure of the Gradle project (`src/main/java`, `src/test/java`, `lib`, `build`, etc.);
+   6. Create a custom `init` task that mimics `gradle init` directory creation part and creates a Gradle-like folder structure.
+2. Translating Maven build to Ant build:
+    1. Define targets in `build.xml` corresponding to Gradle tasks:
+       1. `clean`: delete compiled classes and build outputs;
+       2. `test`: execute unit tests;
+       3. `build`: compiles `.class` src and test files, runs tests and creates the main `.jar` artifact;
+    2. Configure the classpath for compilation, testing, and runtime to include all dependencies retrieved by Ivy.
+3. Implementing custom Ant tasks:
+   1. `deployToDev`
+      1. Implement a `Delete` task to clear the target deployment directory; 
+      2. Implement a `Copy` task to copy the compiled app artifact to the deployment/dev/; 
+      3. Implement a Copy task toCopy only the runtime dependencies to deployment/dev/lib 
+      4. Generate a configuration file (application.properties) to alter the persistence of the database; 
+      5. Alter the code in the `LoadDatabase class to avoid duplicate values with the reboot of the database; 
+      6. Implement a `Copy` task to copy the configuration files (*.properties) to the deployment folder, using a ReplaceTokens filter to inject properties like the current build timestamp or project version; 
+      7. Test the success of the deployToDev task.
+   2. `runFromDistribution`
+      1. Implement a runFromDistribution task that depends on the installDist task and that determines the OS and runs the generated distribution script (bin/app for Linux/macOS or bin/app.bat for Windows).
+   3. `ZipJavadoc`
+      1. Implement a `ZipJavadoc` task that depends on the `javadoc` task and that generates the application documentation and packages it into a ZIP file to deployment.
+
+___
 
 ### Implementation
 
-#### Step 1: Create local branches in Git and push them to a remote repo
+#### Step 1: _Create local branches in Git and push them to a remote repo_
+*This issue was allocated to Vítor Hugo Barros*
 
-#### Step 2: Convert the Maven build into a Ant + Ivy build
+To start the development of Part 2, we will create a dedicated branch:
+```bash
+git switch -c CA2-part2
+git push -u origin CA2-part2
+```
+___
 
-##### Translating the build.gradle into a build.xml file
+#### Step 2: _Convert the Maven build into a Ant + Ivy build_
 
-##### Creating a Ant init task
+*This issue was allocated to Vítor Hugo Barros*
 
-##### Setting up the ivy.xml and ivysettings.xml configuration files
+Como mencionado, Nesta primeir fase iremos falar da setup do build.xml e Ivy:
+- primeiro irmeos construir o nosso fichiero build.xml.
+- cirar a nossa estrtura de diretorios
+-  Configure Apache Ivy, create `ivysettings.xml`, `ivy.xml`, and configure `build.xml`;
+- lasty, test spring boot aplication.
 
+##### Translating the pom.xml into a build.xml file
+
+*This issue was allocated to Vítor Hugo Barros*
+
+Since we already performed a detailed analysis of Ant build.xml configuration in [Chapter 3](#step-2-convert-the-gradle-build-into-an-ant-build), we recommend you to revisit it. 
+
+Instead, detailing every section, you can copy what was made in that build.xml. 
+
+You can go ahead and copy the following sections:
+- properties; 
+- init Task; clean Task; 
+- compile Task; 
+- compileTest and test Tasks; 
+- jar Task; 
+- build Task.
+
+Down below are the only sections that differ from:
+###### Project definition
+
+```xml
+<project name="building_REST_services_with_spring" default="run" basedir=".">
+```
+This section defines the project's name, default target, and that all paths and targets are relative to the base directory.
+
+___
+###### Spring Boot Application
+
+Although we cannot run the Spring Boot application yet, since dependency management will only work after Ivy is fully configured, we can already translate the execution logic into Ant.
+
+By setting up the task that runs the application now, we’re essentially laying the groundwork for the rest of the build process. Once Ivy is configured and all the necessary JAR files are downloaded, this task will be ready to work straight away, with no extra changes needed.
+
+```xml
+<target name="run" depends="test">
+    <echo message="Running Spring Boot application..." />
+    <java classname="payroll.PayrollApplication" fork="true">
+        <classpath>
+            <pathelement path="${build.dir}"/>
+            <fileset dir="${lib.dir}" includes="**/*.jar"/>
+        </classpath>
+    </java>
+</target>
+```
+This section defines the task that launches the Spring Boot app:
+- depends on `test`, meaning that the application will only run after all tests have been executed and successful;
+- prints the startup message "Running Spring Boot application...";
+- java> runs the main Spring Boot class (payroll.PayrollApplication) in a separate JVM (fork="true").
+- `<classpath>` provides everything required for the application to run: the compiled classes from `${build.dir}` and all dependency JARs located in `${lib.dir}`.
+
+___
+This is our build.xml file at this point:
+
+```xml
+<project name="building_REST_services_with_spring" default="run" basedir=".">
+
+    <!-- ==== Properties ==== -->
+    <property name="src.main" value="src/main/java"/>
+    <property name="src.test" value="src/test/java"/>
+    <property name="lib.dir" value="lib"/>
+    <property name="build.dir" value="build"/>
+    <property name="dist.dir" value="dist"/>
+    <property name="jar.name" value="building_REST_services_with_spring.jar"/>
+
+    <!-- ==== Initialize project directories ==== -->
+    <target name="init">
+        <mkdir dir="${src.main}"/>
+        <mkdir dir="${src.test}"/>
+        <mkdir dir="${lib.dir}"/>
+        <mkdir dir="${build.dir}"/>
+        <mkdir dir="${dist.dir}"/>
+        <echo message="Project directories created!"/>
+    </target>
+
+    <!-- ==== Clean build and dist directories ==== -->
+    <target name="clean">
+        <delete dir="${build.dir}"/>
+        <delete dir="${dist.dir}"/>
+        <echo message="Cleaned build and dist directories"/>
+        <mkdir dir="${build.dir}"/>
+        <mkdir dir="${dist.dir}"/>
+    </target>
+
+    <!-- ==== Compile main sources ==== -->
+    <target name="compile" depends="init">
+        <javac srcdir="${src.main}" destdir="${build.dir}" includeantruntime="true">
+            <classpath>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+            <!-- Preserve parameter names -->
+            <compilerarg value="-parameters"/>
+        </javac>
+        <echo message="Main compilation finished"/>
+    </target>
+
+    <!-- ==== Compile tests ==== -->
+    <target name="compileTest" depends="compile">
+        <mkdir dir="${build.dir}/test"/>
+        <javac srcdir="${src.test}" destdir="${build.dir}/test" includeantruntime="false">
+            <classpath>
+                <pathelement path="${build.dir}"/>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+        </javac>
+        <echo message="Test compilation finished"/>
+    </target>
+
+    <!-- ==== Runs JUnit 5 tests ==== -->
+    <target name="test" depends="compileTest">
+        <echo message="Running JUnit 5 tests..." />
+
+        <java classname="org.junit.platform.console.ConsoleLauncher" fork="true">
+            <classpath>
+                <pathelement path="${build.dir}"/>
+                <pathelement path="${build.dir}/test"/>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+
+            <!-- Tells ConsoleLauncher to search for tests -->
+            <arg value="--scan-classpath"/>
+            <arg value="${build.dir}/test"/>
+
+            <!-- Nicer output -->
+            <arg value="--details=tree"/>
+        </java>
+    </target>
+
+    <!-- ==== Create jar ==== -->
+    <target name="jar" depends="test">
+        <mkdir dir="${dist.dir}"/>
+        <jar destfile="${dist.dir}/${jar.name}" basedir="${build.dir}">
+            <manifest>
+                <!-- Choice of main class -->
+                <attribute name="Main-Class" value="payroll.PayrollApplication"/>
+            </manifest>
+        </jar>
+        <echo message="Jar created at ${dist.dir}/${jar.name}"/>
+    </target>
+
+    <!-- ==== Full Build ==== -->
+    <target name="build" depends="jar">
+        <echo message="Full build completed."/>
+    </target>
+
+    <!-- ==== Runs the Spring Boot Application ==== -->
+    <target name="run" depends="test">
+        <echo message="Running Spring Boot application..." />
+        <java classname="payroll.PayrollApplication" fork="true">
+            <classpath>
+                <pathelement path="${build.dir}"/>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+        </java>
+    </target>
+</project>
+```
+
+Now, let's do the following to finish our `build.xml` set up:
+- execute ant init. Now, we have our folder structure generated;
+- add the `.java` files from the original maven project to our `src/main/java folder`;
+
+The file tree of that resulting project would look similar to this:
+```
+my-project/
+├── build.xml                  # Main Ant build file
+├── ivy.xml                    # Ivy module descriptor (declares dependencies)
+├── ivysettings.xml            # Ivy settings (resolvers, cache, etc.)
+├── src/
+│   ├── main/
+│   │   └── java/              # Java source code
+│   └── test/
+│       └── java/              # Test source code
+├── lib/                       # Manually added libraries (optional, if ivy is not set up)
+├── build/                     # Output directory for compiled classes, jars, etc.
+│   ├── classes/               # Compiled classes
+│   ├── test-classes/          # Compiled test classes
+│   └── jars/                  # Generated jars
+└── reports/                   # Reports (test reports, coverage, etc.)
+```
+___
 ##### Managing dependencies
 
-#### Step 3: Creating a custom task named deployToDev
+Setting up the ivy.xml and ivysettings.xml configuration files introduction
 
-##### Description of the functionality
+##### ivysettings.xml
 
-#### Step 3: Creating a custom task named runApp
+Let's start with ivysettings.xml. It defines how Ivy should retrieve all dependencies needed for our project:
+```xml
+<ivysettings>
+    <settings defaultResolver="central"/>
 
-##### Description of the functionality
+    <resolvers>
+        <ibiblio name="central" m2compatible="true"/>
+    </resolvers>
+</ivysettings>
+```
+Here we set Maven Central as the default repository. 
 
-#### Step 4: Creating a custom task named ZipJavadoc
+##### ivy.xml:
+This file defines which dependencies we want in our project:
+```xml
+<ivy-module version="2.0">
+    <info organisation="building_REST_services_with_spring" module="demo-app"/>
 
-##### Description of the functionality
+    <dependencies>
+        <!-- Spring Boot starters -->
+        <dependency org="org.springframework.boot"
+                    name="spring-boot-starter-web"
+                    rev="latest.release"/>
 
-#### Step 4: Add a new task to back up the source files of the app
+        <dependency org="org.springframework.boot"
+                    name="spring-boot-starter-data-jpa"
+                    rev="latest.release"/>
 
-#### Step 5: Add a new task to create a Zip archive of the backup of the app
+        <dependency org="org.springframework.boot"
+                    name="spring-boot-starter-hateoas"
+                    rev="latest.release"/>
+
+        <!-- Database -->
+        <dependency org="com.h2database"
+                    name="h2"
+                    rev="latest.release"/>
+
+        <!-- JUnit platform standalone (test runner) -->
+        <dependency org="org.junit.platform"
+                    name="junit-platform-console-standalone"
+                    rev="1.10.0" />
+
+        <!-- JUnit Jupiter API + Engine -->
+        <dependency org="org.junit.jupiter"
+                    name="junit-jupiter-api"
+                    rev="5.10.0" />
+
+        <dependency org="org.junit.jupiter"
+                    name="junit-jupiter-engine"
+                    rev="5.10.0" />
+
+    </dependencies>
+</ivy-module>
+```
+
+
+###### Configuring Ivy in the build.xml
+
+```xml
+<taskdef name="ivy-configure" classname="org.apache.ivy.ant.IvyConfigure"
+         classpath="lib/ivy-2.5.3.jar"/>
+<taskdef name="ivy-resolve"   classname="org.apache.ivy.ant.IvyResolve"
+         classpath="lib/ivy-2.5.3.jar"/>
+<taskdef name="ivy-retrieve"  classname="org.apache.ivy.ant.IvyRetrieve"
+         classpath="lib/ivy-2.5.3.jar"/>
+```
+
+###### Resolve dependencies
+
+We will use an Ivy tasks, such as ivy:resolve to automatically download and resolve all dependencies we defined in ivy.xml:
+```xml
+<target name="resolve">
+    <ivy-configure file="ivysettings.xml"/>
+    <ivy-resolve/>
+    <ivy-retrieve pattern="lib/[artifact]-[revision](-[type]).[ext]" />
+</target>
+```
+We can now run `ant resolve` to load our `ivysettings.xml` configuration file and download them and add them to the lib/ folder.
+___
+With all this configuration in place, we are now ready to run the Spring Boot application task.
+
+After building and testing build.xml, we can go ahead commit and push them to the repository:
+```bash
+git add .
+git commit -m "Converted Maven build into a Ant + Ivy build"
+git push
+```
+___
+#### Step 3: _Creating a custom task named deployToDev_
+*This issue was allocated to Marcelo Rocha*
+
+With the main structure of the `build.xml` fully configured, we can now start to expand the functionalities of our Ant build.
+
+The first task requested is a deployment sequence designed specifically for preparing the application for a development environment:
+- Cleans the target deployment directory;
+- Copies the packaged application artifacts into the deployment location;
+- Includes only the required runtime dependencies, placing them in an appropriate subfolder;
+- Copies configuration files and applies dynamic tokens injection ( build timestamp, project version).
+
+By structuring these operations into a single automated sequence, the deployment process becomes consistent, repeatable, and seamlessly integrated into the build system.
+
+
+##### Implement a cleanDeployment task
+
+First, before preparing a new deployment, it is essential to ensure that no outdated files remain from previous builds:
+
+```xml
+<target name="cleanDeployment" description="Deletes the previous deployment">
+
+    <!-- Delete directory -->
+    <delete dir="build/deployment/dev" />
+
+    <!-- Print message -->
+    <echo>Previous deployment cleaned!</echo>
+
+</target>
+```
+This task clears the `build/deployment/dev` directory to remove any files from previous deployments. 
+
+After deleting the folder, it prints "Previous deployment cleaned!" message.
+
+##### Implement a copyMainApp task
+
+The next task of the sequence is copyMainApp, which handles moving the main application artifact (the packaged JAR) into the deployment directory:
+```xml
+<!-- ==== Task Copy ==== -->
+<target name="copyMainApp"
+        description="Copies the main artifact (Fat Jar)"
+        depends="build,cleanDeployment">
+
+    <!-- Copy the jar created in the dist directory -->
+    <copy todir="build/deployment/dev">
+        <fileset dir="${dist.dir}">
+        <include name="${jar.name}" />
+            </fileset>
+    </copy>
+
+    <echo>app.jar copied!</echo>
+</target>
+```
+This task, depending on build and cleanDeployment, copies the generated JAR from dist into `build/deployment/dev` and prints “app.jar copied!” to confirm completion.
+
+##### Implement a copyRuntimeDependencies task
+
+The next task `copy` that all runtime dependencies required by the application into the deployment folder:
+```xml
+<target name="copyDependencies"
+        description="Copies runtime dependencies (Fat jar) into a lib folder inside deployment/"
+        depends="copyMainApp">
+
+    <!-- Make sure target folder exists -->
+    <mkdir dir="build/deployment/dev/lib"/>
+
+    <!-- Copy all JARs from lib/ (Ivy retrieved dependencies) -->
+    <copy todir="build/deployment/dev/lib">
+        <fileset dir="lib" includes="*.jar"/>
+    </copy>
+
+    <!-- Print confirmation -->
+    <echo>Dependencies were copied!</echo>
+</target>
+```
+This task, which depends on `copyMainApp`, first creates the `build/deployment/dev/lib` folder if it doesn’t exist. Then copies all JAR files from the lib directory into this folder and prints “Dependencies were copied!” if successful.
+
+###### Generate an application.properties file for database persistence
+
+Before proceeding with copyConfigurations, we need actual .properties files. Currently, our REST service uses a volatile JSON file—adding or deleting employees via curl works, but all changes are lost when the service restarts. We want to switch from in-memory/file-based storage to a persistent database.
+
+This step is similar to what we did on the gradle.build. We recommend you to follow the steps that explain the creation of [application.properties](#configuring-applicationproperties) in the correct folder and configuration.
+
+##### Implement a copyConfigurations task
+
+This task `copy` makes sure that all `*.properties` files are copied into the deployment folder, with dynamic token replacement for properties as the build timestamp and project version.
+```xml
+<!-- ==== Copy configurations with token replacement ==== -->
+<target name="copyConfigurations" description="Copies config files with token replacement" depends="copyDependencies">
+
+    <!-- Define build time -->
+    <tstamp>
+        <format property="build.time" pattern="yyyyMMdd_HHmmss"/>
+    </tstamp>
+
+    <!-- Define project version -->
+    <property name="project.version" value="1.0.0"/>
+
+    <!-- Ensure resources folder exists -->
+    <mkdir dir="src/main/resources"/>
+
+    <!-- Ensure destination directory exists -->
+    <mkdir dir="build/deployment/dev"/>
+
+    <!-- Copy with token replacement -->
+    <copy todir="build/deployment/dev" filtering="true" encoding="UTF-8">
+        <fileset dir="src/main/resources" includes="*.properties"/>
+        <filterset>
+            <filter token="buildTime" value="${build.time}"/>
+            <filter token="version" value="${project.version}"/>
+        </filterset>
+    </copy>
+
+    <echo>Configuration files copied!</echo>
+</target>
+```
+This task, depending on copyDependencies, prepares the deployment folder with up-to-date configuration files, sets a build timestamp and project version, copies all `.properties` files with buildTime and version tokens replaced, and prints “Configuration files copied!” upon completion.
+
+Unlike gradle, in order for this code to work, we do not need to apply import statements to our `build.xml` file, to be able to access to the usage of timestamps and the ReplaceTokens filter.
+
+##### Implement a deployToDev task
+
+This is the final task in the deployment sequence. When executed, it runs all preceding deployment related tasks in order to produce a fully prepared development deployment in a single automated step:
+```xml
+<target name="deployToDev"
+        description="Prepares the project for deployment"
+        depends="cleanDeployment,copyMainApp,copyDependencies,copyConfigurations">
+
+    <echo>Deployment to dev completed!</echo>
+</target>
+```
+The task coordinates the complete deployment process by depending on all related tasks. Executing in this order:
+- cleanDeployment
+- copyMainApp
+- copyDependencies
+- copyConfigurations
+- Finally, deployToDev's final message "Deployment to dev completed!".
+
+After testing the task, we can commit and push it to the repository:
+```bash
+git add build.xml
+git commit -m "Added custom task named deployToDev"
+git push
+```
+___
+#### Step 4: _Creating a custom task named runApp_
+
+*This issue was allocated to Vítor Hugo Barros*
+
+In this step, it was requested to implement a runApp task that depends on the installDist task and that determines the OS and runs the generated distribution script.
+
+Since this project is being converted from Maven to Ant, some built-in Gradle tasks like installDist. In Gradle, installDist automatically prepares a distribution folder with the application JAR, dependencies, and executable scripts. In Ant, we must replicate this process manually.
+
+The task creates a standalone directory in this order:
+- Creates the bin folder inside the deployment directory:
+- Generates specific OS executable scripts that reference the application JAR and runtime dependencies;
+- Detects the operating system and selects the appropriate script;
+- Sets executable permissions for the scripts;
+- Executes the selected script to start the application.
+
+To fulfill all the requested functionalities, we implemented:
+```xml
+<target name="runApp" description="Runs the application using the distribution scripts" depends="deployToDev">
+
+    <echo message="Preparing distribution scripts..."/>
+
+    <!-- Create bin folder if not exists -->
+    <mkdir dir="build/deployment/dev/bin"/>
+
+    <!-- Unix / Mac script -->
+    <echo file="build/deployment/dev/bin/app" append="false">
+        #!/bin/bash
+        java -cp "$(dirname "$0")/../lib/*:$(dirname "$0")/../${jar.name}" payroll.PayrollApplication "$@"
+    </echo>
+    <chmod file="build/deployment/dev/bin/app" perm="755"/>
+
+    <!-- Windows bat script -->
+    <echo file="build/deployment/dev/bin/app.bat" append="false">
+        @echo off
+        java -cp "%~dp0\..\lib\*;%~dp0\..\${jar.name}" payroll.PayrollApplication %*
+    </echo>
+
+    <!-- Detect OS -->
+    <condition property="is.windows">
+        <os family="windows"/>
+    </condition>
+
+    <!-- Choose correct script -->
+    <property name="dist.script" value="build/deployment/dev/bin/app"/>
+    <condition property="dist.script" value="build/deployment/dev/bin/app.bat">
+        <isset property="is.windows"/>
+    </condition>
+
+    <echo message="Running application using script: ${dist.script}"/>
+
+    <!-- Execute the script -->
+    <exec executable="${dist.script}" failonerror="true"/>
+</target>
+```
+Following the comments in the code, we can quickly grasp what each section does.
+
+```xml
+<property name="dist.script" value="build/deployment/dev/bin/app"/>
+    <condition property="dist.script" value="build/deployment/dev/bin/app.bat">
+        <isset property="is.windows"/>
+    </condition>
+```
+This section is arguably the most critical part of the task. After the folder for the scripts is created, it checks whether the operating system is Windows and sets the dist.script property to the appropriate executable (app.bat for Windows or app for Unix/Mac). This ensures that the correct script is executed regardless of the OS.
+
+In the end we get a "Running application using script: ${dist.script}" message, that informs us of our current OS and the appropriate script that was chosen for execution.
+
+Finally, after testing the task, we can commit and push it to the repository:
+```bash
+git add build.xml
+git commit -m "Added custom task named runApp"
+git push
+```
+___
+#### Step 5: _Creating a custom task named ZipJavadoc_
+
+*This issue was allocated to Vítor Hugo Barros*
+
+Lastly, it was requested to create a custom task that depends on Javadoc. The goal of this task is to:
+- first generate Javadoc files for the project, documenting all classes, methods, and packages;
+- second, package it into a ZIP archive file for consistent backups and simplifying distribution to other developers.
+
+This is the resulting code of our task:
+```xml
+<target name="generateJavadoc" description="Generates project Javadoc">
+
+    <!-- Creates folder to store files -->
+    <mkdir dir="build/docs/javadoc"/>
+
+    <!--  Generate documentation for payroll packages -->
+    <javadoc destdir="build/docs/javadoc"
+             sourcepath="${src.main}"
+             packagenames="payroll.*"
+             author="true"
+             version="true"
+             windowtitle="Payroll Application API"
+             doctitle="Payroll Application API Documentation">
+        <classpath>
+            <!-- Include all JARs from lib -->
+            <fileset dir="${lib.dir}" includes="**/*.jar"/>
+        </classpath>
+    </javadoc>
+</target>
+```
+##### generateJavadoc task explanation:
+- Creates the folder build/docs/javadoc to store the generated documentation;
+- Runs the Javadoc tool to create HTML documentation for the project’s code, including all classes in the payroll.* packages;
+- Adds author and version information to the documentation;
+- Sets the HTML title and header for the documentation for better clarity;
+- Uses the JARs in ${lib.dir} so that any code references are correctly resolved.
+
+After the generateJavadoc task completes, the zipJavadoc task automatically starts:
+```xml
+<target name="zipJavadoc" description="Backups archive to a Zip file" depends="generateJavadoc">
+    <!-- Print start message -->
+    <echo message="Archiving..."/>
+
+    <!-- Create destination directory if it doesn't exist -->
+    <mkdir dir="build/deployment"/>
+
+    <!-- Generate timestamp -->
+    <tstamp>
+        <format property="timestamp" pattern="yyyyMMdd_HHmmss"/>
+    </tstamp>
+
+    <!-- Create the zip archive -->
+    <zip destfile="build/deployment/javadoc_${timestamp}.zip">
+        <fileset dir="build/docs/javadoc"/>
+    </zip>
+
+    <!-- Print completion message -->
+    <echo message="Archiving completed! :p"/>
+</target>
+```
+##### zipJavadoc task explanation:
+
+- Prints the message “Archiving…” to indicate the start of the process;
+- Creates the `build/deployment` folder if it doesn’t exist;
+- Generates a timestamp in the format `yyyyMMdd_HHmmss` and stores it in the timestamp property;
+- Packages all files from `build/docs/javadoc` into a ZIP file named `javadoc_${timestamp}.zip` inside `build/deployment`;
+- Finally, prints the message “Archiving completed! :p” to signal that the ZIP file was successfully created!
+
+Finally, after testing the task, we can commit and push it to the repository:
+```bash
+git add build.xml
+git commit -m "Added custom task named ZipJavadoc"
+git push
+```
+<hr style="height:2px; background-color:navajowhite;">
 
 ### Last Considerations
 
+After all the extra new tasks, our final build.gradle file will take this form:
+
+```xml
+<project name="building_REST_services_with_spring" default="run" basedir=".">
+
+    <!-- ==== Properties ==== -->
+    <property name="src.main" value="src/main/java"/>
+    <property name="src.test" value="src/test/java"/>
+    <property name="lib.dir" value="lib"/>
+    <property name="build.dir" value="build"/>
+    <property name="dist.dir" value="dist"/>
+    <property name="jar.name" value="building_REST_services_with_spring.jar"/>
+
+    <!-- ==== Initialize project directories ==== -->
+    <target name="init">
+        <mkdir dir="${src.main}"/>
+        <mkdir dir="${src.test}"/>
+        <mkdir dir="${lib.dir}"/>
+        <mkdir dir="${build.dir}"/>
+        <mkdir dir="${dist.dir}"/>
+        <echo message="Project directories created!"/>
+    </target>
+
+    <!-- ==== Loads Ivy ==== -->
+    <taskdef name="ivy-configure" classname="org.apache.ivy.ant.IvyConfigure"
+             classpath="lib/ivy-2.5.3.jar"/>
+    <taskdef name="ivy-resolve"   classname="org.apache.ivy.ant.IvyResolve"
+             classpath="lib/ivy-2.5.3.jar"/>
+    <taskdef name="ivy-retrieve"  classname="org.apache.ivy.ant.IvyRetrieve"
+             classpath="lib/ivy-2.5.3.jar"/>
+
+    <!-- ==== Resolve dependencies ==== -->
+    <target name="resolve">
+        <ivy-configure file="ivysettings.xml"/>
+        <ivy-resolve/>
+        <ivy-retrieve pattern="lib/[artifact]-[revision](-[type]).[ext]" />
+    </target>
+
+    <!-- ==== Clean build and dist directories ==== -->
+    <target name="clean">
+        <delete dir="${build.dir}"/>
+        <delete dir="${dist.dir}"/>
+        <echo message="Cleaned build and dist directories"/>
+        <mkdir dir="${build.dir}"/>
+        <mkdir dir="${dist.dir}"/>
+    </target>
+
+    <!-- ==== Compile main sources ==== -->
+    <target name="compile" depends="init">
+        <javac srcdir="${src.main}" destdir="${build.dir}" includeantruntime="true">
+            <classpath>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+            <compilerarg value="-parameters"/>
+        </javac>
+        <echo message="Main compilation finished"/>
+    </target>
+
+    <!-- ==== Compile tests ==== -->
+    <target name="compileTest" depends="compile">
+        <mkdir dir="${build.dir}/test"/>
+        <javac srcdir="${src.test}" destdir="${build.dir}/test" includeantruntime="false">
+            <classpath>
+                <pathelement path="${build.dir}"/>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+        </javac>
+        <echo message="Test compilation finished"/>
+    </target>
+
+    <!-- ==== Runs JUnit 5 tests ==== -->
+    <target name="test" depends="compileTest">
+        <echo message="Running JUnit 5 tests..." />
+        <java classname="org.junit.platform.console.ConsoleLauncher" fork="true">
+            <classpath>
+                <pathelement path="${build.dir}"/>
+                <pathelement path="${build.dir}/test"/>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+            <arg value="--scan-classpath"/>
+            <arg value="${build.dir}/test"/>
+            <arg value="--details=tree"/>
+        </java>
+    </target>
+
+    <!-- ==== Create jar ==== -->
+    <target name="jar" depends="test">
+        <mkdir dir="${dist.dir}"/>
+        <jar destfile="${dist.dir}/${jar.name}" basedir="${build.dir}">
+            <manifest>
+                <attribute name="Main-Class" value="payroll.PayrollApplication"/>
+            </manifest>
+        </jar>
+        <echo message="Jar created at ${dist.dir}/${jar.name}"/>
+    </target>
+
+    <!-- ==== Full Build ==== -->
+    <target name="build" depends="jar">
+        <echo message="Full build completed."/>
+    </target>
+    
+    <!-- ==== Runs the Spring Boot Application ==== -->
+    <target name="run" depends="test">
+        <echo message="Running Spring Boot application..." />
+        <java classname="payroll.PayrollApplication" fork="true">
+            <classpath>
+                <pathelement path="${build.dir}"/>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+        </java>
+    </target>
+
+    <!-- ==== Task Delete ==== -->
+    <target name="cleanDeployment" description="Deletes the previous deployment">
+        <delete dir="build/deployment/dev" />
+        <echo>Previous deployment cleaned!</echo>
+    </target>
+
+    <!-- ==== Task CopyMainApp ==== -->
+    <target name="copyMainApp"
+            description="Copies the main artifact (Fat Jar)"
+            depends="build,cleanDeployment">
+        <copy todir="build/deployment/dev">
+            <fileset dir="${dist.dir}">
+                <include name="${jar.name}" />
+            </fileset>
+        </copy>
+        <echo>app.jar copied!</echo>
+    </target>
+
+    <!-- ==== Task CopyDependencies ==== -->
+    <target name="copyDependencies"
+            description="Copies runtime dependencies (Fat jar) into a lib folder inside deployment/"
+            depends="copyMainApp">
+        <mkdir dir="build/deployment/dev/lib"/>
+        <copy todir="build/deployment/dev/lib">
+            <fileset dir="lib" includes="*.jar"/>
+        </copy>
+        <echo>Dependencies were copied!</echo>
+    </target>
+
+    <!-- ==== Copy configurations with token replacement ==== -->
+    <target name="copyConfigurations" description="Copies config files with token replacement" depends="copyDependencies">
+        <tstamp>
+            <format property="build.time" pattern="yyyyMMdd_HHmmss"/>
+        </tstamp>
+        <property name="project.version" value="1.0.0"/>
+        <mkdir dir="src/main/resources"/>
+        <mkdir dir="build/deployment/dev"/>
+        <copy todir="build/deployment/dev" filtering="true" encoding="UTF-8">
+            <fileset dir="src/main/resources" includes="*.properties"/>
+            <filterset>
+                <filter token="buildTime" value="${build.time}"/>
+                <filter token="version" value="${project.version}"/>
+            </filterset>
+        </copy>
+        <echo>Configuration files copied!</echo>
+    </target>
+
+    <!-- ==== Task deployToDev ==== -->
+    <target name="deployToDev"
+            description="Prepares the project for deployment"
+            depends="cleanDeployment,copyMainApp,copyDependencies,copyConfigurations">
+        <echo>Deployment to dev completed!</echo>
+    </target>
+
+    <!-- ==== Task RunApp==== -->
+    <target name="runApp" description="Runs the application using the distribution scripts" depends="deployToDev">
+        <echo message="Preparing distribution scripts..."/>
+        <mkdir dir="build/deployment/dev/bin"/>
+
+        <echo file="build/deployment/dev/bin/app" append="false">
+            #!/bin/bash
+            java -cp "$(dirname "$0")/../lib/*:$(dirname "$0")/../${jar.name}" payroll.PayrollApplication "$@"
+        </echo>
+        <chmod file="build/deployment/dev/bin/app" perm="755"/>
+        
+        <echo file="build/deployment/dev/bin/app.bat" append="false">
+            @echo off
+            java -cp "%~dp0\..\lib\*;%~dp0\..\${jar.name}" payroll.PayrollApplication %*
+        </echo>
+        
+        <condition property="is.windows">
+            <os family="windows"/>
+        </condition>
+
+        <property name="dist.script" value="build/deployment/dev/bin/app"/>
+        <condition property="dist.script" value="build/deployment/dev/bin/app.bat">
+            <isset property="is.windows"/>
+        </condition>
+
+        <echo message="Running distribution script: ${dist.script}"/
+        
+        <exec executable="${dist.script}" failonerror="true"/>
+    </target>
+
+    <!-- ==== Task Generate Javadoc ==== -->
+    <target name="generateJavadoc" description="Generates project Javadoc">
+        <mkdir dir="build/docs/javadoc"/>
+
+        <javadoc destdir="build/docs/javadoc"
+                 sourcepath="${src.main}"
+                 packagenames="payroll.*"
+                 author="true"
+                 version="true"
+                 windowtitle="Payroll Application API"
+                 doctitle="Payroll Application API Documentation">
+            <classpath>
+                <fileset dir="${lib.dir}" includes="**/*.jar"/>
+            </classpath>
+        </javadoc>
+    </target>
+
+    <!-- Archive Javadoc target -->
+    <target name="zipJavadoc" description="Backups archive to a Zip file" depends="generateJavadoc">
+        <echo message="Archiving..."/>
+
+        <mkdir dir="build/deployment"/>
+
+        <tstamp>
+            <format property="timestamp" pattern="yyyyMMdd_HHmmss"/>
+        </tstamp>
+
+        <zip destfile="build/deployment/javadoc_${timestamp}.zip">
+            <fileset dir="build/docs/javadoc"/>
+        </zip>
+
+        <echo message="Archiving completed! :p"/>
+    </target>
+
+</project>
+```
+
 ### Summary of part 2 of CA2 - Ant + Ivy
+
+All done! With this alternative build tool project conversion we:
+
+- .
+- .
+
 
 <hr style="height:2px; background-color:navajowhite;">
 
