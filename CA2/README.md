@@ -1105,7 +1105,7 @@ By the end of the implementation we should have:
 - A fully functional and equivalent Gradle build to the original Maven build;
 - New functionalities:
   - A deployToDev task that moves the main app artifact, external dependencies and .properties files into a new directory;
-  - A runApp task that executes the app based on the operating system using the appropriate generated distribution scripts;
+  - A runFromDistribution task that executes the app based on the operating system using the appropriate generated distribution scripts;
   - A ZipJavadoc task that generates and packages the project's documentation.
 
 Before advancing to the design of the solution, let's briefly try to understand what is Spring Boot and REST.
@@ -4566,7 +4566,7 @@ By the end of the implementation we should have:
 - A fully functional and equivalent Ant build to the original Maven build;
 - New functionalities:
 - A deployToDev task that moves the main app artifact, external dependencies and .properties files into a new directory;
-- A runApp task that executes the app based on the operating system using the appropriate generated distribution scripts;
+- A runFromDistribution task that executes the app based on the operating system using the appropriate generated distribution scripts;
 - A ZipJavadoc task that generates and packages the project's documentation.
 
 Before advancing to the design of the solution, we recommend revisit the explanation of Spring Boot and REST Service in [analysis of the problem](#analysis-of-the-problem-2) in chapter 1 part2.
@@ -4624,21 +4624,21 @@ ___
 
 *This issue was allocated to Vítor Hugo Barros*
 
-Como mencionado, Nesta primeir fase iremos falar da setup do build.xml e Ivy:
-- primeiro irmeos construir o nosso fichiero build.xml.
-- cirar a nossa estrtura de diretorios
--  Configure Apache Ivy, create `ivysettings.xml`, `ivy.xml`, and configure `build.xml`;
-- lasty, test spring boot aplication.
+As mentioned earlier, this first phase focuses on setting up the build.xml and integrating Ivy.
+In this step, we will:
+- start by creating the build.xml file;
+- set up the project directory structure;
+- configure Apache Ivy by creating ivysettings.xml, ivy.xml, and linking Ivy into the Ant build;
+- lastly, perform an initial test of the Spring Boot application.
 
 ##### Translating the pom.xml into a build.xml file
 
 *This issue was allocated to Vítor Hugo Barros*
 
-Since we already performed a detailed analysis of Ant build.xml configuration in [Chapter 3](#step-2-convert-the-gradle-build-into-an-ant-build), we recommend you to revisit it. 
+Since we already carried out a detailed analysis of Ant’s `build.xml` structure in [Chapter 3](#step-2-convert-the-gradle-build-into-an-ant-build), we recommend revisiting that section.
 
-Instead, detailing every section, you can copy what was made in that build.xml. 
-
-You can go ahead and copy the following sections:
+Rather than repeating the same explanations, you can directly reuse the equivalent parts from the previous `build.xml`.
+The following sections can be copied as they are:
 - properties; 
 - init Task; clean Task; 
 - compile Task; 
@@ -4646,7 +4646,7 @@ You can go ahead and copy the following sections:
 - jar Task; 
 - build Task.
 
-Down below are the only sections that differ from:
+Below, we will focus only on the parts that differ from the earlier build and require changes specific to this project.
 ###### Project definition
 
 ```xml
@@ -4785,11 +4785,11 @@ This is our build.xml file at this point:
 </project>
 ```
 
-Now, let's do the following to finish our `build.xml` set up:
-- execute ant init. Now, we have our folder structure generated;
-- add the `.java` files from the original maven project to our `src/main/java folder`;
+Now, to complete the setup of our `build.xml`, we will perform the following steps:
+- run ant init to generate the full project directory structure;
+- copy the .java source files from the original Maven project into our src/main/java folder;
 
-The file tree of that resulting project would look similar to this:
+The file tree of that resulting project should look similar to this:
 ```
 my-project/
 ├── build.xml                  # Main Ant build file
@@ -4810,11 +4810,11 @@ my-project/
 ___
 ##### Managing dependencies
 
-Setting up the ivy.xml and ivysettings.xml configuration files introduction
+With the Ant build structure in place, the next step is to handle dependency management. Since Ant does not manage dependencies on its own, we integrate Apache Ivy to automatically resolve, download, and organize the external libraries.
 
-##### ivysettings.xml
+###### ivysettings.xml
 
-Let's start with ivysettings.xml. It defines how Ivy should retrieve all dependencies needed for our project:
+Let's start with `ivysettings.xml` file. It defines how Ivy should retrieve all dependencies needed for our project:
 ```xml
 <ivysettings>
     <settings defaultResolver="central"/>
@@ -4824,10 +4824,10 @@ Let's start with ivysettings.xml. It defines how Ivy should retrieve all depende
     </resolvers>
 </ivysettings>
 ```
-Here we set Maven Central as the default repository. 
+Here, Ivy is configured to use Maven Central as the default and only repository for resolving all project dependencies. 
 
-##### ivy.xml:
-This file defines which dependencies we want in our project:
+###### ivy.xml:
+This file lists all the dependencies required by our project. Ivy will use this file together with `ivysettings.xml` to download the correct libraries from Maven Central:
 ```xml
 <ivy-module version="2.0">
     <info organisation="building_REST_services_with_spring" module="demo-app"/>
@@ -4868,7 +4868,11 @@ This file defines which dependencies we want in our project:
     </dependencies>
 </ivy-module>
 ```
-
+This code identifies the project dependencies and lists every library Ivy must download, which are Spring Boot starters, the H2 database, and the full JUnit platform for testing.
+Each `<dependency>` entry specifies:
+- `org` the group Id;
+- `name` the artifact Id;
+- `rev` the version, can be the latest.release or a specific one.
 
 ###### Configuring Ivy in the build.xml
 
@@ -4880,6 +4884,10 @@ This file defines which dependencies we want in our project:
 <taskdef name="ivy-retrieve"  classname="org.apache.ivy.ant.IvyRetrieve"
          classpath="lib/ivy-2.5.3.jar"/>
 ```
+Here we tell Ant how to use Ivy. These entries let us run Ivy tasks directly from the build file:
+- `ivy-configure` reads the `ivysettings.xml` to know where to find dependencies;
+- `ivy-resolve` downloads the libraries listed in `ivy.xml`;
+- `ivy-retrieve` copies those libraries into the lib folder so the project can use them.
 
 ###### Resolve dependencies
 
@@ -5046,11 +5054,11 @@ git commit -m "Added custom task named deployToDev"
 git push
 ```
 ___
-#### Step 4: _Creating a custom task named runApp_
+#### Step 4: _Creating a custom task named runDist_
 
 *This issue was allocated to Vítor Hugo Barros*
 
-In this step, it was requested to implement a runApp task that depends on the installDist task and that determines the OS and runs the generated distribution script.
+In this step, it was requested to implement a runDist task that depends on the installDist task and that determines the OS and runs the generated distribution script.
 
 Since this project is being converted from Maven to Ant, some built-in Gradle tasks like installDist. In Gradle, installDist automatically prepares a distribution folder with the application JAR, dependencies, and executable scripts. In Ant, we must replicate this process manually.
 
@@ -5063,7 +5071,7 @@ The task creates a standalone directory in this order:
 
 To fulfill all the requested functionalities, we implemented:
 ```xml
-<target name="runApp" description="Runs the application using the distribution scripts" depends="deployToDev">
+<target name="runDist" description="Runs the application using the distribution scripts" depends="deployToDev">
 
     <echo message="Preparing distribution scripts..."/>
 
@@ -5115,7 +5123,7 @@ In the end we get a "Running application using script: ${dist.script}" message, 
 Finally, after testing the task, we can commit and push it to the repository:
 ```bash
 git add build.xml
-git commit -m "Added custom task named runApp"
+git commit -m "Added custom task named runDist"
 git push
 ```
 ___
@@ -5154,7 +5162,7 @@ This is the resulting code of our task:
 - Runs the Javadoc tool to create HTML documentation for the project’s code, including all classes in the payroll.* packages;
 - Adds author and version information to the documentation;
 - Sets the HTML title and header for the documentation for better clarity;
-- Uses the JARs in ${lib.dir} so that any code references are correctly resolved.
+- Uses the JARs in `${lib.dir}` so that any code references are correctly resolved.
 
 After the generateJavadoc task completes, the zipJavadoc task automatically starts:
 ```xml
@@ -5363,8 +5371,8 @@ After all the extra new tasks, our final build.gradle file will take this form:
         <echo>Deployment to dev completed!</echo>
     </target>
 
-    <!-- ==== Task RunApp==== -->
-    <target name="runApp" description="Runs the application using the distribution scripts" depends="deployToDev">
+    <!-- ==== Task RunDist==== -->
+    <target name="runDist" description="Runs the application using the distribution scripts" depends="deployToDev">
         <echo message="Preparing distribution scripts..."/>
         <mkdir dir="build/deployment/dev/bin"/>
 
