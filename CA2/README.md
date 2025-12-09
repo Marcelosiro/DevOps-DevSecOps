@@ -97,6 +97,7 @@ This technical report is shaped like a tutorial. We invite the reader to only re
   - [Generated files and key outputs](#generated-files-and-key-outputs)
   - [Main Ant commands](#main-ant-commands)
   - [Implementing new functionalities on an Ant build](#implementing-new-functionalities-on-an-ant-build-without-ivy)
+    - [Setup](#setup)
     - [Analysis of the problem](#analysis-of-the-problem-2)
     - [Design of the solution](#design-of-the-solution-2)
     - [Implementation](#implementation-2)
@@ -109,6 +110,7 @@ This technical report is shaped like a tutorial. We invite the reader to only re
     - [Last considerations](#last-considerations-2)
     - [Summary of part 1 of CA2 - Ant](#summary-of-part-1-of-ca2---ant)
   - [Converting a Spring Boot application from Maven to Ant](#converting-a-spring-boot-application-from-maven-to-gradle)
+    - [Setup](#setup-1)
     - [Analysis of the problem](#analysis-of-the-problem-3)
     - [Design of the solution](#design-of-the-solution-3)
       - [Implementation](#implementation-3)
@@ -4594,6 +4596,22 @@ In this second part of the alternative build tool, we will migrate a working Spr
 But for that, we will need to perform one extra step that will be similar to what we did on the part 1 of this alternative build tool assignment.In order to create the required tasks for an Ant project,we will need to translate our Maven build into an Ant build.
 
 ___ 
+
+### Setup
+
+Before moving foward, we need to install Ivy:
+
+```bash
+brew install ivy
+```
+
+After installation, we can confirm the success of the operation with `ivy -version`. We should get a result similar to this:
+
+```bash
+Apache Ivy 2.5.3 - 20241223125031 :: https://ant.apache.org/ivy/
+```
+
+Great, we are good to go!
 
 ### Analysis of the problem
 
