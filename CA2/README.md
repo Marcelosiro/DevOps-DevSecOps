@@ -603,7 +603,6 @@ ___
 
 ##### #Step 1: _Create local branches and push them to remote_
 
-*This issue was allocated to Vítor Hugo Barros*
 To start the development of Part 1, we will create dedicated branches to organize our work and keep the master branch stable.
 
 ```
@@ -615,8 +614,6 @@ git push -u origin CA2-README
 ___
 
 ##### #Step 2: *Add a new runServer Gradle task to execute the server*
-
-*This issue was allocated to Vítor Hugo Barros*
 
 To make it easier to start the chat server during development, we can add a custom Gradle task called `runServer`, to launch the chat server directly from Gradle. This lets us start the server quickly without typing Java commands manually.
 
@@ -661,6 +658,8 @@ If the task fails, first check for typos. Before running it again, we can perfor
 ./gradlew runServer
 ```
 
+Cool! We have an up and running Chat server! Now we can do the command `./gradle runClient` and... voilá! A graphical chat interface showed up and our server noted the presence of a new chat user! Now we just need some friends to join the party (which is hard to do by using the localhost as the IP, but nothing stops us from changing the arguments)!
+
 Lastly, we can send the changes to the repository:
 ```bash
 git add build.gradle
@@ -670,8 +669,6 @@ git push
 ___
 
 ##### #Step 3: *Add a unit test and update the gradle build script to execute it*
-
-*This issue was allocated to Marcelo Rocha*
 
 To introduce automated testing into the project, we added support for JUnit 5 and created a simple test to make sure everything is working correctly. Gradle does not run JUnit tests by default, so the first step was to update the `build.gradle` file to include the JUnit dependency and configure Gradle to use the JUnit Platform:
 
@@ -744,8 +741,6 @@ ___
 
 ##### #Step 4: *Add a new task of type Copy to backup the sources of the app*
 
-*This issue was allocated to Vítor Hugo Barros*
-
 Now, let’s create a task to copy the project’s source files and save them in a backup folder. For this we added a new Gradle task called `backupSrc`, which uses Gradle’s built-in `Copy` type, which makes copying folders or files to another location simple.
 
 For that, we coded:
@@ -813,8 +808,6 @@ git push
 ___
 
 ##### #Step 5: *Add a new task of type Zip to make an archive of the backup of the app*
-
-*This issue was allocated to Marcelo Rocha*
 
 For this last implementation, we need to create a compressed archive of our backup folder. For this, we added a Gradle task called `archive`, which uses Gradle’s built in `Zip` type. This task will allow us to easily bundle all backup files into a single `.zip` file, to store, share, or restore a previous project version. So:
 
@@ -1239,15 +1232,11 @@ ___
 
 #### Step 1: _Create local branches in Git and push them to a remote repo_
 
-*This issue was allocated to Vítor Hugo Barros*
-
 This step is pretty self-explanatory, and it's in every way similar to what we did before (apply it to part2, of course!). We recommend you to consult the [corresponding step in the part 1 of this assignment](#step-1-_create-local-branches-and-push-them-to-remote_).
 
 ___
 
 #### Step 2: _Understanding how the Maven application runs_
-
-*This issue was allocated to Vítor Hugo Barros*
 
 After downloading the Maven Spring Boot application, we just ran the command `../mvnw spring-boot:run` from inside the links folder. This command compiles the project, starts the Spring Boot embedded server (Tomcat), and loads all the necessary beans, repositories, controllers and other pieces necessary to run the application.
 
@@ -1296,8 +1285,6 @@ It seems extremely simple but, as we soon will realise, to translate this seemin
 ___
 
 #### Step 3: _Convert the Maven build into a Gradle build_
-
-*This issue was allocated to Vítor Hugo Barros*
 
 Okay, this where the fun starts. After our initial [setup](#initial-setup-1), we have the example project downloaded in our machine, and we are ready to start translating from Maven to Gradle.
 
@@ -2214,8 +2201,6 @@ ___
 
 #### Step 4: _Creating a custom task named deployToDev_
 
-*This issue was allocated to Marcelo Rocha*
-
 
 All right, we are ready to move on to the next part of this assignment and start to expand the functionalities of our Gradle build. We need to create a custom task named deployToDev that will perform several different tasks in a predetermined sequence (We will need to apply some `mustRunAfter` and `dependsOn` commands).
 
@@ -2742,8 +2727,6 @@ ___
 
 #### Step 5: _Creating a custom task named runFromDistribution_
 
-*This issue was allocated to Vítor Hugo Barros*
-
 In this step, we are asked to implement a `runFromDistribution` task that depends on the `installDist` task and that determines the OS and runs the generated distribution script (bin/app for Linux/macOS or bin/app.bat for Windows).
 
 ##### Description of the functionality
@@ -2847,8 +2830,6 @@ Another functionality successfully implemented!
 ___
 
 #### Step 6: _Creating a custom task named zipJavadoc_
-
-*This issue was allocated to Vítor Hugo Barros*
 
 For the last task requested for the part 2 of this assigment, we need to implement a `zipJavadoc` task, that depends on the `javadoc` task, and that generates the application documentation and packages it into a Zip file to the deployment directory.
 
@@ -4675,14 +4656,14 @@ ___
 ### Implementation
 
 #### Step 1: _Create local branches in Git and push them to a remote repo_
-*This issue was allocated to Vítor Hugo Barros*
+
 
 This step is pretty self-explanatory, and it's in every way similar to what we did before (apply it to part2, of course!). We recommend you to consult the [corresponding step in the part 1 of this assignment](#step-1-_create-local-branches-and-push-them-to-remote_).
 ___
 
 #### Step 2: _Convert the Maven build into a Ant + Ivy build_
 
-*This issue was allocated to Vítor Hugo Barros*
+
 
 As mentioned, in this first part we will be focusing on setting up the build.xml file and Ivy:
 - We'll create build.xml;
@@ -4692,7 +4673,7 @@ As mentioned, in this first part we will be focusing on setting up the build.xml
 
 ##### Translating the pom.xml into a build.xml file
 
-*This issue was allocated to Vítor Hugo Barros*
+
 
 Since we already carried out a detailed analysis of Ant’s `build.xml` structure in [Chapter 3](#step-2-convert-the-gradle-build-into-an-ant-build), we recommend revisiting that section.
 
@@ -4970,7 +4951,7 @@ It works! The server started and could access the employee list by visiting http
 
 ___
 #### Step 3: _Creating a custom task named deployToDev_
-*This issue was allocated to Marcelo Rocha*
+
 
 With the main structure of the `build.xml` fully configured, we can now start to expand the functionalities of our Ant build.
 
@@ -5117,7 +5098,6 @@ The task coordinates the complete deployment process by depending on all related
 ___
 #### Step 4: _Creating a custom task named runDist_
 
-*This issue was allocated to Vítor Hugo Barros*
 
 In this step, it was requested to implement a runDist task that depends on the installDist task and that determines the OS and runs the generated distribution script.
 
