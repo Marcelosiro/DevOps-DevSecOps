@@ -127,6 +127,8 @@ fabric.properties
 
 # Mobile Tools for Java (J2ME)
 .mtj.tmp/
+CA3/CA3-part1/shared/
+.vagrant/
 
 # Package Files #
 #*.jar
