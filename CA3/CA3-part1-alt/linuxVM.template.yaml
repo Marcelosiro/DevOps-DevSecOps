@@ -1,0 +1,16 @@
+arch: "aarch64"
+cpus: 2
+memory: "4GiB"
+disk: "20GiB"
+
+images:
+  - location: "https://cloud-images.ubuntu.com/releases/22.04/release/ubuntu-22.04-server-cloudimg-arm64.img"
+
+mounts:
+  - location: "/Users/marcelosirocha/Documents/DEVOPS/Assignment/devops2526-1251995-1252009/CA3/CA3-part1-alt"
+    writable: false
+    mountPoint: /workspace
+
+provision:
+  - mode: system
+    script: /workspace/provisioning.sh
