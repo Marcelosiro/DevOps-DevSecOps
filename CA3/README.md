@@ -31,7 +31,6 @@ This technical report is shaped like a tutorial. We invite the reader to only re
 - [Chapter 1 - Vagrant](#chapter-1---gradle)
     - [Vagrant](#gradle)
         - [Installing and Setting up Vagrant](#before-everything---installing-and-setting-up-git)
-        - [Hypervisor]()
         - [Vagrantfile](#before-everything---installing-and-setting-up-git)
             - [Additional scripts](#before-everything---installing-and-setting-up-git)
         - [Main Vagrant commands](#main-gradle-tasks)
@@ -145,7 +144,7 @@ Thus, a VM manager is resposible for managing the:
 - Lifecycle management:
   - Create, stop, destroy or recreate clean environments.
 
-A VM environment manager is an implementation of IaC, usually on top of a hypervisor. So, a VM manager will *always* need to work alongside a provider (a Hypervisor).
+A VM environment manager is an implementation of IaC, usually on top of a hypervisor. So, a VM manager will *always* need to work alongside a provider (i.e. a Hypervisor).
 
 ---
 
@@ -162,16 +161,216 @@ So, to sum up this section, let's analyse the main benefits of VM managers:
 
 Now that are more familiar with what virtualization and a virtual machine managers are, let's move on to our first tool!
 
+<hr style="height:2px; background-color:navajowhite;">
+
 # Chapter 1 - Vagrant
 
-## Vagrant
+## What it Vagrant?
 
-### Installing and setting up vagrant
+Vagrant is a virtual machine environment manager that was designed to create and manage reproducible environments by using IaC principles. It allows us to define an entire virtual machine setup in a single configuration file (the Vagrantfile), and then create and manage the lifecycle of that enviroment with the use of simple commands.
 
-### Hypervisor
+The ultimate goal is to end the "it works on my machine!" type of problems, by making sure that every VM is configured **as code** and thus resulting in the exact same enviroment for everyone.
+
+___
+
+### How does Vagrant work?
+
+It was stated in the [before everything](#before-everything---what-is-virtualization) section of this document that a VM manager does not do virtualization by itself, and that it **always** needs a hypervisor in order to work.
+
+So, the main role of a VM manager is **orchestration**. It will orchestrate VMs by using an existing hypervisor, pulling its strings to configure VMs to our exact needs.
+
+So, to sum it up, here's the flow of things:
+
+```
+Vagrant -> Hypervisor (VMware/VirtualBox/UTM) -> Virtual Machine
+```
+___
 
 ### Vagrantfile
 
-#### Additional Scripts
+The Vagrant file is the core of Vagrant. It's a configuration file, written in a Ruby-based DSL, that fully defines the VM environment with:
+
+- a provider, that defines:
+  - the base OS (box);
+  - CPU and Memory;
+- Networking
+- Shared folders;
+- Provisioning steps.
+
+This file is at the heart of this IaC process. The Vagrantfile has a declarative intent. This way, it guarantees full reproducibility, can be version controlled (which is awesome for development), it serves as the documentation of the environment and is portable across machines.
+
+Let's take a closer look to some of the attributes this file defines:
+
+___
+
+#### Boxes
+
+A Box is a preconfigured base image used to create a virtual machine. 
+
+It contains:
+
+- an operating system;
+- minimal system configurations;
+- Vagrant-specific optimizations (SSH user nad keys).
+
+What it **does not** contain is the specific software needed for our projects and, obviously, the application code.
+
+Boxes provide a fast, clean, consistent and known starting point for the VM creation process.
+
+Vagrant Cloud is the official repository for boxes, but you can also import custom or private boxes from somewhere else.
+
+This is how the box definition looks like in the Vagrantfile:
+
+```ruby
+config.vm.box = "ubuntu/jammy64"
+```
+
+---
+
+#### Providers
+
+A provider is the backend hypervisor needed to run our virtual machines and Vagrant acts as an abstraction layer on top of the providers.
+
+Some common providers are VMware, Virtual box, Hyper-v or UTM.
+
+> Note: UTM acts a little bit different from other hypervisors. It's more of a Virtual Machine manager for macOS (not in a Vagrant sense), that sits on top of existing virtualization techologies: Apple Hypervisor Framework, for hardware-accelerated virtualization, and QEMU, for emulation, even when the guest architecture differs from the host.
+
+So, it's the responsibility of the provider to:
+
+- create and run the VM;
+- allocate CPU, Memory and Disk
+- manage the VM lifecycle.
+
+Providers are handy in the sense that allow Vagrant to work across multiple platforms, as we can switch providers with minimal changes to the Vagrantfile.
+
+This is how we could explicitly declare a provider:
+
+```Ruby
+config.vm.provider "vmware_desktop" do |v|
+  v.memory = 2048
+  v.cpus = 2
+end
+```
+
+We can omit this block if we have the corresponding hypervisor plugin installed in our system. That way, it would implicitly create a VM with provider defaults (something like 1 CPU / 1024 MB RAM).
+
+However, for the sake of reproducibility (which is one of the core goals of Vagrant), it should be declared, so every machine has the exact same VM configuration. Also, this way the Vagrantfile doubles as documentation, since it explicitly defines the CPU, Memory and Disk attributes of our VM.
+
+---
+
+#### Provisioning
+
+We took a look at the *providers*, and now we will dwelve into the *provisioning*.
+
+Provisioning defines how software and configuration are installed inside the VM, once its created.
+
+We typycally need to setup everything that we need for our projects and apps to run, by:
+
+- installing packages (Git, Gradle, JDK, etc);
+- configuring services;
+- setting environment variables;
+- copy configuration files;
+
+All of our provisioning will run automatically everytime we set up a VM (`Vagrant up`), or manually (`Vagrant provision`).
+
+We can use various provisioners, such as Ansible, Puppet or Chef, but the simplest and most common is by using the Shell.
+
+This is how a typycal Shell provisioning block would look like inside a Vagrantfile:
+
+```Ruby
+config.vm.provision "shell", inline: <<-SHELL
+  apt update
+  apt install -y openjdk-17-jdk git
+SHELL
+```
+
+This command would 	update the package index on Debian/Ubuntu-based systems, and then proceed to install the Java Development Kit 17.
+
+___
+
+#### External Scripts
+
+It's possible to create external scripts and then ask Vagrant to call them in the Vagrantfile. This is specially handy when dealing with complex scripts as we can keep some scripts separate for easier management. Obviously, these scrips must be located in our host machine.
+
+In the Vagrantfile, it can look like this:
+
+```Ruby
+config.vm.provision "shell", path: "provisioning.sh"
+config.vm.provision "shell", path: "cloneRun.sh", env: { "TOKEN" => ENV["TOKEN"] }
+```
+
+This block tells Vagrant to run the script provisioning.sh and cloneRun.sh by using Shell and in the latter, it also passes an environment variable TOKEN into the VM, but **only for this script**.
+
+Also, a very important thing to know is that **provisioners run top to bottom**, in the order they appear. So, if the second script has features that depend on the first one, the order necessarly needs to be first, then second.
+
+For other configuration blocks in the Vagrantfile, the order is generally not critical, since Vagrant parses the entire file before creating and configuring the VMs.
+
+___
+
+#### Networking
+
+Vagrant simplifies VM networking, while keeping it flexible for further changes.
+
+We can do Port Forwarding:
+
+```Ruby
+config.vm.network "forwarded_port", guest: 8080, host: 8080
+```
+
+Which is important to access services of the VM from our host.
+
+We can also setup private networks, either by a fixed IP or by DHCP:
+
+```
+config.vm.network "private_network", ip: "192.168.56.10"
+config.vm.network "private_network", type: "dhcp"
+```
+
+This way we can have stable IPs for services or databases.
+
+Or, we can set public networks, to bridge the VM to the physical world:
+
+```
+config.vm.network "public_network"
+```
+
+Network configuration is extremely important, as it allows communication between the host and the VM, supports multi-VM setups and provides realistic test environments.
+
+___
+
+#### Shared Folders
+
+Lastly, we can setup shared folders between our host and vm, allowing files and directories to be synchronized between guest and host.
+
+Shared folders are extremely handy, as the allow us to:
+
+- share source code between host and VM;
+- persist project files outside the VM;
+- allow IDEs/editors to run on the host;
+- avoid copying files manually.
+
+This is how we define them in our Vagrantfile:
+
+```Ruby
+config.vm.synced_folder "/sharedHost", "/sharedVagrant"
+```
+
+Without shared folders, we would need to edit code inside the VM with SSH editors or manually transfer files.
+
+___
+
+#### Summary
+
+In summary, the Vagrantfile is the central configuration file in Vagrant that defines a virtual machine environment as code. 
+
+It specifies the base operating system (box), VM resources like CPU and memory, provider settings for hypervisors, networking options such as port forwarding or private networks, shared folders to synchronize files between host and VM, and provisioning steps to install and configure software automatically. 
+
+By consolidating all of these aspects into a single, version-controlled file, the Vagrantfile enables reproducible, consistent, and automated VM environments, making development and testing setups portable and reliable across different machines.
+
+Now, that we know the heart of Vagrant, let's look at its main commands:
+
+___
 
 ### Main Vagrant commands
+
+### Installing and setting up vagrant
