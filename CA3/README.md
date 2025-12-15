@@ -25,9 +25,13 @@ This technical report is shaped like a tutorial. We invite the reader to only re
 - [Overview](#overview)
 - [Table of contents](#table-of-contents)
 - [Before everything - What is virtualization?](#before-everything---what-is-a-build-tool)
+    - [Infrasctructure as Code (IaC)] ()
+    - [Virtual Machine Manager] ()
+    - [Summary of benefits] ()
 - [Chapter 1 - Vagrant](#chapter-1---gradle)
     - [Vagrant](#gradle)
-        - [Before everything - Installing and Setting up Vagrant](#before-everything---installing-and-setting-up-git)
+        - [Installing and Setting up Vagrant](#before-everything---installing-and-setting-up-git)
+        - [Hypervisor]()
         - [Vagrantfile](#before-everything---installing-and-setting-up-git)
             - [Additional scripts](#before-everything---installing-and-setting-up-git)
         - [Main Vagrant commands](#main-gradle-tasks)
@@ -75,3 +79,99 @@ This technical report is shaped like a tutorial. We invite the reader to only re
             - [](#how-the-gradle-wrapper-and-jdk-toolchain-ensure-correct-versions-automatically)
     - [Summary of part 1 of CA3 - LUME with one VM](#summary-of-part-1-of-ca2---gradle)
 - [Conclusion and self-evaluation](#conclusion-and-self-evaluation)
+
+# Before everything - What is virtualization?
+
+Very succintly, virtualization is a technology that allows one physical computer (a host), to run multiple isolated virtual machines (guests), effectivily behaving like a separate computer with it' own CPU, memory, storage, network and operating system. Virtualization abstracts physical hardware into software-based resources, and this abstraction allows for different operating systems to co-exist safely on the same machine.
+
+So, why is this so important in software development? 
+
+Well, the main point is the **isolation** between the different VM's. Imagine we are developing a new piece of software and that crashed our own operational system. Uh-oh! Now we don't really have a computer to work on anymore!
+
+Instead, what if we created a safe, fully isolated virtual machine for some new wacky features of a piece of software that we are developing and that could completely obliterate our OS? Well, we would only lose a virtual machine in the process and our own host system would be left completely untouched!
+
+There are other advantages of course, to test our applications in different OSes, we don't really need to physically have differente machines running Windows, Linux, etc. We can just virtualize all the systems that we want inside one host machine! Also, it's really easy to snapshot the current state of one of those virtual machines and transfer it to another host machine.
+
+At the center of this technology there is an **hypervisor**.
+
+An hypervisor is a software that runs on the host, creates and manages virtual machines, allocates hardware resources to each virtual machine and ensures isolation between virtual machines.
+
+There are two types of virtualization: Bare-metal and Hosted. Bare-metal runs directly on hardware and there is no host OS, whereas the hosted type runs on top of a host OS. We will be using the latter for the making of this assignment.
+
+Virtualization brings a lot of flexibility and, as we have seen, we can scale the number and type of VMs to fit our projects needs. 
+
+Now imagine that you need to individually source all the necessary installation files for each new VM, make sure that all the tools needed for the development of your software are installed and that all the necessary network parameters are properly set inside each individual machine. Since virtualization by itself is manual by default (we need to click and type away to set the things that we need), we can conclude that this could quickly become a very labourious task.
+
+That is why in Devops we treat...
+
+___
+
+### Infrastrucure as Code (IaC)
+
+IaC means that infrasctructure (such as VMs, networks, storage, users and software) should be defined by using code and configuration files (not manual steps), to guarantee dependable, reproducible results every time we run them.
+
+In this assignment's case, we will be using virtual machine managers, which essetialy are IaC tools focused on virtual machines.
+
+___
+
+### Virtual Machine Managers
+
+A VM manager is a tool that help us to define, create, configure and control virtual machine environments in an automated and repeatable way.
+
+So, instead of manually create a VM with a GUI, choosing the hardware attributes, installing the OS, configure networks and install all the addition software we require, we can **describe** the entire VM environment in a configuration file, and the tool will take care of building it and manage it for us.
+
+The "code" in Infrastrucutre as Code for this tool will mostly be text configuration files (written in several different languages, such as YAML, HCL, Ruby DSL, etc) that can be version controlled (ex. Git) and that are reviewable, reproducible and auditable.
+
+Thus, a VM manager is resposible for managing the:
+
+- Definition of the VM:
+  - OS;
+  - CPU, RAM, disk;
+  - VM Provider (VMware, VirtualBox, UTM, cloud, etc).
+- Provisioning:
+  - Install software (JDK, git, build tools, databases, etc);
+  - Install dependencies;
+  - Copy configuration files;
+  - Set environment variables;
+  - Run scripts on first boot.
+- Networking:
+  - Private/public networks;
+  - Port forwarding;
+  - Acess from host or other VMs.
+- Shared resources:
+  - Shared folders (between host and vm);
+  - Persistent storage;
+  - File syncronization.
+- Lifecycle management:
+  - Create, stop, destroy or recreate clean environments.
+
+A VM environment manager is an implementation of IaC, usually on top of a hypervisor. So, a VM manager will *always* need to work alongside a provider (a Hypervisor).
+
+---
+
+### Summary of Virtual Machine managers benefits
+
+So, to sum up this section, let's analyse the main benefits of VM managers:
+
+| Benefit | What it means | Practical impact |
+|-------|--------------|------------------|
+| **Reproducibility** | VM environments can be destroyed and recreated from code | The same VM can be rebuilt at any time with identical configuration |
+| **Consistency** | All users run the same environment definition | Eliminates configuration drift and “works on my machine” issues |
+| **Versioning** | Infrastructure definitions are stored in Git | Changes are traceable and rollbacks to previous states are possible |
+| **Automation** | VM creation and setup are fully automated | Faster onboarding and quicker CI/testing environment setup |
+
+Now that are more familiar with what virtualization and a virtual machine managers are, let's move on to our first tool!
+
+# Chapter 1 - Vagrant
+
+## Vagrant
+
+### Installing and setting up vagrant
+
+### Hypervisor
+
+### Vagrantfile
+
+#### Additional Scripts
+
+### Main Vagrant commands
