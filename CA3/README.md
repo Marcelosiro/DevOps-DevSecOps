@@ -361,7 +361,7 @@ ___
 
 #### Summary
 
-In summary, the Vagrantfile is the central configuration file in Vagrant that defines a virtual machine environment as code. 
+Lets sum things up! The Vagrantfile is the central configuration file in Vagrant that defines a virtual machine environment as code. 
 
 It specifies the base operating system (box), VM resources like CPU and memory, provider settings for hypervisors, networking options such as port forwarding or private networks, shared folders to synchronize files between host and VM, and provisioning steps to install and configure software automatically. 
 
@@ -372,5 +372,75 @@ Now, that we know the heart of Vagrant, let's look at its main commands:
 ___
 
 ### Main Vagrant commands
+
+Now that we roughly know what Vagrant **is**, lets check what it can **do**.
+
+Vagrant includes commands for different types of environment management tasks:
+
+#### Environment lifecylce
+
+These commands are handy to create, manage and destroy VMs:
+
+- `vagrant init`:
+  - creates a `Vagrantfile` in the current directory (optionally, from a box);
+- `vagrant up`:
+  - creates and start the VM based on the `Vagrantfile` and runs provisioners on first startup;
+- `vagrant halt`:
+  - powers off the VM (gracefully shuts down);
+- `vagrant reload`:
+  - restarts the VM and applies configuration changes (with --provision reruns provisioners)
+- `vagrant destroy`:
+  - stops and deletes the VM entirely, but the box remains.
+
+#### Access and interaction
+
+These commands give us easy access to the VM:
+
+- `vagrant ssh`:
+  - SSH into the VM with no credentials needed;
+- `vagrant ssh-config`:
+  - prints SSH configuration, which is useful for external SSH clients.
+
+#### Provisioning and configuration
+
+To run or update the provisioning:
+
+- `vagrant provision`:
+  - runs the provisioners again without restarting the VM;
+- `vagrant validate`:
+  - checks the `Vagrantfile` for any synthax and configuration errors.
+
+#### Boxes
+
+To manage our boxes, we can use these commands:
+
+- `vagrant add box <box>`:
+  - download a box (ubuntu, debian, etc);
+- `vagrant box list`:
+  - lists the installed boxes;
+- `vagrant box remove <box>`:
+  - removes a box from your system;
+- `vagrant box update`:
+  - updates boxes to newer versions.
+
+#### Status and environment info
+
+To check the local and global status of our VMs:
+
+- `vagrant status`:
+  - shows the state of VMs in the current directory;
+- `vagrant global-status`:
+  - lists all Vagrant VMs on our machine;
+- `vagrant version`:
+  - shows Vagrant version and installed plugins.
+
+#### Plugins and providers
+
+And to install and list plugins:
+
+- `vagrant plugin install <plugin>`:
+  - installs a plugin (like, vagrant-vmware-desktop)
+- `vagrant plugin list`:
+  - lists the installed plugins.
 
 ### Installing and setting up vagrant
