@@ -102,4 +102,6 @@ config.vm.synced_folder "./shared", "/vagrant"
   #   apt-get update
   #   apt-get install -y apache2
   # SHELL
+
+  config.vm.provision "shell", path: "provisioning.sh"
 end
