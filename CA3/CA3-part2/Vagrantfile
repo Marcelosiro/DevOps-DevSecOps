@@ -20,6 +20,10 @@ config.vm.synced_folder "./shared", "/vagrant"
       vmware.cpus = 4
       vmware.vmx["displayName"] = "WebVM"
     end
+
+    config.vm.provision "shell", path: "provisioningWeb.sh"
+    config.vm.provision "shell", path: "cloneRunREST.sh"
+
   end
 
   # VM DB
@@ -32,7 +36,12 @@ config.vm.synced_folder "./shared", "/vagrant"
       vmware.cpus = 2
       vmware.vmx["displayName"] = "DatabaseVM"
     end
+
+    config.vm.provision "shell", path: "provisioningDB.sh"
+
   end
+
+
 
   # The most common configuration options are documented and commented below.
   # For a complete reference, please see the online documentation at
@@ -102,6 +111,4 @@ config.vm.synced_folder "./shared", "/vagrant"
   #   apt-get update
   #   apt-get install -y apache2
   # SHELL
-
-  config.vm.provision "shell", path: "provisioning.sh"
 end
