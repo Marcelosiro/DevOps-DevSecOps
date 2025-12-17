@@ -34,34 +34,12 @@ echo "==========================================================="
 cd CA2/CA2-part2
 echo "Switched to /CA2/CA2-part2 - REST services with spring"
 
-# Ensure gradlew exists and is executable
-if [ ! -f "./gradlew" ]; then
-  echo "Gradle wrapper not found, creating it..."
-  gradle wrapper --gradle-version 8.3
-fi
-chmod +x ./gradlew
-
-# Clean Gradle caches to avoid cross-build issues
-rm -rf ~/.gradle/caches/
-rm -rf .gradle/
-
 #./gradlew build
 echo "Starting REST services with spring in background..."
 ./gradlew bootrun &
 
 cd ../CA2-part1/gradle_basic_demo
 echo "Switched to CA2/CA2-part1/gradle_basic_demo - Chat application"
-
-# Ensure gradlew exists and is executable
-if [ ! -f "./gradlew" ]; then
-  echo "Gradle wrapper not found, creating it..."
-  gradle wrapper --gradle-version 8.3
-fi
-chmod +x ./gradlew
-
-# Clean Gradle caches to avoid cross-build issues
-rm -rf ~/.gradle/caches/
-rm -rf .gradle/
 
 echo "Starting Chat Server in background..."
 ./gradlew runServer &
