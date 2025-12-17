@@ -129,6 +129,7 @@ fabric.properties
 .mtj.tmp/
 CA3/CA3-part1/shared/
 .vagrant/
+shared/
 
 # Package Files #
 #*.jar
