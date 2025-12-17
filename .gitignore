@@ -47,6 +47,8 @@
 
 # CMake
 cmake-build-*/
+.vagrant/
+shared/
 
 # Mongo Explorer plugin
 .idea/**/mongoSettings.xml
