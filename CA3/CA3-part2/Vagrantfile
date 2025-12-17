@@ -7,7 +7,7 @@
 # you're doing.
 Vagrant.configure("2") do |config|
   config.vm.box = "bento/ubuntu-22.04"
-config.vm.synced_folder "./shared", "/vagrant"
+  config.vm.synced_folder "./shared", "/vagrant"
 
   # VM WEB
   config.vm.define "web" do |web|
@@ -21,8 +21,10 @@ config.vm.synced_folder "./shared", "/vagrant"
       vmware.vmx["displayName"] = "WebVM"
     end
 
-    config.vm.provision "shell", path: "provisioningWeb.sh"
-    config.vm.provision "shell", path: "cloneRunREST.sh"
+    web.vm.network "forwarded_port", guest: 8080, host: 8080
+
+    web.vm.provision "shell", path: "provisioningWeb.sh"
+    web.vm.provision "shell", path: "cloneRunREST.sh", env: { "TOKEN" => ENV["TOKEN"] }
 
   end
 
@@ -37,7 +39,7 @@ config.vm.synced_folder "./shared", "/vagrant"
       vmware.vmx["displayName"] = "DatabaseVM"
     end
 
-    config.vm.provision "shell", path: "provisioningDB.sh"
+    db.vm.provision "shell", path: "provisioningDB.sh"
 
   end
 
