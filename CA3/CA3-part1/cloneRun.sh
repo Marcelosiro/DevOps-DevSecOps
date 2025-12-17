@@ -27,34 +27,12 @@ cd CA2/CA2-part2
 echo "switched to /CA2/CA2-part2"
 git switch CA3-part1
 
-# Ensure gradlew exists and is executable
-if [ ! -f "./gradlew" ]; then
-  echo "Gradle wrapper not found, creating it..."
-  gradle wrapper --gradle-version 8.3
-fi
-chmod +x ./gradlew
-
-# Clean Gradle caches to avoid cross-build issues
-rm -rf ~/.gradle/caches/
-rm -rf .gradle/
-
 #./gradlew build
 echo "Starting REST services with spring in the background..."
 ./gradlew bootrun &
 
 cd ../CA2-part1/gradle_basic_demo
 echo "switched to CA2/CA2-part1/gradle_basic_demo"
-
-# Ensure gradlew exists and is executable
-if [ ! -f "./gradlew" ]; then
-  echo "Gradle wrapper not found, creating it..."
-  gradle wrapper --gradle-version 8.3
-fi
-chmod +x ./gradlew
-
-# Clean Gradle caches to avoid cross-build issues
-rm -rf ~/.gradle/caches/
-rm -rf .gradle/
 
 echo "Starting Chat Server in the background..."
 ./gradlew runServer &
