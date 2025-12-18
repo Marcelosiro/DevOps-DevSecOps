@@ -27,7 +27,26 @@ cd CA2/CA2-part2
 echo "switched to /CA2/CA2-part2"
 git switch CA3-part2
 
-#./gradlew build
+DB_HOST=192.168.50.11
+DB_PORT=9092
+MAX_RETRIES=300
+COUNT=0
+
+echo "Waiting for database at $DB_HOST:$DB_PORT ..."
+
+while ! nc -z "$DB_HOST" "$DB_PORT"; do
+  COUNT=$((COUNT + 1))
+
+  if [ "$COUNT" -ge "$MAX_RETRIES" ]; then
+    echo "ERROR: Database did not become available after $MAX_RETRIES attempts"
+    exit 1
+  fi
+
+  echo "Database not ready yet... retry $COUNT/$MAX_RETRIES"
+  sleep 5
+done
+
+echo "Database is UP!"
 echo "Starting REST services with spring in the background..."
 ./gradlew bootrun &
 
