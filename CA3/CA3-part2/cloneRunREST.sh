@@ -25,7 +25,7 @@ echo "Repo located at $(pwd)"
 
 cd CA2/CA2-part2
 echo "switched to /CA2/CA2-part2"
-git switch CA3-part1
+git switch CA3-part2
 
 #./gradlew build
 echo "Starting REST services with spring in the background..."

@@ -7,7 +7,26 @@
 # you're doing.
 Vagrant.configure("2") do |config|
   config.vm.box = "bento/ubuntu-22.04"
-  config.vm.synced_folder "./shared", "/vagrant"
+
+  # VM DB
+  config.vm.define "db" do |db|
+    db.vm.hostname = "database"
+    db.vm.network "private_network", ip: "192.168.50.11"
+
+    db.vm.provider :vmware_desktop do |vmware|
+      vmware.memory = 4096
+      vmware.cpus = 2
+      vmware.vmx["displayName"] = "DatabaseVM"
+    end
+
+    db.vm.synced_folder "./shared", "/shared"
+
+    # db.vm.network "forwarded_port", guest: 9092, host: 9092
+    # db.vm.network "forwarded_port", guest: 8082, host: 8082
+
+    db.vm.provision "shell", path: "provisioningDB.sh"
+
+  end
 
   # VM WEB
   config.vm.define "web" do |web|
@@ -25,21 +44,6 @@ Vagrant.configure("2") do |config|
 
     web.vm.provision "shell", path: "provisioningWeb.sh"
     web.vm.provision "shell", path: "cloneRunREST.sh", env: { "TOKEN" => ENV["TOKEN"] }
-
-  end
-
-  # VM DB
-  config.vm.define "db" do |db|
-    db.vm.hostname = "database"
-    db.vm.network "private_network", ip: "192.168.50.11"
-
-    db.vm.provider :vmware_desktop do |vmware|
-      vmware.memory = 4096
-      vmware.cpus = 2
-      vmware.vmx["displayName"] = "DatabaseVM"
-    end
-
-    db.vm.provision "shell", path: "provisioningDB.sh"
 
   end
 
