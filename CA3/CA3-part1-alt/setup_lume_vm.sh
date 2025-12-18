@@ -16,7 +16,7 @@ cat > "$PROVISION_SCRIPT_1" << 'EOF'
 # Update and install dependencies
 echo "Running provisioning script..."
 brew update
-brew install git gradle maven
+brew install git
 echo "Provisioning complete!"
 EOF
 
