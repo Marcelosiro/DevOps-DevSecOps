@@ -7,8 +7,22 @@
 # you're doing.
 
 Vagrant.configure("2") do |config|
+  config.vm.box = "bento/ubuntu-22.04"
 
-    config.vm.box = "bento/ubuntu-22.04"
+   # --- Uncomment after the first boot  ---
+  # config.ssh.insert_key = false	# Disable Vagrant's default insecure key insertion
+  # config.ssh.private_key_path = "~/.ssh/my_vagrant_key"	# Uses custom private key
+
+  # Provision public key to VM
+  config.vm.provision "file", source: "~/.ssh/my_vagrant_key.pub", destination: "/home/vagrant/.ssh/my_vagrant_key.pub"
+  config.vm.provision "shell", inline: <<-SHELL
+    mkdir -p /home/vagrant/.ssh
+    cat /home/vagrant/.ssh/my_vagrant_key.pub >> /home/vagrant/.ssh/authorized_keys
+    chown -R vagrant:vagrant /home/vagrant/.ssh
+    chmod 700 /home/vagrant/.ssh
+    chmod 600 /home/vagrant/.ssh/authorized_keys
+  SHELL
+
 
   # VM DB
     config.vm.define "db" do |db|
