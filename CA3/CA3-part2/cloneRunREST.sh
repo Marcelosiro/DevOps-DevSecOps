@@ -11,7 +11,7 @@ REPO_DIR="devops2526-1251995-1252009"
 echo "=== Checking repo ==="
 
 # Clone or pull repository
-if [ -d "$REPO_DIR" ]; then
+if [ -d "$REPO_DIR/.git" ]; then
   echo "Repo exists, pulling latest changes..."
   cd "$REPO_DIR"
   git pull
@@ -27,28 +27,56 @@ cd CA2/CA2-part2
 echo "switched to /CA2/CA2-part2"
 git switch CA3-part2
 
+
+# Create DB wait + app start script
+cat <<'EOF' > /usr/local/bin/start-personnel-app.sh
+#!/bin/bash
+set -e
+
 DB_HOST=192.168.56.10
 DB_PORT=9092
 MAX_RETRIES=300
 COUNT=0
 
-echo "Waiting for database at $DB_HOST:$DB_PORT ..."
+echo "Waiting for database at $DB_HOST:$DB_PORT..."
 
 while ! nc -z "$DB_HOST" "$DB_PORT"; do
   COUNT=$((COUNT + 1))
-
   if [ "$COUNT" -ge "$MAX_RETRIES" ]; then
-    echo "ERROR: Database did not become available after $MAX_RETRIES attempts"
+    echo "Database not available after $MAX_RETRIES attempts"
     exit 1
   fi
-
-  echo "Database not ready yet... retry $COUNT/$MAX_RETRIES"
+  echo "Database is not ready yet... retry $COUNT/$MAX_RETRIES"
   sleep 5
 done
 
-echo "Database is UP!"
-echo "Starting REST services with spring in the background..."
-./gradlew bootrun &
+echo "Database is UP — starting Spring Boot"
+exec ./gradlew bootRun
+EOF
+
+chmod +x /usr/local/bin/start-personnel-app.sh
+
+
+# systemd service
+cat <<EOF > /etc/systemd/system/personnel-app.service
+[Unit]
+Description=Personnel Spring Boot Application
+After=network.target
+Requires=network.target
+
+[Service]
+WorkingDirectory=$REPO_DIR/CA2/CA2-part2
+ExecStart=/usr/local/bin/start-personnel-app.sh
+Restart=always
+User=root
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+systemctl daemon-reload
+systemctl enable personnel-app
+systemctl start personnel-app
 
 echo "==========================================================="
 echo "
