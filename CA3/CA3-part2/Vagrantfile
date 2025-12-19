@@ -9,9 +9,12 @@
 Vagrant.configure("2") do |config|
   config.vm.box = "bento/ubuntu-22.04"
 
-   # --- Uncomment after the first boot  ---
-  # config.ssh.insert_key = false	# Disable Vagrant's default insecure key insertion
-  # config.ssh.private_key_path = "~/.ssh/my_vagrant_key"	# Uses custom private key
+   if !File.exist?(".vagrant/machines/db/vmware_desktop/id")
+  config.ssh.insert_key = true  # allow first boot with insecure key
+else
+  config.ssh.insert_key = false
+  config.ssh.private_key_path = "~/.ssh/my_vagrant_key"
+end
 
   # Provision public key to VM
   config.vm.provision "file", source: "~/.ssh/my_vagrant_key.pub", destination: "/home/vagrant/.ssh/my_vagrant_key.pub"
