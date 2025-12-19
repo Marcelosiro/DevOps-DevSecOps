@@ -27,7 +27,7 @@ cd CA2/CA2-part2
 echo "switched to /CA2/CA2-part2"
 git switch CA3-part2
 
-DB_HOST=192.168.50.11
+DB_HOST=192.168.56.10
 DB_PORT=9092
 MAX_RETRIES=300
 COUNT=0
