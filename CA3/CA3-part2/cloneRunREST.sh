@@ -56,7 +56,8 @@ echo "Database is UP!"
 # Start Spring Boot app
 echo "Starting REST services with Spring Boot in the background..."
 # Run as vagrant user to avoid permission issues
-sudo -u vagrant ./gradlew bootRun &
+nohup ./gradlew bootrun --quiet \
+  > spring.log 2>&1 &
 
 # Verify Spring Boot app
 
