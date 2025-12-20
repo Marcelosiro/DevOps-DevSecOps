@@ -1,82 +1,62 @@
-#Validate Token
+#!/bin/bash
+set -e
+
+# provisioning
+sudo apt-get update
+sudo apt-get install -y git openjdk-17-jdk
+echo "Web provisioning complete!"
+
+# Validate TOKEN
 if [ -z "$TOKEN" ]; then
   echo "ERROR: TOKEN environment variable is not set"
   exit 1
 fi
 
-# Repo URL
+# Repo configuration
 REPO="https://x-access-token:${TOKEN}@github.com/devops2526-1251995-1252009/devops2526-1251995-1252009.git"
-REPO_DIR="devops2526-1251995-1252009"
+REPO_DIR="/home/vagrant/devops2526-1251995-1252009"
 
 echo "=== Checking repo ==="
 
-# Clone or pull repository
+# Clone or update repository
 if [ -d "$REPO_DIR/.git" ]; then
   echo "Repo exists, pulling latest changes..."
   cd "$REPO_DIR"
   git pull
 else
   echo "Repo not found, cloning..."
-  git clone "$REPO"
-  cd "$REPO_DIR"
+  git clone "$REPO" "$REPO_DIR"
 fi
 
-echo "Repo located at $(pwd)"
-
-cd CA2/CA2-part2
-echo "switched to /CA2/CA2-part2"
+# Ensure correct ownership
+chown -R vagrant:vagrant "$REPO_DIR"
+cd "$REPO_DIR/CA2/CA2-part2"
 git switch CA3-part2
 
-
-# Create DB wait + app start script
-cat <<'EOF' > /usr/local/bin/start-personnel-app.sh
-#!/bin/bash
-set -e
-
+# Wait for database
 DB_HOST=192.168.56.10
 DB_PORT=9092
 MAX_RETRIES=300
 COUNT=0
 
-echo "Waiting for database at $DB_HOST:$DB_PORT..."
+echo "Waiting for database at $DB_HOST:$DB_PORT ..."
 
 while ! nc -z "$DB_HOST" "$DB_PORT"; do
   COUNT=$((COUNT + 1))
   if [ "$COUNT" -ge "$MAX_RETRIES" ]; then
-    echo "Database not available after $MAX_RETRIES attempts"
+    echo "ERROR: Database did not become available after $MAX_RETRIES attempts"
     exit 1
   fi
-  echo "Database is not ready yet... retry $COUNT/$MAX_RETRIES"
+  echo "Database not ready yet... retry $COUNT/$MAX_RETRIES"
   sleep 5
 done
 
-echo "Database is UP — starting Spring Boot"
-exec ./gradlew bootRun
-EOF
+echo "Database is UP!"
 
-chmod +x /usr/local/bin/start-personnel-app.sh
-
-
-# systemd service
-cat <<EOF > /etc/systemd/system/personnel-app.service
-[Unit]
-Description=Personnel Spring Boot Application
-After=network.target
-Requires=network.target
-
-[Service]
-WorkingDirectory=$REPO_DIR/CA2/CA2-part2
-ExecStart=/usr/local/bin/start-personnel-app.sh
-Restart=always
-User=root
-
-[Install]
-WantedBy=multi-user.target
-EOF
-
-systemctl daemon-reload
-systemctl enable personnel-app
-systemctl start personnel-app
+# Start Spring Boot app
+echo "Starting REST services with Spring Boot in the background..."
+# Run as vagrant user to avoid permission issues
+sudo -u vagrant ./gradlew bootRun &
 
 echo "==========================================================="
 echo "
@@ -87,9 +67,7 @@ echo "
                   \\\         |         ///
                    \\\ _..---.|.---.._ ///
                     \\ _..---.Y.---.._ //
-
 "
-
 echo "All tasks started successfully!"
 echo "==========================================================="
-echo "Use port 8080 to access Building REST services with spring."
+echo "Use port 8080 to access REST services."
