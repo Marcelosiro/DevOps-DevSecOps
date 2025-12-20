@@ -54,24 +54,6 @@ else
     exit 1
 fi
 
-# Verify Spring Boot app
-
-APP_URL="http://localhost:8080/actuator/health"
-MAX_RETRIES=60
-COUNT=0
-
-echo "Waiting for Spring Boot app to become healthy..."
-
-until curl -sf "$APP_URL" | grep -q '"status":"UP"'; do
-  COUNT=$((COUNT+1))
-  if [ "$COUNT" -ge "$MAX_RETRIES" ]; then
-    echo "ERROR: Spring Boot app failed health check"
-    exit 1
-  fi
-  echo "App not healthy yet... $COUNT/$MAX_RETRIES"
-  sleep 5
-done
-
 echo "Spring Boot app is UP and healthy!"
 
 

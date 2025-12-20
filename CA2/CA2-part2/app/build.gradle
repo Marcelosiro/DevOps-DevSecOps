@@ -36,9 +36,6 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-hateoas:3.2.5'
     runtimeOnly 'com.h2database:h2:latest.release'
 
-    // Dependencies to check the helth of the Spring boot app
-    implementation 'org.springframework.boot:spring-boot-starter-actuator'
-
 
 }
 

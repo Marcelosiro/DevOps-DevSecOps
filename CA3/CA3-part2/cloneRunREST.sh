@@ -58,6 +58,26 @@ echo "Starting REST services with Spring Boot in the background..."
 # Run as vagrant user to avoid permission issues
 sudo -u vagrant ./gradlew bootRun &
 
+# Verify Spring Boot app
+
+APP_URL="http://localhost:8080/employees"
+MAX_RETRIES=120
+COUNT=0
+
+echo "Waiting for Spring Boot app to be reachable..."
+
+until curl -sf "$APP_URL" > /dev/null; do
+  COUNT=$((COUNT+1))
+  if [ "$COUNT" -ge "$MAX_RETRIES" ]; then
+    echo "ERROR: Spring Boot app did not start"
+    exit 1
+  fi
+  echo "App not ready yet... $COUNT/$MAX_RETRIES"
+  sleep 5
+done
+
+echo "Spring Boot app is UP!"
+
 echo "==========================================================="
 echo "
                       __..._   _...__
