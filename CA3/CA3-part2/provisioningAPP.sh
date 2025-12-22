@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
 
-# provisioning
+# Provisioning
 sudo apt-get update
 sudo apt-get install -y git openjdk-17-jdk
 echo "Web provisioning complete!"
@@ -55,12 +55,10 @@ echo "Database is UP!"
 
 # Start Spring Boot app
 echo "Starting REST services with Spring Boot in the background..."
-# Run as vagrant user to avoid permission issues
 nohup ./gradlew bootrun --quiet \
   > spring.log 2>&1 &
 
-# Verify Spring Boot app
-
+# Verify Spring Boot app is running
 APP_URL="http://localhost:8080/employees"
 MAX_RETRIES=120
 COUNT=0

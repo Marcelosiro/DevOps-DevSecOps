@@ -11,6 +11,14 @@ useradd -m -s /bin/bash h2 || true
 mkdir -p /var/lib/h2
 chown -R h2:h2 /var/lib/h2
 
+## Restore DB from host if it exists
+#if [ "$(ls -A /backup 2>/dev/null)" ]; then
+#  echo "Restoring H2 database from /backup..."
+#  cp -f /backup/*.db /var/lib/h2/ 2>/dev/null || true
+#  chown -R h2:h2 /var/lib/h2
+#else
+#  echo "No database backup found — starting fresh!"
+#fi
 
 # Download H2 if not present
 H2_VERSION="2.2.224"
@@ -28,6 +36,7 @@ sudo -u h2 nohup java -cp "$H2_JAR" org.h2.tools.Server \
   -tcp -tcpAllowOthers -tcpPort 9092 -ifNotExists \
   -web -webAllowOthers -webPort 8082 \
   -baseDir /var/lib/h2 > /var/lib/h2/h2.log 2>&1 &
+#  -baseDir /backup > /backup/h2.log 2>&1 &
 
 
 # Wait until H2 is ready
@@ -59,5 +68,5 @@ echo "Spring Boot app is UP and healthy!"
 
 # Success messages
 echo "H2 setup complete."
-echo "Web console available at http://localhost:8082 (forwarded if using Vagrant)."
-echo "Use JDBC URL: jdbc:h2:tcp://192.168.56.10:9092/var/lib/h2/payrolldb;DB_CLOSE_DELAY=-1;AUTO_SERVER=TRUE"
+echo "Web console available at http://localhost:8082"
+echo "Use JDBC URL: jdbc:h2:tcp://192.168.56.10:9092//backup/payrolldb"

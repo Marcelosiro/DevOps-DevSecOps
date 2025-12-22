@@ -9,12 +9,12 @@
 Vagrant.configure("2") do |config|
   config.vm.box = "bento/ubuntu-22.04"
 
-   if !File.exist?(".vagrant/machines/db/vmware_desktop/id")
-  config.ssh.insert_key = true  # allow first boot with insecure key
-else
-  config.ssh.insert_key = false
-  config.ssh.private_key_path = "~/.ssh/id_rsa"
-end
+    if !File.exist?(".vagrant/machines/db/vmware_desktop/id")
+      config.ssh.insert_key = true  # allow first boot with insecure key
+    else
+      config.ssh.insert_key = false
+      config.ssh.private_key_path = "~/.ssh/id_rsa"
+    end
 
   # Provision public key to VM
   config.vm.provision "file", source: "~/.ssh/id_rsa.pub", destination: "/home/vagrant/.ssh/id_rsa.pub"
@@ -38,7 +38,7 @@ end
             vmware.vmx["displayName"] = "DatabaseVM"
         end
 
-        #db.vm.synced_folder "./h2-shared", "/var/lib/h2", owner: "h2", group: "h2"
+        db.vm.synced_folder "./dbBackup", "/backup"
 
         db.vm.network "forwarded_port", guest: 8082, host: 8082, auto_correct: true
 
@@ -47,21 +47,19 @@ end
     end
 
 # VM WEB APPLICATION
-    config.vm.define "web" do |web|
-        web.vm.hostname = "webserver"
-        web.vm.network "private_network", ip: "192.168.56.11"
+    config.vm.define "app" do |app|
+        app.vm.hostname = "webserver"
+        app.vm.network "private_network", ip: "192.168.56.11"
 
-        web.vm.provider :vmware_desktop do |vmware|
+        app.vm.provider :vmware_desktop do |vmware|
             vmware.memory = 2048
             vmware.cpus = 4
-            vmware.vmx["displayName"] = "WebVM"
+            vmware.vmx["displayName"] = "AppVM"
         end
 
-        web.vm.network "forwarded_port", guest: 8080, host: 8080
+        app.vm.network "forwarded_port", guest: 8080, host: 8080
 
-
-#         web.vm.provision "shell", path: "provisioningWeb.sh"
-        web.vm.provision "shell", path: "cloneRunREST.sh", env: { "TOKEN" => ENV["TOKEN"] }
+        app.vm.provision "shell", path: "provisioningAPP.sh", env: { "TOKEN" => ENV["TOKEN"] }
 
     end
 
