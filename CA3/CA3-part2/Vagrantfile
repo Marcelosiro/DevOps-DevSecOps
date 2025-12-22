@@ -38,7 +38,7 @@ Vagrant.configure("2") do |config|
             vmware.vmx["displayName"] = "DatabaseVM"
         end
 
-        db.vm.synced_folder "./dbBackup", "/backup"
+        db.vm.synced_folder "./shared", "/shared"
 
         db.vm.network "forwarded_port", guest: 8082, host: 8082, auto_correct: true
 

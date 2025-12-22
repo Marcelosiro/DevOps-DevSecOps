@@ -5,20 +5,10 @@ set -e
 apt update
 apt install -y openjdk-17-jdk wget net-tools curl
 
-
 # Create h2 user and directories
 useradd -m -s /bin/bash h2 || true
-mkdir -p /var/lib/h2
-chown -R h2:h2 /var/lib/h2
-
-## Restore DB from host if it exists
-#if [ "$(ls -A /backup 2>/dev/null)" ]; then
-#  echo "Restoring H2 database from /backup..."
-#  cp -f /backup/*.db /var/lib/h2/ 2>/dev/null || true
-#  chown -R h2:h2 /var/lib/h2
-#else
-#  echo "No database backup found — starting fresh!"
-#fi
+mkdir -p shared/
+chown -R h2:h2 shared/
 
 # Download H2 if not present
 H2_VERSION="2.2.224"
@@ -29,14 +19,12 @@ if [ ! -f "$H2_JAR" ]; then
     chown h2:h2 "$H2_JAR"
 fi
 
-
 # Start H2 TCP server + Web Console
 echo "Starting H2 TCP server + Web Console..."
 sudo -u h2 nohup java -cp "$H2_JAR" org.h2.tools.Server \
   -tcp -tcpAllowOthers -tcpPort 9092 -ifNotExists \
   -web -webAllowOthers -webPort 8082 \
-  -baseDir /var/lib/h2 > /var/lib/h2/h2.log 2>&1 &
-#  -baseDir /backup > /backup/h2.log 2>&1 &
+  -baseDir /shared/ > /shared/h2.log 2>&1 &
 
 
 # Wait until H2 is ready
