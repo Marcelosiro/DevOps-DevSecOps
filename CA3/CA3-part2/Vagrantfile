@@ -9,22 +9,30 @@
 Vagrant.configure("2") do |config|
   config.vm.box = "bento/ubuntu-22.04"
 
-   if !File.exist?(".vagrant/machines/db/vmware_desktop/id")
-  config.ssh.insert_key = true  # allow first boot with insecure key
+# Option to use SSH KEY environment variable or file with the KEY
+SSH_KEY = ENV["VAGRANT_SSH_KEY"] || File.expand_path("~/.ssh/my_vagrant_key")
+
+#First boot is allowed to use the insecure key
+if !File.exist?(".vagrant/machines/db/vmware_desktop/id")
+  config.ssh.insert_key = true
 else
   config.ssh.insert_key = false
-  config.ssh.private_key_path = "~/.ssh/my_vagrant_key"
+  config.ssh.private_key_path = SSH_KEY
 end
 
-  # Provision public key to VM
-  config.vm.provision "file", source: "~/.ssh/my_vagrant_key.pub", destination: "/home/vagrant/.ssh/my_vagrant_key.pub"
-  config.vm.provision "shell", inline: <<-SHELL
-    mkdir -p /home/vagrant/.ssh
-    cat /home/vagrant/.ssh/my_vagrant_key.pub >> /home/vagrant/.ssh/authorized_keys
-    chown -R vagrant:vagrant /home/vagrant/.ssh
-    chmod 700 /home/vagrant/.ssh
-    chmod 600 /home/vagrant/.ssh/authorized_keys
-  SHELL
+#Copys public key to VM
+config.vm.provision "file",
+  source: "#{SSH_KEY}.pub",
+  destination: "/home/vagrant/.ssh/my_vagrant_key.pub"
+
+# Permissions/ownership
+config.vm.provision "shell", inline: <<-SHELL
+  mkdir -p /home/vagrant/.ssh
+  cat /home/vagrant/.ssh/my_vagrant_key.pub >> /home/vagrant/.ssh/authorized_keys
+  chown -R vagrant:vagrant /home/vagrant/.ssh
+  chmod 700 /home/vagrant/.ssh
+  chmod 600 /home/vagrant/.ssh/authorized_keys
+SHELL
 
 
   # VM DB
