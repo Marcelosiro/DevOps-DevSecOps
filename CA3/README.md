@@ -24,59 +24,58 @@ This technical report is shaped like a tutorial. We invite the reader to only re
 
 - [Overview](#overview)
 - [Table of contents](#table-of-contents)
-- [Before everything - What is virtualization?](#before-everything---what-is-a-build-tool)
-    - [Infrasctructure as Code (IaC)] ()
-    - [Virtual Machine Manager] ()
-    - [Summary of benefits] ()
-- [Chapter 1 - Vagrant](#chapter-1---gradle)
-    - [Vagrant](#gradle)
-        - [Installing and Setting up Vagrant](#before-everything---installing-and-setting-up-git)
-        - [Vagrantfile](#before-everything---installing-and-setting-up-git)
-            - [Additional scripts](#before-everything---installing-and-setting-up-git)
-        - [Main Vagrant commands](#main-gradle-tasks)
-            - [](#core-gradle-tasks)
-    - [Using Vagrant to set up a virtualized development environment in one VM](#implementing-new-functionalities-on-a-gradle-build)
+- [Before everything - What is virtualization?]()
+    - [Infrasctructure as Code (IaC)]()
+    - [Virtual Machine Manager]()
+    - [Summary of benefits]()
+- [Chapter 1 - Vagrant]()
+    - [Vagrant]()
+        - [Installing and Setting up Vagrant]()
+        - [Vagrantfile]()
+            - [Additional scripts]()
+        - [Main Vagrant commands]()
+            - []()
+    - [Using Vagrant to set up a virtualized development environment in one VM]()
         - [Analysis of the problem](#analysis-of-the-problem)
         - [Design of the solution](#design-of-the-solution)
         - [Implementation](#implementation)
-            - [#Step 1: ](#step-1-_create-local-branches-and-push-them-to-remote_)
-            - [#Step 2: ](#step-2-add-a-new-runserver-gradle-task-to-execute-the-server)
-            - [#Step 3: ](#step-3-add-a-unit-test-and-update-the-gradle-build-script-to-execute-it)
-            - [#Step 4: ](#step-4-add-a-new-task-of-type-copy-to-backup-the-sources-of-the-app)
-            - [#Step 5: ](#step-5-add-a-new-task-of-type-zip-to-make-an-archive-of-the-backup-of-the-app)
+            - [#Step 1: ]()
+            - [#Step 2: ]()
+            - [#Step 3: ]()
+            - [#Step 4: ]()
+            - [#Step 5: ]()
         - [Last considerations](#last-considerations)
-            - [](#complete-build)
-            - [](#how-the-gradle-wrapper-and-jdk-toolchain-ensure-correct-versions-automatically)
-    - [Summary of part 1 of CA3 - Vagrant with one VM](#summary-of-part-1-of-ca2---gradle)
-- [Chapter 2 - An overview of alternative virtualization tools](#chapter-2---an-overview-of-alternative-build-tools)
-    - [Alternative virtualization tools compared to Vagrant](#alternative-build-tools-compared-to-gradle)
-        - [](#gnu-make)
-        - [](#apache-buildr)
-        - [](#pants-v2)
+            - []()
+            - []()
+    - [Summary of part 1 of CA3 - Vagrant with one VM]()
+- [Chapter 2 - An overview of alternative virtualization tools]()
+    - [Alternative virtualization tools compared to Vagrant]()
+        - []()
+        - []()
+        - []()
     - [Situations where virtualization tools might be used](#situations-where-build-tools-might-be-used)
-    - [Design of solutions with alternative virtualization tools](#design-of-solutions-with-alternative-tools)
-        - [](#gnu-make)
-        - [](#apache-buildr)
-        - [](#pants-v2)
-- [Chapter 3 - LUME](#chapter-1---gradle)
-    - [LUME](#)
-        - [Before everything - Installing and Setting up LUME](#before-everything---installing-and-setting-up-git)
-            - [Installing UTM](#core-gradle-tasks)
-        - [Main LUME commands](#main-gradle-tasks)
-            - [](#core-gradle-tasks)
-    - [Using LUME to set up a virtualized development environment in one VM](#implementing-new-functionalities-on-a-gradle-build)
-        - [Analysis of the problem](#analysis-of-the-problem)
-        - [Design of the solution](#design-of-the-solution)
-        - [Implementation](#implementation)
-            - [#Step 1: ](#step-1-_create-local-branches-and-push-them-to-remote_)
-            - [#Step 2: ](#step-2-add-a-new-runserver-gradle-task-to-execute-the-server)
-            - [#Step 3: ](#step-3-add-a-unit-test-and-update-the-gradle-build-script-to-execute-it)
-            - [#Step 4: ](#step-4-add-a-new-task-of-type-copy-to-backup-the-sources-of-the-app)
-            - [#Step 5: ](#step-5-add-a-new-task-of-type-zip-to-make-an-archive-of-the-backup-of-the-app)
-        - [Last considerations](#last-considerations)
-            - [](#complete-build)
-            - [](#how-the-gradle-wrapper-and-jdk-toolchain-ensure-correct-versions-automatically)
-    - [Summary of part 1 of CA3 - LUME with one VM](#summary-of-part-1-of-ca2---gradle)
+    - [Design of solutions with alternative virtualization tools]()
+        - []()
+        - []()
+        - []()
+- [Chapter 3 - LUME]()
+    - [LUME]()
+        - [Before everything - Installing and Setting up LUME]()
+        - [Main LUME commands]()
+            - []()
+    - [Using LUME to set up a virtualized development environment in one VM]()
+        - [Analysis of the problem]()
+        - [Design of the solution]()
+        - [Implementation]()
+            - [#Step 1: ]()
+            - [#Step 2: ]()
+            - [#Step 3: ]()
+            - [#Step 4: ]()
+            - [#Step 5: ]()
+        - [Last considerations]()
+            - []()
+            - []()
+    - [Summary of part 1 of CA3 - LUME with one VM]()
 - [Conclusion and self-evaluation](#conclusion-and-self-evaluation)
 
 # Before everything - What is virtualization?
@@ -444,3 +443,61 @@ And to install and list plugins:
   - lists the installed plugins.
 
 ### Installing and setting up vagrant
+
+
+
+
+
+___
+
+# Chapter 2 - An overview of alternative virtualization tools
+
+introduction
+
+## Alternative virtualization tools compared to Vagrant
+
+explain how there aren't many options capable of execution
+
+### Multipass
+
+talk about the limitations of the tool, like application connection with browser
+
+### Terraform + AWS
+
+### Lume CTL
+
+___
+## Situations where virtualization tools might be used
+
+___
+## Design of solutions with alternative virtualization tools
+
+### Lume CTL
+
+### 
+
+###
+
+___
+# Chapter 3 - LUME
+
+### Installing and Setting up LUME
+
+lume installation
+
+boxes
+
+
+
+### Main LUME commands
+
+### Analysis of the problem
+
+### Design of the solution
+ 
+### Implementation
+
+### Step 1: 
+
+
+
