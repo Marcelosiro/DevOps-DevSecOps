@@ -4,12 +4,7 @@ set -e
 # Install dependencies
 apt-get update -y
 apt-get install -y openjdk-17-jdk wget net-tools curl
-
-# Ensure shared dir and payrolldb.mv.db exists
-mkdir -p /shared
-if [ ! /shared/payroll.mv.db ]; then
-  touch payrolldb.mv.db
-fi
+echo "DB provisioning complete!"
 
 # H2 configuration
 H2_VERSION="2.2.224"
@@ -17,7 +12,7 @@ H2_JAR="/opt/h2-${H2_VERSION}.jar"
 
 if [ ! -f "$H2_JAR" ]; then
   wget -q "https://repo1.maven.org/maven2/com/h2database/h2/${H2_VERSION}/h2-${H2_VERSION}.jar" -O "$H2_JAR"
-  chown root:root "$H2_JAR"
+  #chown root:root "$H2_JAR"
 fi
 
 echo "Starting H2 TCP server + Web Console..."
@@ -32,6 +27,7 @@ nohup java -cp "$H2_JAR" org.h2.tools.Server \
 # Wait for H2 TCP port
 MAX_RETRIES=60
 COUNT=0
+
 until nc -z localhost 9092; do
   COUNT=$((COUNT+1))
   if [ "$COUNT" -ge "$MAX_RETRIES" ]; then

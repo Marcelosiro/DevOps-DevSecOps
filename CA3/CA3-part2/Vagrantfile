@@ -8,7 +8,7 @@
 
 Vagrant.configure("2") do |config|
   config.vm.box = "bento/ubuntu-22.04"
-  config.vm.synced_folder "./shared", "/shared"
+
 
 
 # Option to use SSH KEY environment variable or file with the KEY
@@ -48,7 +48,7 @@ SHELL
         end
 
         db.vm.network "forwarded_port", guest: 8082, host: 8082, auto_correct: true
-
+        db.vm.synced_folder "./shared", "/shared"
         db.vm.provision "shell", path: "provisioningDB.sh"
 
     end

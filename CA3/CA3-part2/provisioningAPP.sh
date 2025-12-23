@@ -2,9 +2,9 @@
 set -e
 
 # Provisioning
-sudo apt-get update
-sudo apt-get install -y git openjdk-17-jdk
-echo "Web provisioning complete!"
+apt-get update
+apt-get install -y git openjdk-17-jdk
+echo "App provisioning complete!"
 
 # Validate TOKEN
 if [ -z "$TOKEN" ]; then
@@ -29,7 +29,7 @@ else
 fi
 
 # Ensure correct ownership
-chown -R vagrant:vagrant "$REPO_DIR"
+#chown -R vagrant:vagrant "$REPO_DIR"
 cd "$REPO_DIR/CA2/CA2-part2"
 git switch CA3-part2
 
