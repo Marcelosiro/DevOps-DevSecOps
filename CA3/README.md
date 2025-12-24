@@ -448,6 +448,58 @@ And to install and list plugins:
 
 
 
+
+___
+## Using Vagrant to setup a virtual environment with two VMs
+
+
+
+
+#### Analysis of the problem
+
+The goal of Part 2 of this assignment is to use Vagrant to setup a virtual environment with two VMs to execute the Gradle version of the Building REST services with Spring application
+
+One VM should host the Spring application (app), while the other should host the H2 database (db)
+
+Ensure that you use custom SSH keys for a secure access
+
+
+
+#### Design of the solution
+
+the files created
+health checks to 
+use echos to help with debug
+
+___
+#### Implementation
+
+___
+##### Step 1: Configure VagrantFile 
+
+explciar o que pretendemos com o vagrant file
+
+
+
+
+
+
+
+___
+##### Step 2: _Create provisioningDB script_
+
+
+
+___
+##### Step 3: _Create provisioningAPP script_
+
+
+___
+#### Last considerations
+
+___
+#### Summary of part 1 of CA3 - Vagrant with two VMs
+
 ___
 
 # Chapter 2 - An overview of alternative virtualization tools
