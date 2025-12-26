@@ -64,7 +64,7 @@ until curl -s "http://$VM_IP:8080/" >/dev/null 2>&1; do
 done
 echo "Spring Boot is up!"
 
-# Sucess messages
+# Success messages
 echo "Setup complete!"
 echo "Spring Boot → http://$VM_IP:8080/employees"
 echo "H2 Console → http://$VM_IP:8080/h2-console"
