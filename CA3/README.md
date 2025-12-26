@@ -322,7 +322,7 @@ Which is important to access services of the VM from our host.
 
 We can also set up private networks, either by a fixed IP or by DHCP:
 
-```
+```Ruby
 config.vm.network "private_network", ip: "192.168.56.10"
 config.vm.network "private_network", type: "dhcp"
 ```
@@ -331,7 +331,7 @@ This way we can have stable IPs for services or databases.
 
 Or, we can set public networks, to bridge the VM to the physical world:
 
-```
+```Ruby
 config.vm.network "public_network"
 ```
 
@@ -453,7 +453,7 @@ We will be using VMware Fusion as our VM provider for this assignment. So, the f
 
 After we made sure that we have a suitable provider installed, we can proceed to install Vagrant. on macOS is as simple as running this on the terminal:
 
-```
+```bash
 brew install vagrant
 ```
 
@@ -467,7 +467,7 @@ Success! But we are not done yet. If we want VMware to be our default provider, 
 
 For that we need to run:
 
-```
+```bash
 vagrant plugin install vagrant-vmware-desktop
 ```
 
@@ -508,9 +508,15 @@ Now that we have a basic understanding of Vagrant and how it can be used to orch
 
 For this case study, the assignment will be developed in two parts, both should be developed **using branches** in Git. For a more comprehensive Git explanation, please refer back to CA1.
 
+___
+
 ### Initial Setup
 
+___
+
 We don't require any initial setup, as everything we need will be automated from the Vagrantfile.
+
+___
 
 ### Analysis of the problem
 
@@ -525,6 +531,8 @@ For this assignment, the task is to practice the use of Vagrant by recreating th
 
 This approach applies Infrastructure as Code principles to ensure a consistent and repeatable development environment.
 
+___
+
 ### Design of the solution
 
 To address the requirements of this assignment, the solution is organized around the creation of a Vagrant-based development environment capable of building and running the projects developed in CA2 inside **one** virtual machine.
@@ -538,7 +546,8 @@ For ease of implementation, we decided to divide the development of this assignm
 For this section of the assignment, the issues will include:
 
 1. Using Vagrant to set up a virtualized development environment in one VM:
-   1. Virtual machine initialization:
+
+   1. Vagrant initialization:
       1. Create a `Vagrantfile` to define the virtual machine configuration (`Vagrant init`).
       2. Select a suitable base box and configure networking to allow access from the host machine.
       3. Configure synced folders between the host and the VM.
@@ -569,3 +578,158 @@ Most of the configuration effort is concentrated in the `Vagrantfile` and the pr
 
 As always... time to implement!
 
+___
+
+### Implementation
+
+#### Step 1: _Vagrant initialization_
+
+For this assignment we start from a totally blank slate. At this point, we created a folder in our project with exactly nothing inside.
+
+According to the section [How does Vagrant work?](#how-does-vagrant-work), the heart of Vagrant lies in the Vagrantfile. So, we need one of those!
+
+To create a Vagrantfile we run `Vagrant init` inside our working directory. And... boom! We have a Vagrantfile!
+
+This generic Vagrantfile will have a large set of commented examples that look like so:
+
+```bash
+# -*- mode: ruby -*-
+# vi: set ft=ruby :
+
+# All Vagrant configuration is done below. The "2" in Vagrant.configure
+# configures the configuration version (we support older styles for
+# backwards compatibility). Please don't change it unless you know what
+# you're doing.
+Vagrant.configure("2") do |config|
+  # The most common configuration options are documented and commented below.
+  # For a complete reference, please see the online documentation at
+  # https://docs.vagrantup.com.
+
+  # Every Vagrant development environment requires a box. You can search for
+  # boxes at https://vagrantcloud.com/search.
+  config.vm.box = "base"
+
+  # Disable automatic box update checking. If you disable this, then
+  # boxes will only be checked for updates when the user runs
+  # `vagrant box outdated`. This is not recommended.
+  # config.vm.box_check_update = false
+
+  # Create a forwarded port mapping which allows access to a specific port
+  # within the machine from a port on the host machine. In the example below,
+  # accessing "localhost:8080" will access port 80 on the guest machine.
+  # NOTE: This will enable public access to the opened port
+  # config.vm.network "forwarded_port", guest: 80, host: 8080
+
+  # Create a forwarded port mapping which allows access to a specific port
+  # within the machine from a port on the host machine and only allow access
+  # via 127.0.0.1 to disable public access
+  # config.vm.network "forwarded_port", guest: 80, host: 8080, host_ip: "127.0.0.1"
+
+  # Create a private network, which allows host-only access to the machine
+  # using a specific IP.
+  # config.vm.network "private_network", ip: "192.168.33.10"
+
+  # Create a public network, which generally matched to bridged network.
+  # Bridged networks make the machine appear as another physical device on
+  # your network.
+  # config.vm.network "public_network"
+
+  # Share an additional folder to the guest VM. The first argument is
+  # the path on the host to the actual folder. The second argument is
+  # the path on the guest to mount the folder. And the optional third
+  # argument is a set of non-required options.
+  # config.vm.synced_folder "../data", "/vagrant_data"
+
+  # Disable the default share of the current code directory. Doing this
+  # provides improved isolation between the vagrant box and your host
+  # by making sure your Vagrantfile isn't accessible to the vagrant box.
+  # If you use this you may want to enable additional shared subfolders as
+  # shown above.
+  # config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  # Provider-specific configuration so you can fine-tune various
+  # backing providers for Vagrant. These expose provider-specific options.
+  # Example for VirtualBox:
+  #
+  # config.vm.provider "virtualbox" do |vb|
+  #   # Display the VirtualBox GUI when booting the machine
+  #   vb.gui = true
+  #
+  #   # Customize the amount of memory on the VM:
+  #   vb.memory = "1024"
+  # end
+  #
+  # View the documentation for the provider you are using for more
+  # information on available options.
+
+  # Enable provisioning with a shell script. Additional provisioners such as
+  # Ansible, Chef, Docker, Puppet and Salt are also available. Please see the
+  # documentation for more information about their specific syntax and use.
+  # config.vm.provision "shell", inline: <<-SHELL
+  #   apt-get update
+  #   apt-get install -y apache2
+  # SHELL
+end
+```
+
+For now, we have just two uncommented pieces of code. The first one corresponds to the standard way of starting a Vagrant configuration:
+
+```bash
+Vagrant.configure("2") do |config|
+```
+
+Deconstructing this bit of code:
+
+- `Vagrant.configure("2")` specifies the configuration version, 2 in our case. Version 2 is the current, recommended version for modern Vagrant boxes. Using this version guarantees compatibility with all current providers (VMware, VirtualBox, etc) and features (synced folders, network, provisioning).
+- `do |config| ... end` is a Ruby block syntax, meaning that everything we do inside this block defines the VM's configuration. It's in this space that we will set up:
+  - `config.vm.box`: which box to use;
+  - `config.vm.network`: the networking options;
+  - `config.vm.synced_folder`: our folder sharing;
+  - `config.vm.provider`: provider-specific options;
+  - `config.vm.provision`: provisioning scripts.
+
+The other uncommented block of code corresponds to:
+
+```bash
+config.vm.box = "base"
+```
+And we already know that this block corresponds to the box definition. `"base"` is just used as a placeholder name. So, we will need to define the real box name from Vagrant Cloud in order to set up a VM.
+
+The Vagrantfile provide us with a lot of commented code, with handy blocks that require little setup to meet our needs. 
+
+But for now, let's go part by part and define our VM setup:
+
+___
+
+##### Setting up a box
+
+For our development environment, we decided to go with a Linux Ubuntu box. 
+
+So, after checking which available boxes there are in the Vagrant Cloud that are both compatible with our provider (VMware) and our system's architecture (arm64), we decided to go with an Ubuntu 22.04 bento box.
+
+So, we need to remove the `"base"` placeholder in the Vagrantfile and add the correct configuration:
+
+```bash
+config.vm.box = "bento/ubuntu-22.04"
+```
+
+Good! At this point, if we were to run `Vagrant up`, Vagrant would check if the box is downloaded, download it if required and create a VM with our chosen provider. Installing the VMware plugin made our default provider VMware, so we would already get a plain virtual machine up and running, albeit with no extra configurations.
+
+___
+
+##### Setting up a provider
+
+
+#### Step 2: _Provisioning and dependency installation_
+
+#### Step 3: _Host–VM interaction_
+
+#### Step 4: _Database persistence_
+
+#### Step 5: _Repository management inside the VM_
+
+#### Step 6: _Build and execution of applications_
+
+### Last consideration
+
+### Summary of part 1 of CA3 - Vagrant
