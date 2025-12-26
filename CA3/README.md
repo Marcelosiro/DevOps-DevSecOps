@@ -12,7 +12,7 @@ This document is divided in three chapters:
 
 - Chapter 1 - Vagrant
 - Chapter 2 - An overview of alternative virtualization tools
-- Chapter 3 - LUME + UTM
+- Chapter 3 - Multipass
 
 This technical report is shaped like a tutorial. We invite the reader to only refer to the chapters and subchapters needed. If any additional info is needed to perform or understand a task, links will be provided for other parts of this document.
 
@@ -34,7 +34,8 @@ This technical report is shaped like a tutorial. We invite the reader to only re
         - [Vagrantfile](#before-everything---installing-and-setting-up-git)
             - [Additional scripts](#before-everything---installing-and-setting-up-git)
         - [Main Vagrant commands](#main-gradle-tasks)
-            - [](#core-gradle-tasks)
+        - [Installing and setting up vagrant](#core-gradle-tasks)
+        - [A typical Vagrant project layout]()
     - [Using Vagrant to set up a virtualized development environment in one VM](#implementing-new-functionalities-on-a-gradle-build)
         - [Analysis of the problem](#analysis-of-the-problem)
         - [Design of the solution](#design-of-the-solution)
@@ -58,13 +59,13 @@ This technical report is shaped like a tutorial. We invite the reader to only re
         - [](#gnu-make)
         - [](#apache-buildr)
         - [](#pants-v2)
-- [Chapter 3 - LUME](#chapter-1---gradle)
-    - [LUME](#)
-        - [Before everything - Installing and Setting up LUME](#before-everything---installing-and-setting-up-git)
+- [Chapter 3 - Multipass](#chapter-1---gradle)
+    - [Multipass](#)
+        - [Before everything - Installing and Setting up Multipass](#before-everything---installing-and-setting-up-git)
             - [Installing UTM](#core-gradle-tasks)
-        - [Main LUME commands](#main-gradle-tasks)
+        - [Main Multipass commands](#main-gradle-tasks)
             - [](#core-gradle-tasks)
-    - [Using LUME to set up a virtualized development environment in one VM](#implementing-new-functionalities-on-a-gradle-build)
+    - [Using Multipass to set up a virtualized development environment in one VM](#implementing-new-functionalities-on-a-gradle-build)
         - [Analysis of the problem](#analysis-of-the-problem)
         - [Design of the solution](#design-of-the-solution)
         - [Implementation](#implementation)
@@ -76,30 +77,30 @@ This technical report is shaped like a tutorial. We invite the reader to only re
         - [Last considerations](#last-considerations)
             - [](#complete-build)
             - [](#how-the-gradle-wrapper-and-jdk-toolchain-ensure-correct-versions-automatically)
-    - [Summary of part 1 of CA3 - LUME with one VM](#summary-of-part-1-of-ca2---gradle)
+    - [Summary of part 1 of CA3 - Multipass with one VM](#summary-of-part-1-of-ca2---gradle)
 - [Conclusion and self-evaluation](#conclusion-and-self-evaluation)
 
 # Before everything - What is virtualization?
 
-Very succintly, virtualization is a technology that allows one physical computer (a host), to run multiple isolated virtual machines (guests), effectivily behaving like a separate computer with it' own CPU, memory, storage, network and operating system. Virtualization abstracts physical hardware into software-based resources, and this abstraction allows for different operating systems to co-exist safely on the same machine.
+Very succinctly, virtualization is a technology that allows one physical computer (a host), to run multiple isolated virtual machines (guests), effectively behaving like a separate computer with its own CPU, memory, storage, network and operating system. Virtualization abstracts physical hardware into software-based resources, and this abstraction allows for different operating systems to co-exist safely on the same machine.
 
-So, why is this so important in software development? 
+**So, why is this so important in software development?** 
 
-Well, the main point is the **isolation** between the different VM's. Imagine we are developing a new piece of software and that crashed our own operational system. Uh-oh! Now we don't really have a computer to work on anymore!
+Well, the main point is the **isolation** between the different VM's. Imagine we are developing a new piece of software and that crashed our own operational system. Yikes! Now we don't really have a computer to work on anymore!
 
-Instead, what if we created a safe, fully isolated virtual machine for some new wacky features of a piece of software that we are developing and that could completely obliterate our OS? Well, we would only lose a virtual machine in the process and our own host system would be left completely untouched!
+Instead, what if we created a safe, fully isolated virtual machine for some new wacky features of a piece of software that we are developing and could completely obliterate our OS? Well, we would only lose a virtual machine in the process and our own host system would be left completely untouched!
 
-There are other advantages of course, to test our applications in different OSes, we don't really need to physically have differente machines running Windows, Linux, etc. We can just virtualize all the systems that we want inside one host machine! Also, it's really easy to snapshot the current state of one of those virtual machines and transfer it to another host machine.
+There are other advantages of course, to test our applications in different OSes, we don't really need to physically have different machines running Windows, Linux, macOS, etc. We can just virtualize all the systems that we want inside one host machine! Also, it's really easy to snapshot the current state of one of those virtual machines and transfer it to another host machine.
 
-At the center of this technology there is an **hypervisor**.
+At the center of this technology there is a **hypervisor**.
 
-An hypervisor is a software that runs on the host, creates and manages virtual machines, allocates hardware resources to each virtual machine and ensures isolation between virtual machines.
+A hypervisor is a software that runs on the host, creates and manages virtual machines, allocates hardware resources to each virtual machine and ensures isolation between virtual machines.
 
 There are two types of virtualization: Bare-metal and Hosted. Bare-metal runs directly on hardware and there is no host OS, whereas the hosted type runs on top of a host OS. We will be using the latter for the making of this assignment.
 
 Virtualization brings a lot of flexibility and, as we have seen, we can scale the number and type of VMs to fit our projects needs. 
 
-Now imagine that you need to individually source all the necessary installation files for each new VM, make sure that all the tools needed for the development of your software are installed and that all the necessary network parameters are properly set inside each individual machine. Since virtualization by itself is manual by default (we need to click and type away to set the things that we need), we can conclude that this could quickly become a very labourious task.
+Now imagine that you need to individually source all the necessary installation files for each new VM, make sure that all the tools needed for the development of your software are installed and that all the necessary network parameters are properly set inside each individual machine. Since virtualization by itself is manual by default (we need to click and type away to set the things that we need), we can conclude that this could quickly become a very laborious task.
 
 That is why in Devops we treat...
 
@@ -107,9 +108,9 @@ ___
 
 ### Infrastrucure as Code (IaC)
 
-IaC means that infrasctructure (such as VMs, networks, storage, users and software) should be defined by using code and configuration files (not manual steps), to guarantee dependable, reproducible results every time we run them.
+IaC means that infrastructure (such as VMs, networks, storage, users and software) should be defined by using code and configuration files (not manual steps), to guarantee dependable, reproducible results every time we run them.
 
-In this assignment's case, we will be using virtual machine managers, which essetialy are IaC tools focused on virtual machines.
+In this assignment's case, we will be using virtual machine managers, which essentially are IaC tools focused on virtual machines.
 
 ___
 
@@ -117,16 +118,16 @@ ___
 
 A VM manager is a tool that help us to define, create, configure and control virtual machine environments in an automated and repeatable way.
 
-So, instead of manually create a VM with a GUI, choosing the hardware attributes, installing the OS, configure networks and install all the addition software we require, we can **describe** the entire VM environment in a configuration file, and the tool will take care of building it and manage it for us.
+So, instead of manually create a VM with a GUI, choosing the hardware attributes, installing the OS, configure networks and install all the additional software we require, we can **describe** the entire VM environment in a configuration file, and the tool will take care of building it and manage it for us.
 
-The "code" in Infrastrucutre as Code for this tool will mostly be text configuration files (written in several different languages, such as YAML, HCL, Ruby DSL, etc) that can be version controlled (ex. Git) and that are reviewable, reproducible and auditable.
+The "code" in Infrastructure as Code for this tool will mostly be text configuration files (written in several different languages, such as YAML, HCL, Ruby DSL, etc) that can be version controlled (ex. Git) and that are reviewable, reproducible and auditable.
 
-Thus, a VM manager is resposible for managing the:
+Thus, a VM manager is responsible for managing the:
 
 - Definition of the VM:
   - OS;
   - CPU, RAM, disk;
-  - VM Provider (VMware, VirtualBox, UTM, cloud, etc).
+  - VM Provider when applicable (VMware, VirtualBox, UTM, cloud, etc).
 - Provisioning:
   - Install software (JDK, git, build tools, databases, etc);
   - Install dependencies;
@@ -136,11 +137,11 @@ Thus, a VM manager is resposible for managing the:
 - Networking:
   - Private/public networks;
   - Port forwarding;
-  - Acess from host or other VMs.
+  - Access from host or other VMs.
 - Shared resources:
-  - Shared folders (between host and vm);
+  - Shared folders (between host and VM);
   - Persistent storage;
-  - File syncronization.
+  - File synchronization.
 - Lifecycle management:
   - Create, stop, destroy or recreate clean environments.
 
@@ -159,7 +160,7 @@ So, to sum up this section, let's analyse the main benefits of VM managers:
 | **Versioning** | Infrastructure definitions are stored in Git | Changes are traceable and rollbacks to previous states are possible |
 | **Automation** | VM creation and setup are fully automated | Faster onboarding and quicker CI/testing environment setup |
 
-Now that are more familiar with what virtualization and a virtual machine managers are, let's move on to our first tool!
+Now that are more familiar with what virtualization and virtual machine managers are, let's move on to our first tool!
 
 <hr style="height:2px; background-color:navajowhite;">
 
@@ -173,7 +174,7 @@ The ultimate goal is to end the "it works on my machine!" type of problems, by m
 
 ___
 
-### How does Vagrant work?
+## How does Vagrant work?
 
 It was stated in the [before everything](#before-everything---what-is-virtualization) section of this document that a VM manager does not do virtualization by itself, and that it **always** needs a hypervisor in order to work.
 
@@ -190,14 +191,14 @@ ___
 
 The Vagrant file is the core of Vagrant. It's a configuration file, written in a Ruby-based DSL, that fully defines the VM environment with:
 
-- a provider, that defines:
+- a provider, defining:
   - the base OS (box);
   - CPU and Memory;
 - Networking
 - Shared folders;
 - Provisioning steps.
 
-This file is at the heart of this IaC process. The Vagrantfile has a declarative intent. This way, it guarantees full reproducibility, can be version controlled (which is awesome for development), it serves as the documentation of the environment and is portable across machines.
+This file is at the heart of this IaC process. The Vagrantfile has a declarative intent. This way, it guarantees full reproducibility, can be version controlled (which is awesome for development), it doubles up as the documentation of the environment and is portable across different machines.
 
 Let's take a closer look to some of the attributes this file defines:
 
@@ -211,7 +212,7 @@ It contains:
 
 - an operating system;
 - minimal system configurations;
-- Vagrant-specific optimizations (SSH user nad keys).
+- Vagrant-specific optimizations (SSH user and keys).
 
 What it **does not** contain is the specific software needed for our projects and, obviously, the application code.
 
@@ -260,13 +261,13 @@ However, for the sake of reproducibility (which is one of the core goals of Vagr
 
 #### Provisioning
 
-We took a look at the *providers*, and now we will dwelve into the *provisioning*.
+We took a look at the *providers*, and now we will delve into the *provisioning*.
 
 Provisioning defines how software and configuration are installed inside the VM, once its created.
 
-We typycally need to setup everything that we need for our projects and apps to run, by:
+We typically need to setup everything that we need for our projects and apps to run, by:
 
-- installing packages (Git, Gradle, JDK, etc);
+- installing packages/dependencies (Git, Gradle, JDK, etc);
 - configuring services;
 - setting environment variables;
 - copy configuration files;
@@ -319,7 +320,7 @@ config.vm.network "forwarded_port", guest: 8080, host: 8080
 
 Which is important to access services of the VM from our host.
 
-We can also setup private networks, either by a fixed IP or by DHCP:
+We can also set up private networks, either by a fixed IP or by DHCP:
 
 ```
 config.vm.network "private_network", ip: "192.168.56.10"
@@ -342,7 +343,7 @@ ___
 
 Lastly, we can setup shared folders between our host and vm, allowing files and directories to be synchronized between guest and host.
 
-Shared folders are extremely handy, as the allow us to:
+Shared folders are extremely handy, as they allow us to:
 
 - share source code between host and VM;
 - persist project files outside the VM;
@@ -361,23 +362,24 @@ ___
 
 #### Summary
 
-Lets sum things up! The Vagrantfile is the central configuration file in Vagrant that defines a virtual machine environment as code. 
+Let's sum it up! 
+
+The Vagrantfile is the central configuration file in Vagrant that defines a virtual machine environment as code. 
 
 It specifies the base operating system (box), VM resources like CPU and memory, provider settings for hypervisors, networking options such as port forwarding or private networks, shared folders to synchronize files between host and VM, and provisioning steps to install and configure software automatically. 
 
+With these setting up steps, it's also possible to configure multiple VMs at once. If we need a multi-VM system to test our applications, we can configure them and start them all at the same time from a single Vagrantfile.
+
 By consolidating all of these aspects into a single, version-controlled file, the Vagrantfile enables reproducible, consistent, and automated VM environments, making development and testing setups portable and reliable across different machines.
-
-Now, that we know the heart of Vagrant, let's look at its main commands:
-
 ___
 
-### Main Vagrant commands
+## Main Vagrant commands
 
 Now that we roughly know what Vagrant **is**, lets check what it can **do**.
 
 Vagrant includes commands for different types of environment management tasks:
 
-#### Environment lifecylce
+#### Environment lifecycle
 
 These commands are handy to create, manage and destroy VMs:
 
@@ -408,7 +410,7 @@ To run or update the provisioning:
 - `vagrant provision`:
   - runs the provisioners again without restarting the VM;
 - `vagrant validate`:
-  - checks the `Vagrantfile` for any synthax and configuration errors.
+  - checks the `Vagrantfile` for any syntax and configuration errors.
 
 #### Boxes
 
@@ -443,4 +445,127 @@ And to install and list plugins:
 - `vagrant plugin list`:
   - lists the installed plugins.
 
-### Installing and setting up vagrant
+___
+
+## Installing and setting up vagrant
+
+We will be using VMware Fusion as our VM provider for this assignment. So, the first step is [to access its website](https://www.vmware.com/products/desktop-hypervisor/workstation-and-fusion) and follow the steps for installation.
+
+After we made sure that we have a suitable provider installed, we can proceed to install Vagrant. on macOS is as simple as running this on the terminal:
+
+```
+brew install vagrant
+```
+
+And confirm the installation by running `vagrant --version`
+
+```
+Vagrant 2.4.9
+```
+
+Success! But we are not done yet. If we want VMware to be our default provider, we need to install the corresponding VMware plugin for Vagrant.
+
+For that we need to run:
+
+```
+vagrant plugin install vagrant-vmware-desktop
+```
+
+And we can confirm the installation success by running `vagrant plugin list`:
+
+```
+vagrant-vmware-desktop (3.0.5, global)
+```
+
+Great! That's it. Now, depending on what was defined in the Vagrantfile, Vagrant will automatically download the corresponding box and run our virtual machine!
+
+___
+
+## A typical Vagrant project layout
+
+A typical Vagrant project layout needs to have a Vagrantfile. That's it really! 
+
+We can define a shared folder inside our project (and for that we need to create it), and we can have some additional scripts to better organize our provisioning, but even those could be defined inside the Vagrantfile. 
+
+A simple project layout would look similar to this:
+
+```bash
+my-vagrant-project/
+│
+├── Vagrantfile                               # Main provisioning file
+├── additionalScript1.sh                      # Optional additional shell script
+├── additionalScript2.sh                      # Optional additional shell script
+├── shared                                    # Optional shared folder between a VM and host
+```
+
+This simplicity is the beauty of Vagrant (and IaC in general). It creates a higher level of abstraction to exactly set up our virtual machines and applications the same way, every time.
+
+___
+
+## Using Vagrant to set up a virtualized development environment in one VM
+
+Now that we have a basic understanding of Vagrant and how it can be used to orchestrate virtual machine setups, let's put that knowledge into practice with a simple example.
+
+For this case study, the assignment will be developed in two parts, both should be developed **using branches** in Git. For a more comprehensive Git explanation, please refer back to CA1.
+
+### Initial Setup
+
+We don't require any initial setup, as everything we need will be automated from the Vagrantfile.
+
+### Analysis of the problem
+
+For this assignment, the task is to practice the use of Vagrant by recreating the projects developed in CA2 inside a virtualized environment, ensuring that the entire setup is automated and reproducible. Ww will need to:
+
+- Create and configure a virtual machine using Vagrant;
+- Automate the installation of required development tools using a provisioning script;
+- Clone, build, and execute the previous assignment’s projects inside the VM by using Git;
+- Enable interaction with the applications from the host machine through proper network configuration;
+- Automate provisioning steps using environment variables to control execution;
+- Configure the H2 database to persist data across VM restarts using a synced folder and an updated `application.properties` file.
+
+This approach applies Infrastructure as Code principles to ensure a consistent and repeatable development environment.
+
+### Design of the solution
+
+To address the requirements of this assignment, the solution is organized around the creation of a Vagrant-based development environment capable of building and running the projects developed in CA2 inside **one** virtual machine.
+
+> At this point we will assume that every new part of this class assignment will be managed in Git with its own branch, and we won't cover extended information about Git management.
+
+Before automating the environment, it is important to understand how the applications behave in a non-virtualized setup. On the previous assignment we identified their runtime requirements, exposed ports, and any dependencies needed for proper execution.
+
+For ease of implementation, we decided to divide the development of this assignment into several steps. We used GitHub's issues tool to create tasks and allocate them between the collaborators.
+
+For this section of the assignment, the issues will include:
+
+1. Using Vagrant to set up a virtualized development environment in one VM:
+   1. Virtual machine initialization:
+      1. Create a `Vagrantfile` to define the virtual machine configuration (`Vagrant init`).
+      2. Select a suitable base box and configure networking to allow access from the host machine.
+      3. Configure synced folders between the host and the VM.
+
+   2. Provisioning and dependency installation:
+      1. Implement a shell provisioning script to automatically install all required tools (Git, JDK).
+      2. Ensure provisioning is idempotent so the VM can be reprovisioned safely.
+
+   3. Host–VM interaction:
+       1. Expose the necessary ports to access the Chat and Spring application from the host browser (Port forwarding).
+
+   4. Database persistence
+       1. Configure the H2 database to store data on disk instead of in memory.
+       2. Use a synced folder between the host and the VM to ensure data persistence across restarts.
+       3. Create or modify the `application.properties` file to define the correct database connection URL.
+
+   5. Repository management inside the VM:
+      1. Automate the cloning of our group’s repository during provisioning.
+      2. Use environment variables (`TOKEN`) to control whether cloning should occur and to guarantee privacy.
+
+   6. Build and execution of applications:
+      1. Build and execute the Spring Boot app inside the VM and access it from our host's browser.
+      2. Run the chat server inside the VM and execute chat clients on the host machine.
+      3. Identify and document any limitations caused by the lack of a GUI.
+
+
+Most of the configuration effort is concentrated in the `Vagrantfile` and the provisioning shell script, which together define the virtual environment, installed tools, application lifecycle, and data persistence strategy. This design ensures a repeatable and automated setup aligned with IaC best practices.
+
+As always... time to implement!
+
