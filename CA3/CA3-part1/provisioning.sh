@@ -2,15 +2,15 @@
 
 set -e
 
-# installing dependencies
+# Installing dependencies
 sudo apt-get update
 sudo apt-get install -y git openjdk-17-jdk
 echo "Installation complete!"
 
-#Validate Token
+# Validate Token
 if [ -z "$TOKEN" ]; then
   echo "ERROR: TOKEN environment variable is not set"
-  echo "Please set a TOKEN environment variable with your GitHub Tolken"
+  echo "Please set a TOKEN environment variable with your GitHub Token"
   exit 1
 fi
 
@@ -40,12 +40,16 @@ git switch CA3-part1
 
 echo "==========================================================="
 
+# Stop any existing Gradle processes
+sudo pkill -f "bootRun" || true
+sudo pkill -f "runServer" || true
+
 cd CA2/CA2-part2
 echo "Switched to /CA2/CA2-part2 - REST services with spring"
 
 #./gradlew build
 echo "Starting REST services with spring in background..."
-./gradlew bootrun &
+./gradlew bootRun &
 
 cd ../CA2-part1/gradle_basic_demo
 echo "Switched to CA2/CA2-part1/gradle_basic_demo - Chat application"
