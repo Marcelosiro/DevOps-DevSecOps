@@ -560,7 +560,7 @@ For this section of the assignment, the issues will include:
        1. Expose the necessary ports to access the Chat and Spring application from the host browser (Port forwarding).
 
    4. Database persistence
-       1. Configure the H2 database to store data on disk instead of in memory.
+       1. Configure the H2 database (of our Spring Boot app) to store data on disk instead of in memory.
        2. Use a synced folder between the host and the VM to ensure data persistence across restarts.
        3. Create or modify the `application.properties` file to define the correct database connection URL.
 
@@ -575,6 +575,8 @@ For this section of the assignment, the issues will include:
 
 
 Most of the configuration effort is concentrated in the `Vagrantfile` and the provisioning shell script, which together define the virtual environment, installed tools, application lifecycle, and data persistence strategy. This design ensures a repeatable and automated setup aligned with IaC best practices.
+
+So, at the end of this part of this assignment what we ultimately want is to run `Vagrant up` and have everything set up, our applications running and ready to be interacted with.
 
 As always... time to implement!
 
@@ -705,31 +707,170 @@ ___
 
 For our development environment, we decided to go with a Linux Ubuntu box. 
 
-So, after checking which available boxes there are in the Vagrant Cloud that are both compatible with our provider (VMware) and our system's architecture (arm64), we decided to go with an Ubuntu 22.04 bento box.
+So, after checking which available boxes are in the Vagrant Cloud that are both compatible with our provider (VMware) and our system's architecture (arm64), we decided to go with an Ubuntu 22.04 bento box.
 
 So, we need to remove the `"base"` placeholder in the Vagrantfile and add the correct configuration:
 
 ```bash
 config.vm.box = "bento/ubuntu-22.04"
 ```
+___
 
-Good! At this point, if we were to run `Vagrant up`, Vagrant would check if the box is downloaded, download it if required and create a VM with our chosen provider. Installing the VMware plugin made our default provider VMware, so we would already get a plain virtual machine up and running, albeit with no extra configurations.
+##### Defining a name
 
+This is a simple step, where we defined the name the virtual machine is going to use externally (the name that will show up on ´vagrant status´ command).
+
+To define a name for the virtual machine, we need to place all the vagrant configurations inside a code block like this:
+
+```bash
+config.vm.define "vm" do |vm|
+    ...
+end
+```
+
+If we don't define the name of the VM, it will be named `default`.
+
+And we can set the name of the vm internally (what the vm calls itself, and the name we'll see when we ssh into it), like so:
+
+```bash
+config.vm.hostname = "vm"
+```
+
+This might seem like an irrelevant step for a single virtual machine, but it becomes extremely important when dealing with multi-VM setups.
 ___
 
 ##### Setting up a provider
 
+Let's now configure our provider and the characteristics of our created virtual machine. We decided to name this machine "vm" (the name VMware will display externally for the vm) and go with 4 CPU cores and 4 GB of RAM:
 
-#### Step 2: _Provisioning and dependency installation_
+```bash
+config.vm.provider "vmware_desktop" do |v|
+    v.memory = 4096               #4 GB RAM
+    v.cpus = 4                    #4 CPU cores
+end
+```
 
-#### Step 3: _Host–VM interaction_
+One important thing to notice is that, with VMware, we cannot natively set or resize the root disk in Vagrant. There is only one viable solution for this limitation:
 
-#### Step 4: _Database persistence_
+1. Use a custom box with an appropriately sized disk:
+  - Create a VM manually in VMware;
+  - Set disk size;
+  - Package it as a Vagrant box.
+
+The prebuilt boxes used in our Vagrant file should provide enough memory for our development, but if we really need to set up a disk in VMware, we should resort to use the VMware GUI and create a custom box. This goes against the nature of IaC, but it's the only workaround for exactly defining disks when using VMware as our provider.
+
+___
+
+Good! At this point, if we were to run `Vagrant up`, Vagrant would check if the box is downloaded, download it if required and create a VM with our chosen provider and characteristics (VMware, 4 CPU cores, 4GB RAM), albeit with no extra configurations needed for our applications.
+
+If we wouldn't declaratively give any provider info, VMware would be our default provider, since we installed its plugin.
+
+___
+
+#### Step 2: _Host–VM interaction_
+
+We now have sort of a viable virtual machine definition, but if we don't configure ways it can interact with the host, it will not be of much use to us!
+
+We know, from Class Assignment 2, that our chat server uses port 59001 and our Spring Boot application uses port 8080, and both launch on the localhost.
+
+In Vagrant, it’s possible to do port forwarding, which is the mapping of a port on the host machine to a port on the VM, allowing the host to access services running on the VM, with responses from the VM sent back through the same port.
+
+So, let's configure the forwarding of our ports in the Vagrantfile:
+
+```bash
+config.vm.network "forwarded_port", guest: 8080, host: 8080
+config.vm.network "forwarded_port", guest: 59001, host: 59001
+```
+
+Great! Now we should be able to listen, in our host, to the services running in our virtual machine.
+
+But **wait a second**, we didn't set up any fixed IP, or defined an automatic attribution via DHCP!
+
+That's true, but everytime we do port forwarding, Vagrant automatically configures the NAT network of the VM, and this allows the VM to share the host's network interface. Vagrant sets up the mapping so that any traffic to the host port 8080 and 59001 are forwarded to the VM port 8080 and 59001, regardless of the VM’s internal IP address.
+
+A fixed IP would only matter when we would want the VM to be reachable directly on the network host (without port forwarding), or if we wanted multiple VMs to communicate with each other over a predictable IP.
+
+So, all good! Let's deal with...
+
+___
+
+#### Step 3: _Database persistence_
+
+One of the objectives of this class assignment is to configure the H2 database (of the Spring Boot app) to store data on disk, and make it persistent by using a synced folder between the VM and host machine.
+
+So, we are actually dealing with two different problems.:
+
+1. By default, the H2 database may use volatile in-memory storage, meaning all data is lost when the application stops or restarts. We need to change this behavior in the `application.properties` file so that the database stores its data on disk;
+2. Even when stored on disk inside the VM, the resulting `payrolldb.mv.db` file would be lost if the VM is destroyed. To make the data truly persistent across VM destruction, we must configure H2 to create its database file in a folder that is shared between the host and the VM.
+
+Let's dive into it:
+
+##### Configuring the H2 database behaviour for database disk storage
+
+This step implies the configuration of the `application.properties` file, present in the `app/src/resources` directory of our Spring Boot app.
+
+We already set up this database up for persistence in Class Assignment 2, along with the extra configuration of the H2 console (for ease of browsing and managing data), for which we recommend a consultation if extra information is required. 
+
+The only major difference here is that we need to set our `spring.datasource.url` to point to the shared folder between our host and VM.
+
+Our `application.properties` file will look like this:
+
+```properties
+#This is a property file to persistently save data to the disk.
+app.name=Payroll App
+app.environment=dev
+app.version=@VERSION@
+app.buildTime=@BUILD_TIME@
+
+# Use H2 file-based database
+spring.datasource.url=jdbc:h2:file:/shared/payrolldb
+spring.datasource.username=sa
+spring.datasource.password=
+spring.datasource.driver-class-name=org.h2.Driver
+
+# Let Hibernate update the schema automatically
+spring.jpa.hibernate.ddl-auto=update
+
+# Optional: enable H2 console for browsing data
+server.address=0.0.0.0
+server.port=8080
+spring.h2.console.enabled=true
+spring.h2.console.settings.web-allow-others=true
+spring.h2.console.path=/h2-console
+```
+
+This will set the proper location of our `payrolldb.mv.db` database file, in this case inside a directory named "shared" located in the root of our VM, to guarantee full persistence of our data.
+
+##### Setting up a shared folder between host and VM
+
+Ensuring that H2 saves the database data on disk in a predefined directory will not guarantee persistence by itself. We still need to ensure that a shared folder between the host and VM exists.
+
+And... that's Vagrant's job! In the Vagrantfile we can define the name and location of our shared directory between the host and VM:
+
+```bash
+config.vm.synced_folder "./shared", "/shared"
+```
+
+It's important to note that VMware's Vagrant provider sets up the shared folder in the created virtual machines but **does not** automatically create the shared host folder if it's missing. For that we simply need to create it before initializing the VMs, as it was defined in the Vagrantfile:
+
+```
+mkdir -p ./shared
+```
+
+With this configuration we defined a directory name "shared" in the working directory of Vagrant (located in our host machine), and another directory named "shared" located in the root directory of the VM. 
+
+This gave us both the needed configurations and infrastructure for our Spring Boot app's database persistence!
+
+___
+
+#### Step 4: _Provisioning and dependency installation_
 
 #### Step 5: _Repository management inside the VM_
 
 #### Step 6: _Build and execution of applications_
 
 ### Last consideration
+
+LACK OF GUI - falar disto
 
 ### Summary of part 1 of CA3 - Vagrant

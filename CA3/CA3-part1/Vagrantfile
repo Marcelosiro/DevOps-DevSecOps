@@ -1,26 +1,31 @@
 
 Vagrant.configure("2") do |config|
 
-    # Defining Box
-    config.vm.box = "bento/ubuntu-22.04"
+    # Externally naming the VM
+    config.vm.define "vm" do |vm|
 
-    # Virtual Machine's name
-    config.vm.hostname = "vm"
+        # Defining Box
+        config.vm.box = "bento/ubuntu-22.04"
 
-    # Virtual Machine's hardware characteristics
-    config.vm.provider "vmware_desktop" do |v|
-        v.memory = 2048     #4 GB RAM
-        v.cpus = 4          #4 CPU cores
+        # Internally naming the VM
+        config.vm.hostname = "vm"
+
+        # Virtual Machine's hardware characteristics
+        config.vm.provider "vmware_desktop" do |v|
+            v.memory = 4096              # 4 GB RAM
+            v.cpus = 4                   # 4 CPU cores
+        end
+
+        # Forwarded ports and static IP
+        config.vm.network "forwarded_port", guest: 8080, host: 8080
+        config.vm.network "forwarded_port", guest: 59001, host: 59001
+
+        # Shared folder
+        config.vm.synced_folder "./shared", "/shared"
+
+        # Provisioning script and environment variable parsing
+        config.vm.provision "shell", path: "provisioning.sh", env: { "TOKEN" => ENV["TOKEN"] }
+
     end
-
-    # Forwarded ports and static IP
-    config.vm.network "forwarded_port", guest: 8080, host: 8080
-    config.vm.network "forwarded_port", guest: 59001, host: 59001
-
-    # Shared folder
-    config.vm.synced_folder "./shared", "/shared"
-
-    # Provisioning script and environment variable parsing
-    config.vm.provision "shell", path: "provisioning.sh", env: { "TOKEN" => ENV["TOKEN"] }
 
 end
