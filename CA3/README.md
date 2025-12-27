@@ -453,6 +453,7 @@ ___
 ## Using Vagrant to setup a virtual environment with two VMs
 
 
+explicar que o comandos podem ser usamos para maquinas especificas
 
 
 #### Analysis of the problem
@@ -492,6 +493,183 @@ ___
 
 ___
 ##### Step 3: _Create provisioningAPP script_
+
+___
+##### Step 4: Use a custom SSH key for a secure access
+explain what this will allow us to do
+
+###### SSH connections
+
+explicar como a conecçao é feita às maquinas, o primeiro boot cria insecure key...
+
+points:
+1. as we did before, if we are managing a remote host or a fleet of remote hosts, the most common way to access them is over SSH
+
+2. Vagrant has a single, well-known “insecure” key pair that many public boxes use for the very first SSH login
+
+3. Since Vagrant 1.7, the default behavior is to replace that key on first boot with a freshly generated per-VM key, so the insecure key is only for the initial handshake  
+   The private key is stored in the .vagrant/ directory under the project folder  
+   The public key is typically uploaded to the VM during the vagrant up process to the ~/.ssh/authorized_keys file
+First lest add information to our Vagrant
+
+###### Custom SSH keys
+
+1. Since SSH opens access to a host, misconfiguration or default installations can lead to unauthorized access  
+2. Default settings are usually safe, but it’s important to know how to harden and automate SSH authentication  
+3. generating custom SSH keys in Vagrant is a best practice:
+- Improves overall security
+- Adds flexibility for multi-VM setups 
+- Enables seamless automation in development and CI workflows
+
+
+
+
+lets now start by generating our custom SSH key pair
+```bash
+ssh-keygen -t rsa -b 4096 -f ~/.ssh/my_vagrant_key
+```
+
+- `ssh-keygen` generates SSH public/private key pairs;
+- `-t rsa` specifies the key algorithm RSA public-key cryptography algorithm;
+- `-b 4096` defines key lethn to bits, the bigger the number, the more cryptographic strength of the key;
+- `-f ~/.ssh/my_vagrant_key` sets the file name and location for the key pair, this will create both `my_vagrant_key` a private key and `my_vagrant_key.pub` a public key;
+
+>Note: As computing power continues to grow, cryptographic keys that were once considered strong gradually lose their security margin. While 2048-bit RSA keys are still secure today, using 4096-bit keys significantly increases the computational effort required to break the key, providing stronger long-term protection.
+
+
+As we discussed, during the first `vagrant up`, Vagrant uses its default insecure key to make the initial SSH connection to the VM to 
+
+depois deste primeiro boot e quando a conecaçao da maquina é estabelecida é possivel instalar a nossa custom ssh key que acabmos de cirar, para isto acontecer é necessario atualizar o nosso vagrantfile e subquentemente crair um script.
+
+este codigo que iremos adicionar nao pode ser global, tem de ser especifico para cada maquina por causa da ordem de instalaçao? explicar isto melhor, mas em essencia o codigo é gual e envez de repetirmos codigo criamos um script.
+
+
+ssh_setup.rb
+
+introduçao de como iremos explciar as coisas secçao por secçao
+
+secçao
+```bash
+def configure_ssh(vm, vm_name, ssh_key_path)
+  # Detect if it's the first or a subsequent boots
+  id_file = ".vagrant/machines/#{vm_name}/vmware_desktop/id"
+
+  if !File.exist?(id_file)
+    # First boot is allowed to use insecure key
+    vm.ssh.insert_key = true
+    vm.ssh.private_key_path = ["~/.vagrant.d/insecure_private_key"]
+  else
+    # Subsequent boots uses custom key
+    # Disable Vagrant's default insecure key insertion
+    vm.ssh.insert_key = false
+    # Paths to the private key
+    vm.ssh.private_key_path = [
+      "~/.vagrant.d/insecure_private_key",
+      ".vagrant/machines/#{vm_name}/vmware_desktop/private_key",
+      ssh_key_path
+    ]
+  end
+```
+
+
+
+explicaçao
+
+secçao
+```bash
+# Copy custom public SSH key to VM
+  vm.vm.provision "file",
+    source: "#{ssh_key_path}.pub",
+    destination: "/home/vagrant/.ssh/id_rsa.pub"
+```
+explicaçao
+
+secçao
+```
+
+```
+explicaçao
+
+
+o ficheiro final deve ser assim:
+```bash
+# Configures SSH keys for a Vagrant VM
+
+def configure_ssh(vm, vm_name, ssh_key_path)
+  # Detect if it's the first or a subsequent boots
+  id_file = ".vagrant/machines/#{vm_name}/vmware_desktop/id"
+
+  if !File.exist?(id_file)
+    # First boot is allowed to use insecure key
+    vm.ssh.insert_key = true
+    vm.ssh.private_key_path = ["~/.vagrant.d/insecure_private_key"]
+  else
+    # Subsequent boots uses custom key
+    # Disable Vagrant's default insecure key insertion
+    vm.ssh.insert_key = false
+    # Paths to the private key
+    vm.ssh.private_key_path = [
+      "~/.vagrant.d/insecure_private_key",
+      ".vagrant/machines/#{vm_name}/vmware_desktop/private_key",
+      ssh_key_path
+    ]
+  end
+
+  # Copy custom public SSH key to VM
+  vm.vm.provision "file",
+    source: "#{ssh_key_path}.pub",
+    destination: "/home/vagrant/.ssh/id_rsa.pub"
+    
+  # Set permissions/ownership
+  vm.vm.provision "shell", inline: <<-SHELL
+    mkdir -p /home/vagrant/.ssh
+    grep -qxF "$(cat /home/vagrant/.ssh/id_rsa.pub)" /home/vagrant/.ssh/authorized_keys || \
+      cat /home/vagrant/.ssh/id_rsa.pub >> /home/vagrant/.ssh/authorized_keys
+    chown -R vagrant:vagrant /home/vagrant/.ssh
+    chmod 700 /home/vagrant/.ssh
+    chmod 600 /home/vagrant/.ssh/authorized_keys
+  SHELL
+end
+```
+
+explicar o que acontece por ordem, mas resumido
+- .
+- .
+
+mostramos o boot da maquina e como usa uma insecura na primeira vez
+
+podemos apoenas fazer reload 
+```
+vagrant reload --provision
+```
+ou para ter certezas podemos destruir a maquina
+
+```
+vagrant halt
+vagrant up
+```
+
+mostrar como usa a nossa custom key
+```
+
+```
+
+falar do commando para fazer coneçao ssh à vm com a nossa custom key, se falhar é pq nao esta confugirada corretamente
+```
+ssh -i ~/.ssh/my_vagrant_key -p <port> vagrant@<machine_ip>
+```
+
+
+explicaçao
+
+o meu comando e output
+```
+
+```
+
+
+
+
 
 
 ___
