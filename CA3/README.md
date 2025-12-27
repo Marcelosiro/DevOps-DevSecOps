@@ -494,41 +494,49 @@ ___
 ___
 ##### Step 3: _Create provisioningAPP script_
 
+
 ___
-##### Step 4: Use a custom SSH key for a secure access
-explain what this will allow us to do
+##### Step 4: _Use a custom SSH key for a secure access_
+In this step, we will configure Vagrant to use a custom SSH key instead of relying solely on the default insecure key.
+
+The process will involve several key tasks:
+- Generating a custom SSH key pair and storing its path in an environment variable;
+- Updating the `Vagrantfile` to configure SSH access for each VM using a helper script;
+- Creating the `ssh_setup.rb` script to handle the provisioning of the custom key;
+- Testing the SSH connection to the VM's using the custom key to ensure everything works correctly.
+
+Before we dive into the tasks, it is important to understand how Vagrant manages SSH connections by default and how the first login is handled. This foundation will help explain why we should create our custom SSH key to improve both security and automation.
 
 ###### SSH connections
 
-explicar como a conecçao é feita às maquinas, o primeiro boot cria insecure key...
+SSH (Secure Shell) is the standard protocol for securely connecting to remote machines. In Vagrant, SSH is the primary channel for logging into a VM, running provisioning scripts, installing software, and managing configurations.
 
-points:
-1. as we did before, if we are managing a remote host or a fleet of remote hosts, the most common way to access them is over SSH
+SSH relies on a key pair: a private key stays on the client machine, while the corresponding public key is stored on the VM in the ~/.ssh/authorized_keys file. The VM only grants access if the client proves ownership of the matching private key.
 
-2. Vagrant has a single, well-known “insecure” key pair that many public boxes use for the very first SSH login
+By default, Vagrant boxes come with a well-known “insecure” key pair to simplify the first login. This allows Vagrant to automatically connect to the VM on the initial vagrant up without requiring manual configuration.
 
-3. Since Vagrant 1.7, the default behavior is to replace that key on first boot with a freshly generated per-VM key, so the insecure key is only for the initial handshake  
-   The private key is stored in the .vagrant/ directory under the project folder  
-   The public key is typically uploaded to the VM during the vagrant up process to the ~/.ssh/authorized_keys file
-First lest add information to our Vagrant
+Since Vagrant 1.7, this process has been enhanced for security:
+- On the first boot, Vagrant generates a unique per-VM key pair to replace the insecure key;
+- The private key is stored locally under the .vagrant/ directory in the project folder;
+- The corresponding public key is uploaded to the VM and appended to ~/.ssh/authorized_keys.
+
+This mechanism ensures that each VM has automated initial access, unique authentication for all subsequent logins, seamless integration with provisioning workflows, and isolation of VM credentials. Even if someone knows the default insecure key, it cannot be used after the first boot.
 
 ###### Custom SSH keys
+While Vagrant’s built-in system works well for simple setups, in professional or multi-developer environments we often need more control over access. Custom SSH keys allow us to:
+- Precisely control who can log in to each VM;
+- Ensure consistency across multi-VM setups;
+- Improve security and streamline automated workflows, including CI/CD pipelines.
 
-1. Since SSH opens access to a host, misconfiguration or default installations can lead to unauthorized access  
-2. Default settings are usually safe, but it’s important to know how to harden and automate SSH authentication  
-3. generating custom SSH keys in Vagrant is a best practice:
-- Improves overall security
-- Adds flexibility for multi-VM setups 
-- Enables seamless automation in development and CI workflows
+___
+To implement this, we will generate our own key pair and configure Vagrant to use it for all subsequent logins.
+>Tip: When prompted for a passphrase, you can leave it empty to allow Vagrant to connect automatically without prompting for a password, which is ideal for automated provisioning and frequent VM restarts during development.
 
-
-
-
-lets now start by generating our custom SSH key pair
+We will start by generating our custom SSH key pair using the following command:
 ```bash
 ssh-keygen -t rsa -b 4096 -f ~/.ssh/my_vagrant_key
 ```
-
+Here’s what each part of the command does:
 - `ssh-keygen` generates SSH public/private key pairs;
 - `-t rsa` specifies the key algorithm RSA public-key cryptography algorithm;
 - `-b 4096` defines key lethn to bits, the bigger the number, the more cryptographic strength of the key;
@@ -536,22 +544,86 @@ ssh-keygen -t rsa -b 4096 -f ~/.ssh/my_vagrant_key
 
 >Note: As computing power continues to grow, cryptographic keys that were once considered strong gradually lose their security margin. While 2048-bit RSA keys are still secure today, using 4096-bit keys significantly increases the computational effort required to break the key, providing stronger long-term protection.
 
+Next, we’ll set an environment variable with the absolute path to our custom SSH key. This lets Vagrant reference the key during provisioning, allowing any developer to run the project without modifying the `Vagrantfile`.
 
-As we discussed, during the first `vagrant up`, Vagrant uses its default insecure key to make the initial SSH connection to the VM to 
+To create the environment variable, we recommend you to revisit the **BLABLABLA** to ensure the path is set correctly for Vagrant.
 
-depois deste primeiro boot e quando a conecaçao da maquina é estabelecida é possivel instalar a nossa custom ssh key que acabmos de cirar, para isto acontecer é necessario atualizar o nosso vagrantfile e subquentemente crair um script.
+Add this to your file:
+```bash
+#Custom SSH key
+export SSH_KEY_PATH=~/path-to-the-file/my_vagrant_key
+```
+Make sure the variable is set with the command:
+```bash
+echo $SSH_KEY_PATH
+```
+___
+As we talked about, during the first `vagrant up`, Vagrant will use the default insecure key to establish the initial SSH connection. Once the VM is running, we can replace this key with our custom key.
 
-este codigo que iremos adicionar nao pode ser global, tem de ser especifico para cada maquina por causa da ordem de instalaçao? explicar isto melhor, mas em essencia o codigo é gual e envez de repetirmos codigo criamos um script.
+To do this, we update the `Vagrantfile` and use the helper script `ssh_setup.rb` to provision the key for each VM individually. The SSH setup cannot be global because:
+- Each VM must determine whether it is the first boot and if the insecure key is still present.
+- Only after the initial connection can the VM be provisioned with the custom public key and proper permissions.
+- Although the provisioning steps are identical for all VMs, placing the logic in a separate script avoids repeating code in the Vagrantfile.
+
+By centralizing the SSH setup logic in `ssh_setup.rb`, we can keep the `Vagrantfile` simple and easy to read. This approach also makes it easy for multiple developers to work with the project and for multiple VMs to share the same setup without duplicating code.
+___
+##### Vagrantfile
+
+The changes we make to the `Vagrantfile` can be broken down into three sections:
+
+###### Load the SSH helper
+We start by importing the helper script `ssh_setup.rb`, which contains the configure_ssh function. This should go right after defining the box:
+```bash
+Vagrant.configure("2") do |config|
+  config.vm.box = "bento/ubuntu-22.04"
+  
+    # Load the SSH helper
+  load "./ssh_setup.rb"
+```
+___
+###### Set the environment variable for the custom key
+Next, we tell Vagrant where to find our custom SSH key using an environment variable:
+```bash
+  # Environment variable for the custom SSH key
+  SSH_KEY = ENV["VAGRANT_SSH_KEY"]
+  raise "VAGRANT_SSH_KEY is not set" if SSH_KEY.nil? || SSH_KEY.empty?
+```
+Using an environment variable makes the setup flexible. As we talked, any developer can run the project on their machine without changing the `Vagrantfile`, if the variable is correctly setup.
+___
+###### Call the helper for each VM
+Finally, at the end of each VM’s configuration block, we call the configure_ssh function:
+```bash
+    # at the end of VM DB configuration
+    configure_ssh(db, "db", SSH_KEY)
+    # at the end of VM APP configuration
+    configure_ssh(app, "app", SSH_KEY)
+```
+For each VM, we provide the VM itself, its name and the path to the custom SSH key.  
+This guarantees that each VM handles its own SSH setup individually.
+
+The final `vagrantfile` should look like this:
+```
 
 
-ssh_setup.rb
 
-introduçao de como iremos explciar as coisas secçao por secçao
+```
+___
+#### ssh_setup.rb script
 
-secçao
+The `ssh_setup.rb` script contains a single function, configure_ssh.
+
+The `ssh_setup.rb` script will:
+1.	Detect if it’s the VM’s first boot.
+2.	Configure the VM to use the custom SSH key for future logins.
+3.	Set correct permissions and prevent duplicate entries in `authorized_keys`.
+
+Now we will see a section-by-section explanation of how the `ssh_setup.rb` script should be configured.
+___
+##### Detect first boot vs subsequent boots
+This step detects if it’s the VM’s first boot and uses the default key, switching to the custom key on later boots.
 ```bash
 def configure_ssh(vm, vm_name, ssh_key_path)
-  # Detect if it's the first or a subsequent boots
+  # Detect if it's the first or a subsequent boot
   id_file = ".vagrant/machines/#{vm_name}/vmware_desktop/id"
 
   if !File.exist?(id_file)
@@ -570,28 +642,47 @@ def configure_ssh(vm, vm_name, ssh_key_path)
     ]
   end
 ```
+Explanation:
+- `id_file` checks if the VM has been booted before by looking for a VMware ID file:
+  - If the file does not exist, this is the first boot, so Vagrant allows the use of the default insecure key to connect automatically;
+  - If the file exists, it is a subsequent boot, so the VM is configured to use our custom SSH key;
+- `vm.ssh.insert_key` controls whether Vagrant should automatically insert a new key.
 
-
-
-explicaçao
-
-secçao
+___
+##### Copy the public key to the VM
+This step sets up the VM so it will recognize and trust our custom key for all future SSH logins.
 ```bash
 # Copy custom public SSH key to VM
   vm.vm.provision "file",
     source: "#{ssh_key_path}.pub",
     destination: "/home/vagrant/.ssh/id_rsa.pub"
 ```
-explicaçao
+Explanation:
+- Copies the public SSH key we created onto the VM;
+- The key is placed temporarily as `id_rsa.pub`;
 
-secçao
+___
+##### Set permissions/ownership
+This step ensures our custom public key is installed correctly on the VM, avoids duplicates, and sets proper ownership and permissions for secure SSH access.
+```bash
+vm.vm.provision "shell", inline: <<-SHELL
+  mkdir -p /home/vagrant/.ssh
+  grep -qxF "$(cat /home/vagrant/.ssh/id_rsa.pub)" /home/vagrant/.ssh/authorized_keys || \
+    cat /home/vagrant/.ssh/id_rsa.pub >> /home/vagrant/.ssh/authorized_keys
+  chown -R vagrant:vagrant /home/vagrant/.ssh
+  chmod 700 /home/vagrant/.ssh
+  chmod 600 /home/vagrant/.ssh/authorized_keys
+SHELL
 ```
+Explanation:
+- `mkdir -p` ensures the `.ssh` directory exists  
+- `grep -qxF`... checks if the public key is already in `authorized_keys` to avoid adding it twice, if it isn’t there, it appends it to `authorized_keys.
+- `chown -R` sets the correct ownership so the vagrant user owns the `.ssh` folder and its contents. 
+- `chmod` applies secure permissions: 
+  - 700 for the `.ssh` directory;
+  - 600 for `authorized_keys`.
 
-```
-explicaçao
-
-
-o ficheiro final deve ser assim:
+The final `ssh_setup.rb` script should look like this:
 ```bash
 # Configures SSH keys for a Vagrant VM
 
@@ -631,52 +722,110 @@ def configure_ssh(vm, vm_name, ssh_key_path)
   SHELL
 end
 ```
+Summary of what the script does
+- Uses the insecure key for the first connection and switches to the custom key for all later boots.
+- Copies the public key to the VM for authentication.
+- Sets ownership and permissions to prevent unauthorized access.
 
-explicar o que acontece por ordem, mas resumido
-- .
-- .
+This structure allows reusable SSH configuration for multiple VMs while keeping the Vagrantfile clean.
 
-mostramos o boot da maquina e como usa uma insecura na primeira vez
+Finally, lets make the file executable.
+```
+chmod +x ssh_setup.rb
+```
+or add this to the first line of the file:
+```
+#!/usr/bin/env ruby
+```
+___
+Once the SSH setup is in place, the next step is to verify that everything works as expected.
 
-podemos apoenas fazer reload 
+If your VMs are already running, apply the new SSH configuration and provisioning steps with:
 ```
 vagrant reload --provision
 ```
-ou para ter certezas podemos destruir a maquina
+This command restarts the virtual machine and re-runs all provisioners, including the SSH setup.
 
+If the VMs are not yet created, or if we want to ensure a clean first and second boot sequence, we should run:
 ```
+vagrant up
+# after the VM is up and running
 vagrant halt
 vagrant up
 ```
+This process is important because we are testing the second boot not the first.
 
-mostrar como usa a nossa custom key
+If there is an issue with the SSH configuration, Vagrant will usually fail while trying to connect to the VM. A typical error looks like this:
+```bash
+vagrant reload --provision
+==> db: Attempting graceful shutdown of VM...
+    db: Guest communication could not be established! This is usually because
+    db: SSH is not running, the authentication information was changed,
+    db: or some other networking issue. Vagrant will force halt, if
+    db: capable.
+==> db: Stopping the VMware VM...
+==> db: Checking if box 'bento/ubuntu-22.04' version '202510.26.0' is up to date...
+==> db: Verifying vmnet devices are healthy...
+==> db: Preparing network adapters...
+==> db: Starting the VMware VM...
+==> db: Waiting for the VM to receive an address...
+==> db: Forwarding ports...
+    db: -- 8082 => 8082
+    db: -- 22 => 2222
+==> db: Waiting for machine to boot. This may take a few minutes...
+    db: SSH address: 127.0.0.1:2222
+    db: SSH username: vagrant
+    db: SSH auth method: private key
+    db: Warning: Authentication failure. Retrying...
+    db: Warning: Authentication failure. Retrying...
+    db: Warning: Authentication failure. Retrying...
+    ...
 ```
+f you see this error, it means that the VM started successfully, but Vagrant was unable to authenticate over SSH. In this case, you should verify that your SSH keys and configuration files are correct.
 
-```
-
-falar do commando para fazer coneçao ssh à vm com a nossa custom key, se falhar é pq nao esta confugirada corretamente
+If the VM starts successfully, we can manually confirm that the custom SSH key is working by connecting directly to it:
 ```
 ssh -i ~/.ssh/my_vagrant_key -p <port> vagrant@<machine_ip>
 ```
+Explanation:
+- `ssh` starts an SSH client connection;
+- `-i ~/.ssh/my_vagrant_key` tells SSH which private key to use for authentication;
+- `-p <port>` specifies the SSH port on the host machine;
+- `vagrant` is the username on the VM;
+- `<machine_ip>` is the IP address of the virtual machine.
+
+If your files are correctly configured, the output should look similar to the following:
+```bash
+ssh -i ~/.ssh/my_vagrant_key vagrant@192.168.56.10
+Welcome to Ubuntu 22.04.5 LTS (GNU/Linux 5.15.0-160-generic aarch64)
+
+ * Documentation:  https://help.ubuntu.com
+ * Management:     https://landscape.canonical.com
+ * Support:        https://ubuntu.com/pro
+
+ System information as of Wed Dec 24 05:43:01 AM UTC 2025
+
+  System load:  0.28               Processes:             235
+  Usage of /:   22.3% of 29.82GB   Users logged in:       0
+  Memory usage: 7%                 IPv4 address for eth0: 172.16.55.156
+  Swap usage:   0%
 
 
-explicaçao
+This system is built by the Bento project by Chef Software
+More information can be found at https://github.com/chef/bento
 
-o meu comando e output
+Use of this system is acceptance of the OS vendor EULA and License Agreements.
+Last login: Wed Dec 23 20:32:20 2025 from 192.168.56.1
 ```
+If the connection succeeds without asking for a password, the custom SSH key is correctly configured.
 
-```
-
-
-
-
-
-
-___
-#### Last considerations
+If you were able to connect, congratulations!  
+You have successfully set up secure, key-based access to the virtual machine, improving both security and control over who can access it.
 
 ___
 #### Summary of part 1 of CA3 - Vagrant with two VMs
+
+
 
 ___
 
@@ -688,13 +837,52 @@ introduction
 
 explain how there aren't many options capable of execution
 
+tipos diferentes de alternativas
+
+___
 ### Multipass
+Multipass is a command-line tool developed by Canonical for quickly create and manage full Linux virtual machines on Windows, macOS, and Linux. It provides real, isolated VMs without complex hypervisor configuration and supports resource allocation (CPU, memory, disk), basic networking, snapshots, and cloud-init for simple provisioning. Its main goal is to offer ready-to-use Linux environments with minimal setup.
 
-talk about the limitations of the tool, like application connection with browser
+When compared to Vagrant, Multipass takes a much simpler and more direct approach. Vagrant is built around a declarative Vagrantfile and supports multiple hypervisors, advanced provisioning, and multi-VM environments. Multipass, on the other hand, is more procedural: we launch a VM, connect to it, and configure it as needed. This makes Multipass faster to use, but less suited for complex setups involving many machines.
 
-### Terraform + AWS
+Multipass and Vagrant differ mainly in system support, configuration, and how virtual machines are managed:
+- Multipass is Linux-only and mainly uses Ubuntu images, resulting in a largely predefined environment. Vagrant supports more operating systems and greater flexibility;
+- System configuration is more flexible in Vagrant thanks to provisioning scripts, while Multipass keeps setup lightweight through cloud-init or manual configuration;
+- Managing multiple interconnected virtual machines is a core strength of Vagrant, Multipass is better suited for single VMs or small-scale setups;
+- Vagrant hides much of the underlying virtualization complexity, whereas Multipass offers a more direct and transparent VM workflow.
 
+Both tools rely on full virtualization with isolated virtual machines. Multipass sacrifices some of Vagrant’s flexibility and orchestration in favor of speed and simplicity, making it a practical choice for quickly working with Linux VMs.
+
+___
+### Terraform (with VM providers)
+Terraform is an open-source infrastructure-as-code tool that lets users define and manage virtual machines declaratively. Instead of creating VMs manually, we describe the desired state in configuration files, and Terraform automatically creates or updates them.
+
+A crucial point is that Terraform requires a provider, which determines how VMs are created and managed. For example:
+- a local provider like libvirt (KVM) creates full virtual machines on your own computer, similar to Vagrant or Lume.
+- a cloud provider like AWS launches EC2 instances, which are virtual servers in the cloud. These instances run entirely on AWS hardware, can scale up or down as needed, and allow you to work with cloud-based environments instead of local machines. The choice of provider shapes the workflow, features, and setup.
+
+As an alternative to Vagrant, Terraform focuses on automation, reproducibility, and scalability, rather than rapid local VM creation, allows full declarative control and orchestration of multiple VMs, networks, and storage, either locally or in the cloud.
+
+Comparing virtualization features both tools use full virtualization with isolated VMs. Terraform requires explicit setup but offers full control. Multi-VM orchestration is stronger in Terraform, and its flexibility depends on the provider: local providers act like Vagrant, while cloud providers enable scalable environments. Terraform is a practical choice for automated, reproducible, and potentially cloud-based VM workflows, though it requires more setup and learning.
+___
 ### Lume CTL
+
+Lume is a lightweight, command-line interface (CLI) virtualization tool that offers a more direct way to work with full virtual machines, instead of relying on a single, high-level virtualization framework. It relies on the host system’s native virtualization capabilities and provides direct control over the VM lifecycle.
+
+The main difference between Lume and Vagrant is how much abstraction it provides. Vagrant is designed to hide most of the complexity of virtualization. Using a declarative `Vagrantfile` and preconfigured boxes, it creates virtual machines that are immediately ready to use, which makes it very convenient for fast and reproducible development environments.  
+
+Lume, in contrast, treats virtual machines as real, independent systems, similar to creating a VM manually in a hypervisor. Users define CPU, memory, disk, and may handle the initial OS setup. This requires more involvement but gives greater transparency and control, ideal for learning, testing, or precise system configuration.
+
+This setup isn’t always required, as Lume supports pre-made VM images, letting users create machines quickly without manually installing an OS. This enables a workflow similar to Vagrant’s ready-to-run model while retaining Lume’s transparent virtualization approach. 
+
+From a virtualization perspective, both tools use full virtualization with isolated VMs. Vagrant offers broader platform support and stronger orchestration, while Lume emphasizes simplicity, speed, and tight host integration, making it a practical alternative for workflows that value direct control and clarity.
+
+___
+### VMware workshop
+
+
+___
+### Plumi
 
 ___
 ## Situations where virtualization tools might be used
@@ -704,9 +892,15 @@ ___
 
 ### Lume CTL
 
-### 
+But as a downside pre-made VM images unable the use o shared files, unless there's one with the option already created.
 
-###
+___
+### Multipass
+
+talk about the limitations of the tool, like application connection with browser
+
+
+### 
 
 ___
 # Chapter 3 - LUME
