@@ -1452,17 +1452,255 @@ With this setup, a single `vagrant up` command is enough to initialize the VM, i
 
 # Chapter 3 - Multipass
 
+Let’s now explore our alternative solution! For this class assignment, we opted for Canonical's Multipass as our alternative virtual machine manager.
+
+We will be using Multipass to achieve the objectives proposed in both parts of this assignment, highlighting any limitation we might encounter along the way.
+
 ## What is Multipass?
+
+Multipass is a lightweight VM manager designed to launch and manage Ubuntu instances with minimal configuration. Unlike traditional VM managers, Multipass comes bundled with a lightweight hypervisor driver (e.g., HyperKit on macOS, Hyper-V on Windows, or KVM on Linux), so you don’t need to install a separate hypervisor manually.
+
+The main goal of Multipass is to provide **quick, isolated, and reproducible Linux environments** for development and testing. You can launch an Ubuntu VM with a single command, manage its lifecycle, and run scripts inside it, all without worrying about low-level VM configuration.
+
+It is particularly useful for testing software in a clean Ubuntu environment or for running Linux-only applications on macOS or Windows.
+
+---
+
+### Quick Comparison: Vagrant vs Multipass
+
+| Feature | Vagrant | Multipass                                                                     |
+|---------|---------|-------------------------------------------------------------------------------|
+| Primary focus | Multi-VM environments, reproducible setups, provisioning | Quick Ubuntu VMs for development/testing                                      |
+| Configuration | Vagrantfile (IaC) | Command-line options / YAML (limited IaC)                                     |
+| Hypervisor | External provider required (VirtualBox, VMware, Hyper-V, etc.) | Built-in lightweight hypervisor (HyperKit, Hyper-V, KVM)                      |
+| OS support | Any OS supported by box | Ubuntu only                                                                   |
+| Provisioning | Extensive: shell, Ansible, Puppet, Chef, Docker, etc. | Limited: shell scripts only                                                   |
+| Ease of use | Medium (more setup) | Very easy (launch with a single command)                                      |
+| Best for | Complex multi-VM environments | Quick, isolated Ubuntu instances; multiple VMs possible but less feature-rich |
+
+___
 
 ## How does Multipass work?
 
+Similarly to Vagrant, the main role of Multipass is orchestration (in this case to lightweigh Ubuntu VMs). It creates, configures and manages virtual machines according to our specifications, while relying on its internal hypervisor to actually run the VMs.
+
+The flow of things would be similar to this:
+
+```
+Multipass -> Built-in Hypervisor -> Virtual Machine
+```
+
+___
+
 ### YAML configuration file
 
-## Main Multipass commands
+Multipass also supports cloud-init YAML provisioning, letting you declare VM setup steps in a declarative way, which can include installing packages, running scripts, and configuring users automatically when the VM boots.
+
+___
+
+#### YAML
+
+YAML (short for YAML Ain’t Markup Language) is a human-readable data serialization format. It’s widely used for configuration files because it’s simpler and cleaner than JSON or XML.
+
+YAML supports indentation to represent hierarchy (much like Python), lists, dictionaries (key-value pairs), strings, numbers and booleans.
+
+A quick example:
+
+```YAML
+name: vm
+image: ubuntu:22.04
+cpus: 2
+memory: 4G
+mounts:
+  - ./shared:/shared
+```
+
+___
+
+#### How is it used in Multipass
+
+Multipass can use YAML cloud-init files to automate VM configuration at launch. A cloud-init file is a configuration file used to automatically initialize and configure cloud instances or virtual machines when they first boot, and Multipass supports it. This will roughly play the same role as Vagrant's provisioning scripts.
+
+With a .yaml file we can declare a lot of different configurations for our VM.
+
+We can install packages:
+
+```YAML
+packages:
+  - git
+  - openjdk-17-jdk
+```
+
+Run scripts at first boot:
+
+```YAML
+runcmd:
+  - echo "Hello from Multipass VM"
+  - mkdir -p /shared
+```
+
+Set environment variables:
+
+```YAML
+write_files:
+  - path: /etc/profile.d/myenv.sh
+    content: |
+      export TOKEN=your_token_here
+```
+
+And even set up users:
+
+```YAML
+users:
+  - name: ubuntu
+    sudo: ['ALL=(ALL) NOPASSWD:ALL']
+    groups: sudo
+    shell: /bin/bash
+```
+
+After our YAML file is configured, we can provide it to the cloud-init when lauching a Multipass vm:
+
+```bash
+multipass launch -n vm --cloud-init cloud-config.yaml
+```
+
+Multipass reads the YAML and applies all instructions during the first boot of the VM. This is similar to how Vagrant uses provisioning scripts!
+
+The main difference is that Multipass has a more declarative approach, The emphasis is on what we want, not how to do it step by step. Vagrant, on the other hand, executes the provisioning scripts step-by-step, where the order of appearance of the scripts in the Vagrantfile matter.
+
+## Main Multipass Commands
+
+Now that we roughly know what Multipass let's check what it can do!
+
+Multipass includes commands for different types of VM management tasks:
+
+___
+
+#### Environment lifecycle
+
+These commands are handy to create, manage, and destroy VMs:
+
+- `multipass launch <image> --name <instance>`  
+  Creates and starts a VM with the given image and name.
+
+- `multipass stop <instance>`  
+  Powers off the VM gracefully.
+
+- `multipass restart <instance>`  
+  Restarts the VM.
+
+- `multipass delete <instance>`  
+  Deletes the VM but keeps the image cached.
+
+- `multipass purge`  
+  Deletes all stopped VMs permanently.
+
+---
+
+#### Access and interaction
+
+These commands give us easy access to the VM:
+
+- `multipass shell <instance>`  
+  SSH into the VM with no credentials needed.
+
+- `multipass exec <instance> -- <command>`  
+  Run a command inside the VM directly.
+
+- `multipass info <instance>`  
+  Shows configuration and status information of the VM.
+
+---
+
+#### Resource management
+
+These commands let us control the VM’s allocated hardware:
+
+- `--cpus <n>`  
+  Number of CPU cores assigned to the VM.
+
+- `--mem <size>`  
+  RAM assigned to the VM (e.g., 4G).
+
+- `--disk <size>`  
+  Disk size for the VM (e.g., 20G).
+
+These options are usually specified at launch, for example:
+
+    `multipass launch ubuntu:22.04 --name vm --cpus 4 --mem 4G --disk 20G`
+
+---
+
+#### Image management
+
+To manage VM images:
+
+- `multipass list` (or `multipass ls`)  
+  Lists all instances and their status.
+
+- `multipass find`  
+  Lists available cloud images.
+
+- `multipass delete <instance>` and `multipass purge`  
+  Removes instances and frees resources.
+
+---
+
+#### Version and help
+
+To check Multipass itself:
+
+- `multipass version`  
+  Shows installed Multipass version.
+
+- `multipass help`  
+  Shows general help and available commands.
 
 ## Installing and setting up Multipass
 
+For this assignment, we will be using Multipass as our VM manager. The first step is to [access the Multipass website](https://multipass.run/) and follow the instructions for your operating system.
+
+On macOS, the simplest way to install Multipass is using Homebrew:
+
+```bash
+brew install --cask multipass
+```
+
+After installation, confirm that Multipass is working by running:
+
+```bash
+multipass version
+```
+
+```
+multipass   1.16.1+mac
+multipassd  1.16.1+mac
+```
+
+This shows that we have both the command line client (multipass) as well as the background daemon (multipassd) that handles the actual VM lifecycle (starts, stops, manages the hypervisor, etc).
+
+Success! Multipass comes with a lightweight hypervisor built in (HyperKit on macOS), so there’s no need to install an extra provider. We are ready to start creating VMs!
+
+___
+
 ## A typical Multipass project layout
+
+A typical Multipass project layout is even simpler than Vagrant. The core requirement is usually a **cloud-init YAML file** that defines how the VM should be configured.
+
+We can also have additional shell scripts for provisioning or VM lifecycle management, and a folder on the host to share with the VM if needed. A simple project layout might look like this:
+
+```bash
+my-multipass-project/
+│
+├── cloud-init.yaml                          # Main VM configuration and provisioning
+├── up.sh                                    # Optional additional shell script (to start the VM for ex)
+├── additionalScript2.sh                     # Optional additional shell script
+├── shared                                   # Optional shared folder between VM and host
+```
+
+Multipass takes care of creating the VM, applying the cloud-init configuration, and mounting the shared folders. 
+
+This allows, like Vagrant, for a simple and elegant IaC process. It provides us with fully configured VMs with minimal effort.
 
 ## Using Multipass to set up a virtualized development environment in one VM
 
