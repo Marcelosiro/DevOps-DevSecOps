@@ -2196,7 +2196,7 @@ ___
 
 With the VMs fully configured and both the application and database set up, it’s time to make sure everything is working as expected.
 
-We’ll do this by carefully observing the output messages and echo statements from the provisioning scripts. These messages give us a clear view of the setup progress and help spot any issues early.
+We’ll do this by carefully observing the output messages and echo statements from the provisioning scripts. These messages will give us a clear view of the setup progress and help spot any issues.
 
 To start, let's bring up the environment:
 ```
@@ -2691,9 +2691,7 @@ This chapter will provide a broader view of the options available, highlighting 
 ___
 ## Alternative virtualization tools compared to Vagrant
 
-Virtualization tools evolved as development environments became more complex, requiring reliable, isolated virtual machines for testing, development, and deployment. Early tools offered basic VM management, but growing projects demanded more automation, reproducibility, and flexibility.
-
-Vagrant, introduced in 2010, simplified VM creation with preconfigured boxes and an easy workflow. Since then, alternative tools have appeared, each offering different trade-offs in automation, visibility, orchestration, and platform support, giving developers options suited to their needs.
+The success and simplicity of Vagrant sparked the development of alternative virtualization tools, as developers sought solutions tailored to different needs.
 
 These alternative virtualization tools can be grouped into a few types, each with different strengths:
 - **Developer-focused VM tools**, like Multipass or Lume, prioritize speed and simplicity, letting developers quickly create isolated VMs with minimal setup;
@@ -2777,26 +2775,72 @@ Both rely on full virtualization, but Proxmox VE trades Vagrant’s simplicity f
 ___
 ## Situations where virtualization tools might be used
 
+| Tool                   | Type                               | Scope         | Automation Level       | Multi-VM Support | VM Setup Style                                | Best Use Case                                             |
+|------------------------|------------------------------------|---------------|------------------------|------------------|-----------------------------------------------|-----------------------------------------------------------|
+| **Vagrant**            | Developer VM tool                  | Local         | High, declarative      | Strong, built-in | Preconfigured boxes with provisioning scripts | Reproducible local development and multi-VM environments  |
+| **Lume**               | Developer VM tool                  | Local         | Medium                 | Limited, manual  | Manual VM creation or pre-made images         | Learning virtualization, testing, fine-grained VM control |
+| **Multipass**          | Developer VM tool                  | Local         | Low–Medium             | Limited          | Prebuilt Linux (Ubuntu) images                | Quickly launching simple Linux VMs                        |
+| **Terraform**          | Infrastructure automation          | Local / Cloud | Very High, declarative | Very strong      | Provider-based VM definitions                 | Automated, reproducible, and scalable VM infrastructures  |
+| **VMware Workstation** | Desktop hypervisor                 | Local         | Low                    | Manual           | Fully manual VM configuration                 | OS testing, labs, and detailed VM experimentation         |
+| **oVirt**              | Enterprise virtualization platform | VM clusters   | High                   | Very strong      | Centralized cluster orchestration             | Enterprise or academic lab VM management                  |
+| **Proxmox VE**         | Enterprise virtualization platform | VM clusters   | High                   | Very strong      | Web-based VM and cluster orchestration        | Managing clustered VMs in labs or data centers            |
+
 ___
 ## Design of solutions with alternative virtualization tools
 
-In this section, we’ll look at three different type of virtualization tool, to see how they could handle the class assignment. The focus will be on how these tools create, configure, and manage virtual machines in practice.
+This section explores three types of virtualization tools, focusing on how they create, configure, and manage VMs for the class assignment. We will highlight the implementation steps and note any simplifications or limitations:
 
-### Lume CTL
-
-But as a downside pre-made VM images unable the use o shared files, unless there's one with the option already created.
-
-___
 ### Multipass
 
-talk about the limitations of the tool, like application connection with browser
+- Part 1
+  - Initialization: VMs are created via multipass launch using the CLI;
+  - Provisioning & dependencies: Scripts are required to install Java, Git, and H2, as Multipass does not support declarative package installation.
+  - Host–VM interaction & persistence: Port forwarding and folder mounts (--mount) provide connectivity and persistence;
+  - Repository & build: Scripts clone the project repository and compile/run the Spring Boot application.
 
+- Part 2
+  - VM setup & orchestration: Dependencies between DB and app VMs are enforced manually via scripts;
+  - DB & app provisioning: Scripts install H2 and other dependencies, clone the repository, and start services in order;
+  - SSH configuration: Multipass provides a default key, custom keys must be transferred manually.
+
+Using Multipass, almost all provisioning and orchestration requires scripts, and persistence is limited to mounted host folders.
+___
+### Terraform + provider
+
+- Part 1
+  - Initialization: `terraform init` sets up providers and prepares the environment;
+  - Provisioning & dependencies: Remote exec scripts install Java, Git, and H2 only if the VM image does not already include them;
+  - Host–VM interaction: Networking and port forwarding are defined in Terraform, folder syncing is optional and is skipped here;
+  - Build & execution: Scripts compile and run the Spring Boot app, since Terraform does not manage runtime processes.
+  
+- Part 2
+  - VM setup & orchestration: App and DB VMs are defined with `depends_on`, simple health checks makes sure the app waits for the DB;
+  - Provisioning: Scripts handle missing dependencies, clone the repository, and start services, only if not already preconfigured;
+  - SSH configuration: Custom SSH keys are applied via Terraform resources and a small helper script.
+
+With Terraform, persistent storage is optional if the VM image provides it, folder sync is skipped, and repository cloning is integrated into provisioning.
+___
+### oVirt
+
+- Part 1
+  - Initialization: VMs are created from templates using the CLI or REST API;
+  - Provisioning & dependencies: `Cloud-init` can install packages automatically, scripts are only needed for more complex tasks;
+  - Host–VM interaction & persistence: Bridged networking provides connectivity, persistent disks handle storage, and folder sharing can be added via NFS or SMB if needed;
+  - Repository & build: `Cloud-init` or SSH scripts can clone the project and build/run the Spring Boot app.
+  
+- Part 2
+  - VM setup & orchestration: CLI commands control VM startup order and dependencies, no extra scripts are needed;
+  - DB & app provisioning: `Cloud-init` handles installing and starting H2, dependencies, and the application, optional scripts can handle non-standard tasks;
+  - SSH configuration: Keys are injected at VM creation, updates afterward must be manual.
+
+Using oVirt, persistent storage comes with templates, folder sync is optional, and repository cloning can be integrated into provisioning, simplifying the workflow.
 
 ___
-###
+This section gave us a clear overview of how different virtualization tools can handle the creation, configuration, and management of virtual machines for our class assignment.
 
+In the next chapter, we will focus on one of these tools and apply it.
 
-
+___
 # Chapter 3 - Multipass
 
 Let’s now explore our alternative solution! For this class assignment, we opted for Canonical's Multipass as our alternative virtual machine manager.
@@ -2815,15 +2859,15 @@ It is particularly useful for testing software in a clean Ubuntu environment or 
 
 ### Quick Comparison: Vagrant vs Multipass
 
-| Feature | Vagrant | Multipass                                                                     |
-|---------|---------|-------------------------------------------------------------------------------|
-| Primary focus | Multi-VM environments, reproducible setups, provisioning | Quick Ubuntu VMs for development/testing                                      |
-| Configuration | Vagrantfile (IaC) | Command-line options / YAML (limited IaC)                                     |
-| Hypervisor | External provider required (VirtualBox, VMware, Hyper-V, etc.) | Built-in lightweight hypervisor (HyperKit, Hyper-V, KVM)                      |
-| OS support | Any OS supported by box | Ubuntu only                                                                   |
-| Provisioning | Extensive: shell, Ansible, Puppet, Chef, Docker, etc. | Limited: shell scripts only                                                   |
-| Ease of use | Medium (more setup) | Very easy (launch with a single command)                                      |
-| Best for | Complex multi-VM environments | Quick, isolated Ubuntu instances; multiple VMs possible but less feature-rich |
+| Feature       | Vagrant                                                        | Multipass                                                                     |
+|---------------|----------------------------------------------------------------|-------------------------------------------------------------------------------|
+| Primary focus | Multi-VM environments, reproducible setups, provisioning       | Quick Ubuntu VMs for development/testing                                      |
+| Configuration | Vagrantfile (IaC)                                              | Command-line options / YAML (limited IaC)                                     |
+| Hypervisor    | External provider required (VirtualBox, VMware, Hyper-V, etc.) | Built-in lightweight hypervisor (HyperKit, Hyper-V, KVM)                      |
+| OS support    | Any OS supported by box                                        | Ubuntu only                                                                   |
+| Provisioning  | Extensive: shell, Ansible, Puppet, Chef, Docker, etc.          | Limited: shell scripts only                                                   |
+| Ease of use   | Medium (more setup)                                            | Very easy (launch with a single command)                                      |
+| Best for      | Complex multi-VM environments                                  | Quick, isolated Ubuntu instances; multiple VMs possible but less feature-rich |
 
 ___
 
