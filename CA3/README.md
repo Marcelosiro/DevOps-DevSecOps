@@ -457,46 +457,231 @@ explicar que o comandos podem ser usamos para maquinas especificas
 
 
 #### Analysis of the problem
+This part of the assignment focuses on setting up a virtual environment with Vagrant, creating two separate VMs: one that hosts the Spring Boot application (app) and another that runs the H2 database (db). This setup mirrors a real-world scenario where applications and databases run on different machines, allowing exploration of inter-service communication, dependency management, and service orchestration.
 
-The goal of Part 2 of this assignment is to use Vagrant to setup a virtual environment with two VMs to execute the Gradle version of the Building REST services with Spring application
+>Note: We did a deep analysis and work on Spring Boot and Rest service on our previous assignment, but just as a quick reminder:  Spring Boot is a framework that simplifies building and running Java applications by providing embedded servers, automatic configuration, and pre-packaged dependencies. In this project, it hosts a REST service, which exposes application functionality over HTTP endpoints, allowing clients to interact with resources without directly accessing the database.
 
-One VM should host the Spring application (app), while the other should host the H2 database (db)
+By default, Spring Boot connects to an in-memory database. To simulate a more realistic scenario, the H2 database runs in server mode, and the Spring application connects as a client via JDBC. The application VM only starts once the database is fully up and running, ensuring reliable connectivity.
 
-Ensure that you use custom SSH keys for a secure access
+Resource management is also important: each VM is allocated sufficient CPU, memory, and disk space to run smoothly without performance issues. These resources are configured in the Vagrantfile according to the provider.
 
+Finally, custom SSH keys are used to provide controlled, secure access to each VM, reducing the risk of unauthorized connections while supporting automated workflows and collaboration among multiple developers.
 
+___
+With a clear understanding of the problem, we can now move on to designing the solution!
+___
 
 #### Design of the solution
+Let’s break down the requested task and our workflow into smaller parts, focusing on how to set up, configure, and orchestrate the two VMs that will host the Spring Boot application and the H2 database.
 
-the files created
-health checks to 
-use echos to help with debug
+> At this point we will assume that every new part of this class assignment will be managed in Git with its own branch, and we won't cover extended information about Git management.
 
+For ease of implementation, we decided to divide the development of this assignment into several steps. We used GitHub's issues tool to create tasks and allocate them between the collaborators.
+
+For this section of the assignment, the issues will include:
+1. `Vagrantfile` setup and VM definition:
+   1. Set up two VMs: one for the Spring Boot application (app) and one for the H2 database (db), allocating sufficient CPU, memory, and disk resources to ensure smooth operation;
+   2. Configure private networking and port forwarding to allow both internal VM communication and external access from the host machine;
+   3. Introduce health checks so that the application VM only starts after the database VM is fully up and ready, guaranteeing reliable connectivity.
+2. Database VM provisioning:
+   1. Create `provisioningDB` script;
+   2. Automate the installation of dependencies and setup of the H2 database; 
+   3. Start the database in server mode and confirm that it is ready to accept connections.
+3. Application VM provisioning:
+   1. Create `provisioningDB` script; 
+   2. Automate the installation of dependencies for the application VM; 
+   3. Clone or update the project repository, ensure correct environment configuration, and start the Spring Boot application only after the database is ready.
+4. Secure SSH access configuration with custom SSH keys:
+  - Generate a secure SSH key pair and store its path in an environment variable for easy reuse;
+  - Update the `Vagrantfile` to configure SSH access for each VM, replacing default keys with the custom key;
+  - Create the `ssh_setup.rb` script to manage the provisioning of the custom key access for all VMs.
+
+Having outlined the strategy, our focus now shifts to implement the proposed solution.
 ___
 #### Implementation
 
-___
-##### Step 1: Configure VagrantFile 
+##### Step 1: _Vagrantfile setup and VM definition_ 
 
 explciar o que pretendemos com o vagrant file
 
+```bash
+Vagrant.configure("2") do |config|
+  # Base box
+  config.vm.box = "bento/ubuntu-22.04"
+```
+
+VM db
+```bash
+config.vm.define "db" do |db|
+db.vm.hostname = "database"
+db.vm.network "private_network", ip: "192.168.56.10"
+
+    # VMware resources
+    db.vm.provider :vmware_desktop do |vmware|
+      vmware.memory = 4096
+      vmware.cpus = 2
+      vmware.vmx["displayName"] = "DatabaseVM"
+    end
+```
+
+```bash
+db.vm.network "forwarded_port", guest: 8082, host: 8082, auto_correct: true
+    db.vm.synced_folder "./shared", "/shared"
+    db.vm.provision "shell", path: "provisioningDB.sh"
+  end
+```
+
+VM app
+```bash
+# VM APP
+config.vm.define "app" do |app|
+app.vm.hostname = "webserver"
+app.vm.network "private_network", ip: "192.168.56.11"
+
+    # VMware resources
+    app.vm.provider :vmware_desktop do |vmware|
+      vmware.memory = 2048
+      vmware.cpus = 4
+      vmware.vmx["displayName"] = "AppVM"
+    end
+```
+
+```bash
+app.vm.network "forwarded_port", guest: 8080, host: 8080
+app.vm.provision "shell", path: "provisioningAPP.sh", env: { "TOKEN" => ENV["TOKEN"] }
+end
+```
+
+Our `vagrantfile` should look like this:
+```bash
+# -*- mode: ruby -*-
+# vi: set ft=ruby :
+
+# All Vagrant configuration is done below. The "2" in Vagrant.configure
+# configures the configuration version (we support older styles for
+# backwards compatibility). Please don't change it unless you know what
+# you're doing.
+
+Vagrant.configure("2") do |config|
+  # Base box
+  config.vm.box = "bento/ubuntu-22.04"
+
+  # VM DB
+  config.vm.define "db" do |db|
+    db.vm.hostname = "database"
+    db.vm.network "private_network", ip: "192.168.56.10"
+
+    # VMware resources
+    db.vm.provider :vmware_desktop do |vmware|
+      vmware.memory = 4096
+      vmware.cpus = 2
+      vmware.vmx["displayName"] = "DatabaseVM"
+    end
+
+    db.vm.network "forwarded_port", guest: 8082, host: 8082, auto_correct: true
+    db.vm.synced_folder "./shared", "/shared"
+    db.vm.provision "shell", path: "provisioningDB.sh"
+  end
+
+  # VM APP
+  config.vm.define "app" do |app|
+    app.vm.hostname = "webserver"
+    app.vm.network "private_network", ip: "192.168.56.11"
+
+    # VMware resources
+    app.vm.provider :vmware_desktop do |vmware|
+      vmware.memory = 2048
+      vmware.cpus = 4
+      vmware.vmx["displayName"] = "AppVM"
+    end
+
+    app.vm.network "forwarded_port", guest: 8080, host: 8080
+    app.vm.provision "shell", path: "provisioningAPP.sh", env: { "TOKEN" => ENV["TOKEN"] }
+  end
+
+  # The most common configuration options are documented and commented below.
+  # For a complete reference, please see the online documentation at
+  # https://docs.vagrantup.com.
+
+  # Every Vagrant development environment requires a box. You can search for
+  # boxes at https://vagrantcloud.com/search.
+  # config.vm.box = "base"
+
+  # Disable automatic box update checking. If you disable this, then
+  # boxes will only be checked for updates when the user runs
+  # `vagrant box outdated`. This is not recommended.
+  # config.vm.box_check_update = false
+
+  # Create a forwarded port mapping which allows access to a specific port
+  # within the machine from a port on the host machine. In the example below,
+  # accessing "localhost:8080" will access port 80 on the guest machine.
+  # NOTE: This will enable public access to the opened port
+  # config.vm.network "forwarded_port", guest: 80, host: 8080
+
+  # Create a forwarded port mapping which allows access to a specific port
+  # within the machine from a port on the host machine and only allow access
+  # via 127.0.0.1 to disable public access
+  # config.vm.network "forwarded_port", guest: 80, host: 8080, host_ip: "127.0.0.1"
+
+  # Create a private network, which allows host-only access to the machine
+  # using a specific IP.
+  # config.vm.network "private_network", ip: "192.168.33.10"
+
+  # Create a public network, which generally matched to bridged network.
+  # Bridged networks make the machine appear as another physical device on
+  # your network.
+  # config.vm.network "public_network"
+
+  # Share an additional folder to the guest VM. The first argument is
+  # the path on the host to the actual folder. The second argument is
+  # the path on the guest to mount the folder. And the optional third
+  # argument is a set of non-required options.
+  # config.vm.synced_folder "../data", "/vagrant_data"
+
+  # Disable the default share of the current code directory. Doing this
+  # provides improved isolation between the vagrant box and your host
+  # by making sure your Vagrantfile isn't accessible to the vagrant box.
+  # If you use this you may want to enable additional shared subfolders as
+  # shown above.
+  # config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  # Provider-specific configuration so you can fine-tune various
+  # backing providers for Vagrant. These expose provider-specific options.
+  # Example for VirtualBox:
+  #
+  # config.vm.provider "virtualbox" do |vb|
+  #   # Display the VirtualBox GUI when booting the machine
+  #   vb.gui = true
+  #
+  #   # Customize the amount of memory on the VM:
+  #   vb.memory = "1024"
+  # end
+  #
+  # View the documentation for the provider you are using for more
+  # information on available options.
+
+  # Enable provisioning with a shell script. Additional provisioners such as
+  # Ansible, Chef, Docker, Puppet and Salt are also available. Please see the
+  # documentation for more information about their specific syntax and use.
+  # config.vm.provision "shell", inline: <<-SHELL
+  #   apt-get update
+  #   apt-get install -y apache2
+  # SHELL
+end
+```
 
 
-
+___
+##### Step 2: _Database VM provisioning_
 
 
 
 ___
-##### Step 2: _Create provisioningDB script_
-
-
-
-___
-##### Step 3: _Create provisioningAPP script_
+##### Step 3: _Application VM provisioning_
 
 
 ___
-##### Step 4: _Use a custom SSH key for a secure access_
+##### Step 4: _Secure SSH access configuration with custom SSH keys_
 In this step, we will configure Vagrant to use a custom SSH key instead of relying solely on the default insecure key.
 
 The process will involve several key tasks:
@@ -601,11 +786,135 @@ Finally, at the end of each VM’s configuration block, we call the configure_ss
 For each VM, we provide the VM itself, its name and the path to the custom SSH key.  
 This guarantees that each VM handles its own SSH setup individually.
 
-The final `vagrantfile` should look like this:
-```
+Our `vagrantfile` should look like this:
+```bash
+# -*- mode: ruby -*-
+# vi: set ft=ruby :
 
+# All Vagrant configuration is done below. The "2" in Vagrant.configure
+# configures the configuration version (we support older styles for
+# backwards compatibility). Please don't change it unless you know what
+# you're doing.
 
+Vagrant.configure("2") do |config|
+  # Base box
+  config.vm.box = "bento/ubuntu-22.04"
 
+  # Load SSH helper
+  load "./ssh_setup.rb"
+
+  # Custom SSH key from env variable
+  SSH_KEY = ENV["SSH_KEY_PATH"]
+  raise "SSH_KEY_PATH is not set" if SSH_KEY.nil? || SSH_KEY.empty?
+
+  # VM DB
+  config.vm.define "db" do |db|
+    db.vm.hostname = "database"
+    db.vm.network "private_network", ip: "192.168.56.10"
+
+    # VMware resources
+    db.vm.provider :vmware_desktop do |vmware|
+      vmware.memory = 4096
+      vmware.cpus = 2
+      vmware.vmx["displayName"] = "DatabaseVM"
+    end
+
+    db.vm.network "forwarded_port", guest: 8082, host: 8082, auto_correct: true
+    db.vm.synced_folder "./shared", "/shared"
+    db.vm.provision "shell", path: "provisioningDB.sh"
+
+    # Setup custom SSH
+    configure_ssh(db, "db", SSH_KEY)
+  end
+
+  # VM APP
+  config.vm.define "app" do |app|
+    app.vm.hostname = "webserver"
+    app.vm.network "private_network", ip: "192.168.56.11"
+
+    # VMware resources
+    app.vm.provider :vmware_desktop do |vmware|
+      vmware.memory = 2048
+      vmware.cpus = 4
+      vmware.vmx["displayName"] = "AppVM"
+    end
+
+    app.vm.network "forwarded_port", guest: 8080, host: 8080
+    app.vm.provision "shell", path: "provisioningAPP.sh", env: { "TOKEN" => ENV["TOKEN"] }
+
+    # Setup custom SSH
+    configure_ssh(app, "app", SSH_KEY)
+  end
+
+  # The most common configuration options are documented and commented below.
+  # For a complete reference, please see the online documentation at
+  # https://docs.vagrantup.com.
+
+  # Every Vagrant development environment requires a box. You can search for
+  # boxes at https://vagrantcloud.com/search.
+  # config.vm.box = "base"
+
+  # Disable automatic box update checking. If you disable this, then
+  # boxes will only be checked for updates when the user runs
+  # `vagrant box outdated`. This is not recommended.
+  # config.vm.box_check_update = false
+
+  # Create a forwarded port mapping which allows access to a specific port
+  # within the machine from a port on the host machine. In the example below,
+  # accessing "localhost:8080" will access port 80 on the guest machine.
+  # NOTE: This will enable public access to the opened port
+  # config.vm.network "forwarded_port", guest: 80, host: 8080
+
+  # Create a forwarded port mapping which allows access to a specific port
+  # within the machine from a port on the host machine and only allow access
+  # via 127.0.0.1 to disable public access
+  # config.vm.network "forwarded_port", guest: 80, host: 8080, host_ip: "127.0.0.1"
+
+  # Create a private network, which allows host-only access to the machine
+  # using a specific IP.
+  # config.vm.network "private_network", ip: "192.168.33.10"
+
+  # Create a public network, which generally matched to bridged network.
+  # Bridged networks make the machine appear as another physical device on
+  # your network.
+  # config.vm.network "public_network"
+
+  # Share an additional folder to the guest VM. The first argument is
+  # the path on the host to the actual folder. The second argument is
+  # the path on the guest to mount the folder. And the optional third
+  # argument is a set of non-required options.
+  # config.vm.synced_folder "../data", "/vagrant_data"
+
+  # Disable the default share of the current code directory. Doing this
+  # provides improved isolation between the vagrant box and your host
+  # by making sure your Vagrantfile isn't accessible to the vagrant box.
+  # If you use this you may want to enable additional shared subfolders as
+  # shown above.
+  # config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  # Provider-specific configuration so you can fine-tune various
+  # backing providers for Vagrant. These expose provider-specific options.
+  # Example for VirtualBox:
+  #
+  # config.vm.provider "virtualbox" do |vb|
+  #   # Display the VirtualBox GUI when booting the machine
+  #   vb.gui = true
+  #
+  #   # Customize the amount of memory on the VM:
+  #   vb.memory = "1024"
+  # end
+  #
+  # View the documentation for the provider you are using for more
+  # information on available options.
+
+  # Enable provisioning with a shell script. Additional provisioners such as
+  # Ansible, Chef, Docker, Puppet and Salt are also available. Please see the
+  # documentation for more information about their specific syntax and use.
+  # config.vm.provision "shell", inline: <<-SHELL
+  #   apt-get update
+  #   apt-get install -y apache2
+  # SHELL
+end
 ```
 ___
 #### ssh_setup.rb script
@@ -629,17 +938,13 @@ def configure_ssh(vm, vm_name, ssh_key_path)
   if !File.exist?(id_file)
     # First boot is allowed to use insecure key
     vm.ssh.insert_key = true
-    vm.ssh.private_key_path = ["~/.vagrant.d/insecure_private_key"]
   else
     # Subsequent boots uses custom key
     # Disable Vagrant's default insecure key insertion
     vm.ssh.insert_key = false
     # Paths to the private key
     vm.ssh.private_key_path = [
-      "~/.vagrant.d/insecure_private_key",
-      ".vagrant/machines/#{vm_name}/vmware_desktop/private_key",
-      ssh_key_path
-    ]
+      vm.ssh.private_key_path = File.expand_path(ssh_key_path)
   end
 ```
 Explanation:
@@ -655,11 +960,11 @@ This step sets up the VM so it will recognize and trust our custom key for all f
 # Copy custom public SSH key to VM
   vm.vm.provision "file",
     source: "#{ssh_key_path}.pub",
-    destination: "/home/vagrant/.ssh/id_rsa.pub"
+    destination: "/home/vagrant/.ssh/custom_vagrant_key.pub"
 ```
 Explanation:
 - Copies the public SSH key we created onto the VM;
-- The key is placed temporarily as `id_rsa.pub`;
+- The key is placed temporarily as `custom_vagrant_key.pub`;
 
 ___
 ##### Set permissions/ownership
@@ -667,8 +972,8 @@ This step ensures our custom public key is installed correctly on the VM, avoids
 ```bash
 vm.vm.provision "shell", inline: <<-SHELL
   mkdir -p /home/vagrant/.ssh
-  grep -qxF "$(cat /home/vagrant/.ssh/id_rsa.pub)" /home/vagrant/.ssh/authorized_keys || \
-    cat /home/vagrant/.ssh/id_rsa.pub >> /home/vagrant/.ssh/authorized_keys
+  grep -qxF "$(cat /home/vagrant/.ssh/custom_vagrant_key.pub)" /home/vagrant/.ssh/authorized_keys || \
+      cat /home/vagrant/.ssh/custom_vagrant_key.pub >> /home/vagrant/.ssh/authorized_keys
   chown -R vagrant:vagrant /home/vagrant/.ssh
   chmod 700 /home/vagrant/.ssh
   chmod 600 /home/vagrant/.ssh/authorized_keys
@@ -693,29 +998,25 @@ def configure_ssh(vm, vm_name, ssh_key_path)
   if !File.exist?(id_file)
     # First boot is allowed to use insecure key
     vm.ssh.insert_key = true
-    vm.ssh.private_key_path = ["~/.vagrant.d/insecure_private_key"]
   else
     # Subsequent boots uses custom key
     # Disable Vagrant's default insecure key insertion
     vm.ssh.insert_key = false
     # Paths to the private key
     vm.ssh.private_key_path = [
-      "~/.vagrant.d/insecure_private_key",
-      ".vagrant/machines/#{vm_name}/vmware_desktop/private_key",
-      ssh_key_path
-    ]
+      vm.ssh.private_key_path = File.expand_path(ssh_key_path)
   end
 
   # Copy custom public SSH key to VM
   vm.vm.provision "file",
     source: "#{ssh_key_path}.pub",
-    destination: "/home/vagrant/.ssh/id_rsa.pub"
+    destination: "/home/vagrant/.ssh/custom_vagrant_key.pub"
     
   # Set permissions/ownership
   vm.vm.provision "shell", inline: <<-SHELL
     mkdir -p /home/vagrant/.ssh
-    grep -qxF "$(cat /home/vagrant/.ssh/id_rsa.pub)" /home/vagrant/.ssh/authorized_keys || \
-      cat /home/vagrant/.ssh/id_rsa.pub >> /home/vagrant/.ssh/authorized_keys
+    grep -qxF "$(cat /home/vagrant/.ssh/custom_vagrant_key.pub)" /home/vagrant/.ssh/authorized_keys || \
+      cat /home/vagrant/.ssh/custom_vagrant_key.pub >> /home/vagrant/.ssh/authorized_keys
     chown -R vagrant:vagrant /home/vagrant/.ssh
     chmod 700 /home/vagrant/.ssh
     chmod 600 /home/vagrant/.ssh/authorized_keys
