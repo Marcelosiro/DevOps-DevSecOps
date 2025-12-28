@@ -12,7 +12,6 @@ H2_JAR="/opt/h2-${H2_VERSION}.jar"
 
 if [ ! -f "$H2_JAR" ]; then
   wget -q "https://repo1.maven.org/maven2/com/h2database/h2/${H2_VERSION}/h2-${H2_VERSION}.jar" -O "$H2_JAR"
-  #chown root:root "$H2_JAR"
 fi
 
 echo "Starting H2 TCP server + Web Console..."

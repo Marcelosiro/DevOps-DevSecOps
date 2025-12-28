@@ -28,8 +28,7 @@ else
   git clone "$REPO" "$REPO_DIR"
 fi
 
-# Ensure correct ownership
-#chown -R vagrant:vagrant "$REPO_DIR"
+# Move to correct folder and branch
 cd "$REPO_DIR/CA2/CA2-part2"
 git switch CA3-part2
 
@@ -56,10 +55,9 @@ done
 
 echo "Database is UP!"
 
-# Start Spring Boot app
+# Start Spring Boot app (with silenced output)
 echo "Starting REST services with Spring Boot in the background..."
-nohup ./gradlew bootrun --quiet \
-  > spring.log 2>&1 &
+./gradlew bootRun --quiet > /dev/null 2>&1 &
 
 # Verify Spring Boot app is running
 APP_URL="http://localhost:8080/employees"
