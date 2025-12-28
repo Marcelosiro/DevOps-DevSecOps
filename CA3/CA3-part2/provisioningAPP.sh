@@ -33,6 +33,9 @@ fi
 cd "$REPO_DIR/CA2/CA2-part2"
 git switch CA3-part2
 
+# Stop any existing Gradle processes
+sudo pkill -f "bootRun" || true
+
 # Wait for database
 DB_HOST=192.168.56.10
 DB_PORT=9092
