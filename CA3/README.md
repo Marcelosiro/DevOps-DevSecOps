@@ -1447,3 +1447,52 @@ _Presto_! With this Vagrant project tutorial we:
 With this setup, a single `vagrant up` command is enough to initialize the VM, install dependencies, clone repositories, and start all applications, fully prepared for interaction from the host machine.
 
 <hr style="height:2px; background-color:navajowhite;">
+
+# Chapter 2
+
+# Chapter 3 - Multipass
+
+## What is Multipass?
+
+## How does Multipass work?
+
+### YAML configuration file
+
+## Main Multipass commands
+
+## Installing and setting up Multipass
+
+## A typical Multipass project layout
+
+## Using Multipass to set up a virtualized development environment in one VM
+
+### Initial setup
+
+### Analysis of the problem
+
+### Design of the solution
+
+### Implementation
+
+#### Step 1: _Multipass initialization_
+
+#### Step 2: _Host-VM interaction_
+
+#### Step 3: _Database persistence_
+
+#### Step 4: _Provisioning and dependency installation_
+
+#### Step 5: _Repository management inside the VM_
+
+#### Step 6: _Build and execution of application_
+
+#### Step 7: _Success messages_
+
+#### Validation
+
+## Last considerations
+
+## Summary of part 1 of CA3 - Multipass with one VM
+
+# Conclusion and self-evaluation
+
