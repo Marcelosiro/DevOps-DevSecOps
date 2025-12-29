@@ -60,27 +60,28 @@ This technical report is shaped like a tutorial. We invite the reader to only re
         - [](#gnu-make)
         - [](#apache-buildr)
         - [](#pants-v2)
-- [Chapter 3 - Multipass](#)
-    - [What is Multipass?](#)
-    - [How does Multipass work?](#)
-        - [YAML](#)
-        - [Main Multipass commands](#)
-        - [Installing and setting up Multipass](#)
-        - [A typical Multipass project layout](#)
-    - [Using Multipass to set up a virtualized development environment in one VM](#)
-        - [Initial setup](#)
-        - [Analysis of the problem](#)
-        - [Design of the solution](#)
-        - [Implementation](#)
-            - [#Step 1: Multipass initialization](#)
-            - [#Step 2: Host-VM interaction](#)
-            - [#Step 3: Database persistence](#)
-            - [#Step 4: Provisioning and dependency installation](#)
-            - [#Step 5: Build and execution of applications](#)
-            - [#Step 7: Success messages](#)
-            - [Validation](#)
-        - [Last considerations](#)
-    - [Summary of part 1 of CA3 - Multipass with one VM](#)
+- [Chapter 3 - Multipass](#chapter-3---multipass)
+    - [What is Multipass?](#what-is-multipass)
+    - [How does Multipass work?](#how-does-multipass-work)
+        - [YAML configuration file](#yaml-configuration-file)
+    - [Main Multipass commands](#main-multipass-commands)
+    - [Installing and setting up Multipass](#installing-and-setting-up-multipass)
+    - [A typical Multipass project layout](#a-typical-multipass-project-layout)
+    - [Using Multipass to set up a virtualized development environment in one VM](#using-multipass-to-set-up-a-virtualized-development-environment-in-one-vm)
+        - [Initial setup](#initial-setup-1)
+        - [Analysis of the problem](#analysis-of-the-problem-1)
+        - [Design of the solution](#design-of-the-solution-1)
+        - [Implementation](#implementation-1)
+            - [#Step 1: Multipass initialization](#step-1-_multipass-initialization_)
+            - [#Step 2: Host-VM interaction](#step-2-_hostvm-interaction_)
+            - [#Step 3: Database persistence](#step-3-_database-persistence_-1)
+            - [#Step 4: Provisioning and dependency installation](#step-4-_provisioning-and-dependency-installation_-1)
+            - [#Step 5: Repository management inside the VM](#step-5-_repository-management-inside-the-vm_-1)
+            - [#Step 6: Build and execution of applications](#step-6-_build-and-execution-of-applications_)
+            - [#Step 7: Success messages](#step-7-_final-health-check-and-success-messages_)
+            - [Validation](#validation-1)
+        - [Last considerations](#last-considerations-1)
+    - [Summary of part 1 of CA3 - Multipass with one VM](#summary-of-part-1-of-ca3---multipass-with-one-vm)
 - [Conclusion and self-evaluation](#)
 
 <hr style="height:2px; background-color:navajowhite;">
@@ -1708,15 +1709,21 @@ Multipass will take care of creating the VM, applying the cloud-init configurati
 
 This allows, like Vagrant, for a simple and elegant IaC process. It provides us with fully configured VMs with minimal effort.
 
+___
+
 ## Using Multipass to set up a virtualized development environment in one VM
 
 Now that we have a basic understanding of Multipass and how it can be used to orchestrate virtual machine setups, let's put that knowledge into practice with a simple example.
 
 For this case study, the alternative part of this assignment will be developed in two parts, and both should be developed **using branches** in Git. For a more comprehensive Git explanation, please refer back to Class Assignment 1.
 
+___
+
 ### Initial setup
 
 We don't require any initial setup, as everything we need will be automated from shell scripts and a .yaml configuration file.
+
+___
 
 ### Analysis of the Problem
 
@@ -1730,6 +1737,8 @@ For this assignment, the task is to practice the use of **Multipass** by recreat
 - Configure the H2 database to persist data across VM restarts by using a synced folder (`multipass mount`) and updating the `application.properties` file to point to the mounted directory.
 
 This approach applies IaC principles to ensure a consistent, repeatable, and portable development environment using Multipass.
+
+___
 
 ### Design of the Solution
 
@@ -1778,6 +1787,8 @@ At the end of this part of the assignment, the goal is to launch the VM from a s
 
 As always… time to implement!
 
+___
+
 ### Implementation
 
 #### Step 1: _Multipass initialization_
@@ -1818,6 +1829,8 @@ So, with this part of the script we create a new Ubuntu 22.04 virtual machine na
 
 Great, let's move on to...
 
+___
+
 #### Step 2: _Host-VM interaction_
 
 Alright, in Vagrant fashion this is where we would configure port forwarding between our VM and the host but... uh-oh! We cannot do that natively on Multipass!
@@ -1856,11 +1869,15 @@ VM_IP=$(multipass info "$VM_NAME" | awk '/IPv4/ {print $2}')
 
 Great! We have the IP of our VM and we also know the ports that our services are running (8080 and 59001).
 
+___
+
 #### Step 3: _Database persistence_
 
 Let's now move to the database persistence! 
 
 In the part 1 of this assignment we already [configured the H2 database behaviour for database disk storage](#configuring-the-h2-database-behaviour-for-database-disk-storage), so we can move directly the creation and mounting of a shared folder between the host and the VM.
+
+___
 
 ##### Setting up a shared folder between host and VM
 
@@ -1905,6 +1922,8 @@ VM_IP=$(multipass info "$VM_NAME" | awk '/IPv4/ {print $2}')
 ```
 
 We decided to create and define the host's shared directory in $HOME/shared, since it will be a more universal directory, at least for unix-based OS users. But of course, if the user wants to configure this part of the script to define and mount his/her shared folder elsewhere, the user is absolutely free to do so.
+
+___
 
 #### Step 4: _Provisioning and dependency installation_
 
@@ -1954,11 +1973,15 @@ fi
 
 Great! This will ensure proper package installation at the time of the creation of the VM!
 
+___
+
 #### Step 5: _Repository management inside the VM_
 
 Now, lets proceed to care of inserting our application's code inside our new virtual machine.
 
 Since we have been working on all our assignments on a single GitHub repository, the best way to insert our code is by cloning our repo into the virtual machine.
+
+___
 
 ##### Adding repository management to the yaml config file
 
@@ -2017,6 +2040,8 @@ We just took some additional care related with logging, ensuring that all provis
 
 Seems cool! And at this point our script would... totally fail!!
 
+___
+
 ##### Environment variables
 
 The problem is that the script inside the VM will **not** expand our environment variables (in this case, our $TOKEN). 
@@ -2055,7 +2080,9 @@ Then, we just need to use the freshly created, variable-expanded cloud-init.rend
 
 This cloud-init.rendered.yaml file will be unique per user, guarantee proper variable expansions, privacy, security and that our `git clone` actually works!
 
-#### Step 6: _Build and execution of application_
+___
+
+#### Step 6: _Build and execution of applications_
 
 So, to actually run the scripts, we just need to add the correct locations and gradle tasks (basically the same thing as the first part of this assignment, but this time with more attention to logs management) to the provisioning.sh script that we created in the cloud-init.yaml file.
 
@@ -2078,6 +2105,8 @@ After the script is created and copied to the VM, we still ask the yaml file to 
         - chown -R ubuntu:ubuntu /home/ubuntu
         - sudo -u ubuntu bash /usr/local/bin/provision.sh
 ```
+
+___
 
 #### Step 7: _Final Health check and Success messages_
 
@@ -2126,6 +2155,7 @@ echo "H2 Console → http://$VM_IP:8080/h2-console"
 echo "Chat Server → $VM_IP:59001 (non-HTTP)"
 echo "Chat Client → ./gradlew runClient --args=\"$VM_IP 59001\""
 ```
+___
 
 #### Validation
 
@@ -2351,6 +2381,8 @@ Great! This confirms that our VM (named vm) is up, running and occupies the IP 1
 
 Now, let's see if our applications are working properly!
 
+___
+
 ##### Testing Spring boot app
 
 To test the app, we need to run the exact same steps depicted in the [first part of this assignment](#testing-spring-boot-app), with the only difference being the URL to access the database (in vagrant we did port forwarding so we could access port 8080 in localhost:8080).
@@ -2358,6 +2390,8 @@ To test the app, we need to run the exact same steps depicted in the [first part
 In our example we would need to access the apps interface in http://192.168.65.24:8080/employees, but since this IP is set dynamically, it will vary from machine to machine. But don't worry, because our up.sh gives us the correct access information at the end!
 
 So, we followed all the steps from part 1 and verified that our Spring Boot app is working properly and that the database persistence is assured by storing the `payrolldb.mv.db` file in our shared folder. Success!
+
+___
 
 ##### Testing Chat client
 
@@ -2374,6 +2408,8 @@ And... Success! We successfully connected to the Chat Server.
 
 We managed to access the chat server and confirm the success of our whole Vagrant operation for the first part of this assignment!
 
+___
+
 ## Last considerations
 
 Even though Multipass has some limitations compared to Vagrant (mostly related with the power of the Vagrantfile vs shell scripts, port fowarding and the fact that we can only work with ubuntu machines), it still provides a very quick and lightweight way of configuring virtual machines. 
@@ -2385,6 +2421,8 @@ Again, the lack of a GUI limits things a bit, but with careful logging and scrip
 Also, Multipass does not have any reprovisioning command such as `vagrant provision` or `vagrant reload --provision`, as all the provisioning steps in multipass are applied only when the VM is created. So, to achieve a similar behaviour and guarantee idempotence, we need to destroy our current VM (`multipass delete <vm name> --purge`) and then run the `up.sh` script again. We could obviously script this action as well for the sake of automation.
 
 Again, with this setup, and similarly to Vagrant, we managed to create a simple, effective and idempotent multipass project.
+
+___
 
 ## Summary of part 1 of CA3 - Multipass with one VM
 
