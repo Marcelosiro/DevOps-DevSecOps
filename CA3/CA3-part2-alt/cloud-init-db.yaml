@@ -6,9 +6,6 @@ packages:
   - openjdk-17-jdk
   - curl
   - unzip
-runcmd:
-  - echo "Database provisioning complete!"
-
 
 write_files:
   - path: /usr/local/bin/provision-db.sh
@@ -17,13 +14,11 @@ write_files:
     content: |
       #!/usr/bin/env bash
       set -e
-
       LOG=/home/ubuntu/provision-db.log
       exec > >(tee -a $LOG) 2>&1
 
       echo "=== Provisioning H2 DB ==="
-
-      H2_DIR="/shared"
+      H2_DIR="/shared/h2"
       mkdir -p "$H2_DIR"
 
       # Download H2 if not exists
@@ -38,3 +33,5 @@ write_files:
       java -jar "$H2_DIR/h2.jar" -tcp -tcpAllowOthers -tcpPort 9092 -baseDir "$H2_DIR" &
       echo "H2 DB started in server mode on port 9092"
 
+runcmd:
+  - sudo -u ubuntu bash /usr/local/bin/provision-db.sh
