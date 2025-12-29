@@ -1,6 +1,8 @@
 import java.text.SimpleDateFormat
 import org.gradle.internal.os.OperatingSystem
 import org.apache.tools.ant.filters.ReplaceTokens
+import java.nio.file.Files
+import java.nio.file.Paths
 
 
 /*
@@ -180,4 +182,23 @@ task zipJavadoc (type: Zip) {
         println "Javadoc packaged successfully at $destinationDirectory/$archiveFileName"
     }
 
+}
+
+task replaceDbIp {
+    group = 'DEVOPS'
+    description = 'Replaces @DB_IP@ in application.properties with the provided DB_IP'
+
+    // Declare a task property for the DB IP
+    def dbIp
+
+    doLast {
+
+        def propertiesFile = file('src/main/resources/application.properties')
+
+        def content = propertiesFile.text
+        content = content.replaceAll('@DB_IP@', dbIp)
+        propertiesFile.text = content
+
+        println "Replaced @DB_IP@ with ${dbIp} in application.properties"
+    }
 }
