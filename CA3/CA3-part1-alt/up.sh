@@ -7,6 +7,12 @@ CPUS=4
 MEM=4G
 DISK=20G
 
+# Delete VM if it exists (to allow re-provisioning)
+if multipass list | grep -q "^$VM_NAME"; then
+  echo "Deleting $VM_NAME virtual machine"
+  multipass delete "$VM_NAME" --purge
+fi
+
 # Define host and guest shared directories
 HOST_SHARED_DIR="$HOME/shared"
 VM_SHARED_DIR="/shared"
@@ -23,20 +29,16 @@ fi
 # envsubst copies an environment variable to be used in this .yaml
 envsubst '$TOKEN' < cloud-init.yaml > cloud-init.rendered.yaml
 
-# If VM exists start it, if not, create one
-if multipass list | grep -q "^$VM_NAME"; then
-  echo "VM already exists → starting"
-  multipass start "$VM_NAME"
-else
-  echo "Creating VM"
-  multipass launch 22.04 \
-    --name "$VM_NAME" \
-    --cpus "$CPUS" \
-    --memory "$MEM" \
-    --disk "$DISK" \
-    --cloud-init cloud-init.rendered.yaml \
-    --mount "$HOST_SHARED_DIR:$VM_SHARED_DIR"
-fi
+# Create VM
+echo "Creating VM"
+multipass launch 22.04 \
+  --name "$VM_NAME" \
+  --cpus "$CPUS" \
+  --memory "$MEM" \
+  --disk "$DISK" \
+  --cloud-init cloud-init.rendered.yaml \
+  --mount "$HOST_SHARED_DIR:$VM_SHARED_DIR"
+
 
 # Health checks
 # Wait for the VM to report Running

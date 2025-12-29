@@ -1811,21 +1811,24 @@ CPUS=4
 MEM=4G
 DISK=20G
 
-# If VM exists start it, if not, create one
+# Delete VM if it exists (to allow re-provisioning)
 if multipass list | grep -q "^$VM_NAME"; then
-  echo "VM already exists → starting"
-  multipass start "$VM_NAME"
-else
-  echo "Creating VM"
-  multipass launch 22.04 \
-    --name "$VM_NAME" \
-    --cpus "$CPUS" \
-    --memory "$MEM" \
-    --disk "$DISK" \
+  echo "Deleting $VM_NAME virtual machine"
+  multipass delete "$VM_NAME" --purge
 fi
+
+# Create VM
+echo "Creating VM"
+multipass launch 22.04 \
+  --name "$VM_NAME" \
+  --cpus "$CPUS" \
+  --memory "$MEM" \
+  --disk "$DISK"
 ```
 
-So, with this part of the script we create a new Ubuntu 22.04 virtual machine named "vm", with 4 cpus, 4Gb of RAM and 20Gb of disk. Also, we have a conditional check that, if the VM already exists, it simply starts it and if not, it will create it with our defined properties.
+So, with this part of the script we create a new Ubuntu 22.04 virtual machine named "vm", with 4 cpus, 4Gb of RAM and 20Gb of disk. 
+
+Also, we have a conditional check at the beginning that, if the VM already exists, it will delete it in order to create a new one. We implemented this check because Multipass does **not** allow for reprovisioning the same way that Vagrant does (`vagrant provision` or `vagrant reload --provision`), and the only time that Multipass reads the yaml provisioning file is at the moment of the vm creation. So, if we need to reprovision our Multipass virtual machines, the only viable way is to delete the current VMs and create new ones.
 
 Great, let's move on to...
 
@@ -1897,6 +1900,12 @@ CPUS=4
 MEM=4G
 DISK=20G
 
+# Delete VM if it exists (to allow re-provisioning)
+if multipass list | grep -q "^$VM_NAME"; then
+  echo "Deleting $VM_NAME virtual machine"
+  multipass delete "$VM_NAME" --purge
+fi
+
 # Define host and guest shared directories
 HOST_SHARED_DIR="$HOME/shared"
 VM_SHARED_DIR="/shared"
@@ -1904,19 +1913,14 @@ VM_SHARED_DIR="/shared"
 # Ensure shared folder exists
 mkdir -p "$HOST_SHARED_DIR"
 
-# If VM exists start it, if not, create one
-if multipass list | grep -q "^$VM_NAME"; then
-  echo "VM already exists → starting"
-  multipass start "$VM_NAME"
-else
-  echo "Creating VM"
-  multipass launch 22.04 \
-    --name "$VM_NAME" \
-    --cpus "$CPUS" \
-    --memory "$MEM" \
-    --disk "$DISK" \
-    --mount "$HOST_SHARED_DIR:$VM_SHARED_DIR"
-fi
+# Create VM
+echo "Creating VM"
+multipass launch 22.04 \
+  --name "$VM_NAME" \
+  --cpus "$CPUS" \
+  --memory "$MEM" \
+  --disk "$DISK" \
+  --mount "$HOST_SHARED_DIR:$VM_SHARED_DIR"
 
 VM_IP=$(multipass info "$VM_NAME" | awk '/IPv4/ {print $2}')
 ```
@@ -1955,20 +1959,15 @@ This will tell the VM to install git and JDK 17.
 And now, we just need to provide the VM with this yaml file, so it knows what to do when it's being created. For that in the `multipass launch` command, we need to add a `-cloud-init` flag that points to our yaml configuration file. This part of the script will look like so:
 
 ```bash
-# If VM exists start it, if not, create one
-if multipass list | grep -q "^$VM_NAME"; then
-  echo "VM already exists → starting"
-  multipass start "$VM_NAME"
-else
-  echo "Creating VM"
-  multipass launch 22.04 \
-    --name "$VM_NAME" \
-    --cpus "$CPUS" \
-    --memory "$MEM" \
-    --disk "$DISK" \
-    --cloud-init cloud-init.yaml \
-    --mount "$HOST_SHARED_DIR:$VM_SHARED_DIR"
-fi
+# Create VM
+echo "Creating VM"
+multipass launch 22.04 \
+  --name "$VM_NAME" \
+  --cpus "$CPUS" \
+  --memory "$MEM" \
+  --disk "$DISK" \
+  --cloud-init cloud-init.yaml \
+  --mount "$HOST_SHARED_DIR:$VM_SHARED_DIR"
 ```
 
 Great! This will ensure proper package installation at the time of the creation of the VM!
@@ -2052,20 +2051,15 @@ So we need to figure out a way to guarantee that we have the correct variables g
 # envsubst copies an environment variable to be used in this .yaml
 envsubst '$TOKEN' < cloud-init.yaml > cloud-init.rendered.yaml
 
-# If VM exists start it, if not, create one
-if multipass list | grep -q "^$VM_NAME"; then
-  echo "VM already exists → starting"
-  multipass start "$VM_NAME"
-else
-  echo "Creating VM"
-  multipass launch 22.04 \
-    --name "$VM_NAME" \
-    --cpus "$CPUS" \
-    --memory "$MEM" \
-    --disk "$DISK" \
-    --cloud-init cloud-init.rendered.yaml \
-    --mount "$HOST_SHARED_DIR:$VM_SHARED_DIR"
-fi
+# Create VM
+echo "Creating VM"
+multipass launch 22.04 \
+  --name "$VM_NAME" \
+  --cpus "$CPUS" \
+  --memory "$MEM" \
+  --disk "$DISK" \
+  --cloud-init cloud-init.rendered.yaml \
+  --mount "$HOST_SHARED_DIR:$VM_SHARED_DIR"
 ```
 
 Ok, so what happened here? Let's start here:
@@ -2175,6 +2169,12 @@ CPUS=4
 MEM=4G
 DISK=20G
 
+# Delete VM if it exists (to allow re-provisioning)
+if multipass list | grep -q "^$VM_NAME"; then
+  echo "Deleting $VM_NAME virtual machine"
+  multipass delete "$VM_NAME" --purge
+fi
+
 # Define host and guest shared directories
 HOST_SHARED_DIR="$HOME/shared"
 VM_SHARED_DIR="/shared"
@@ -2191,20 +2191,16 @@ fi
 # envsubst copies an environment variable to be used in this .yaml
 envsubst '$TOKEN' < cloud-init.yaml > cloud-init.rendered.yaml
 
-# If VM exists start it, if not, create one
-if multipass list | grep -q "^$VM_NAME"; then
-  echo "VM already exists → starting"
-  multipass start "$VM_NAME"
-else
-  echo "Creating VM"
-  multipass launch 22.04 \
-    --name "$VM_NAME" \
-    --cpus "$CPUS" \
-    --memory "$MEM" \
-    --disk "$DISK" \
-    --cloud-init cloud-init.rendered.yaml \
-    --mount "$HOST_SHARED_DIR:$VM_SHARED_DIR"
-fi
+# Create VM
+echo "Creating VM"
+multipass launch 22.04 \
+  --name "$VM_NAME" \
+  --cpus "$CPUS" \
+  --memory "$MEM" \
+  --disk "$DISK" \
+  --cloud-init cloud-init.rendered.yaml \
+  --mount "$HOST_SHARED_DIR:$VM_SHARED_DIR"
+
 
 # Health checks
 # Wait for the VM to report Running
@@ -2254,6 +2250,7 @@ echo "Spring Boot → http://$VM_IP:8080/employees"
 echo "H2 Console → http://$VM_IP:8080/h2-console"
 echo "Chat Server → $VM_IP:59001 (non-HTTP)"
 echo "Chat Client → ./gradlew runClient --args=\"$VM_IP 59001\""
+
 ```
 
 and our cloud-init.yaml file will look like so:
