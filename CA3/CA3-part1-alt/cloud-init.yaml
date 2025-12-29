@@ -44,13 +44,16 @@ write_files:
 
       cd CA2/CA2-part2
       git switch CA3-part1
+      
+      sudo pkill -f "bootRun" || true
+      sudo pkill -f "runServer" || true
 
       echo "Starting Spring REST service (8080)"
-      nohup ./gradlew bootRun > /home/ubuntu/spring.log 2>&1 &
+      ./gradlew bootRun > /home/ubuntu/spring.log 2>&1 &
 
       cd ../CA2-part1/gradle_basic_demo
       echo "Starting Chat Server (59001)"
-      nohup ./gradlew runServer > /home/ubuntu/chat.log 2>&1 &
+      ./gradlew runServer > /home/ubuntu/chat.log 2>&1 &
 
       echo "=== Provisioning finished ==="
 

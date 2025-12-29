@@ -21,11 +21,9 @@ if [ -z "$TOKEN" ]; then
 fi
 
 # envsubst copies an environment variable to be used in this .yaml
-
-envsubst '$TOKEN' < vm-init.yaml > vm-init.rendered.yaml
+envsubst '$TOKEN' < cloud-init.yaml > cloud-init.rendered.yaml
 
 # If VM exists start it, if not, create one
-
 if multipass list | grep -q "^$VM_NAME"; then
   echo "VM already exists → starting"
   multipass start "$VM_NAME"
@@ -36,7 +34,7 @@ else
     --cpus "$CPUS" \
     --memory "$MEM" \
     --disk "$DISK" \
-    --cloud-init vm-init.rendered.yaml \
+    --cloud-init cloud-init.rendered.yaml \
     --mount "$HOST_SHARED_DIR:$VM_SHARED_DIR"
 fi
 
@@ -46,13 +44,6 @@ echo "Waiting for VM to be running..."
 until [ "$(multipass info "$VM_NAME" | awk '/State/ {print $2}')" = "Running" ]; do
     sleep 1
 done
-
-# Wait for SSH inside the VM to be ready
-echo "Waiting for VM SSH to become available..."
-until multipass exec "$VM_NAME" -- true >/dev/null 2>&1; do
-    sleep 1
-done
-echo "VM SSH is ready!"
 
 VM_IP=$(multipass info "$VM_NAME" | awk '/IPv4/ {print $2}')
 
@@ -65,6 +56,31 @@ done
 echo "Spring Boot is up!"
 
 # Success messages
+echo "======================================================"
+echo "
+              ,---------------------------,
+              |  /---------------------\  |
+              | |        SwITch         | |
+              | |        DEVOPS         | |
+              | |         CA3           | |
+              | |                       | |
+              | |      Part 1-alt       | |
+              |  \_____________________/  |
+              |___________________________|
+            ,---\_____     []     _______/------,
+          /         /______________\           /|
+        /___________________________________ /  | ___
+        |                                   |   |    )
+        |  _ _ _                 [-------]  |   |   (
+        |  o o o                 [-------]  |  /    _)_
+        |__________________________________ |/     /  /
+    /-------------------------------------/|      ( )/
+  /-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/ /
+/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/ /
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+"
+echo "======================================================"
 echo "Setup complete!"
 echo "Spring Boot → http://$VM_IP:8080/employees"
 echo "H2 Console → http://$VM_IP:8080/h2-console"
