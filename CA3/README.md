@@ -1411,7 +1411,7 @@ In the provisioning file we have started a Chat Server application. To test if i
 
 For that, let's move into the correct folder, and execute Gradle's Chat Client process afterwards:
 
-```
+```bash
 cd /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/gradle_basic_demo
 ./gradlew runClient
 ```
@@ -3044,9 +3044,9 @@ We will be using Multipass to achieve the objectives proposed in both parts of t
 
 ## What is Multipass?
 
-Multipass is a lightweight VM manager designed to launch and manage Ubuntu instances with minimal configuration. Unlike traditional VM managers, Multipass comes bundled with a lightweight hypervisor driver (e.g., HyperKit on macOS, Hyper-V on Windows, or KVM on Linux), so you don’t need to install a separate hypervisor manually.
+Multipass is a lightweight VM manager designed to launch and manage Linux Ubuntu instances with minimal configuration. Unlike traditional VM managers, Multipass comes bundled with a lightweight hypervisor driver (e.g., HyperKit on macOS, Hyper-V on Windows, or KVM on Linux), so we don’t need to install a separate hypervisor manually.
 
-The main goal of Multipass is to provide **quick, isolated, and reproducible Linux environments** for development and testing. You can launch an Ubuntu VM with a single command, manage its lifecycle, and run scripts inside it, all without worrying about low-level VM configuration.
+The main goal of Multipass is to provide **quick, isolated, and reproducible Linux environments** for development and testing. We can launch an Ubuntu VM with a single command, manage its lifecycle, and run scripts inside it, all without worrying about low-level VM configurations.
 
 It is particularly useful for testing software in a clean Ubuntu environment or for running Linux-only applications on macOS or Windows.
 
@@ -3054,21 +3054,21 @@ It is particularly useful for testing software in a clean Ubuntu environment or 
 
 ### Quick Comparison: Vagrant vs Multipass
 
-| Feature       | Vagrant                                                        | Multipass                                                                     |
-|---------------|----------------------------------------------------------------|-------------------------------------------------------------------------------|
-| Primary focus | Multi-VM environments, reproducible setups, provisioning       | Quick Ubuntu VMs for development/testing                                      |
-| Configuration | Vagrantfile (IaC)                                              | Command-line options / YAML (limited IaC)                                     |
-| Hypervisor    | External provider required (VirtualBox, VMware, Hyper-V, etc.) | Built-in lightweight hypervisor (HyperKit, Hyper-V, KVM)                      |
-| OS support    | Any OS supported by box                                        | Ubuntu only                                                                   |
-| Provisioning  | Extensive: shell, Ansible, Puppet, Chef, Docker, etc.          | Limited: shell scripts only                                                   |
-| Ease of use   | Medium (more setup)                                            | Very easy (launch with a single command)                                      |
-| Best for      | Complex multi-VM environments                                  | Quick, isolated Ubuntu instances; multiple VMs possible but less feature-rich |
+| Feature | Vagrant | Multipass                                                                     |
+|---------|---------|-------------------------------------------------------------------------------|
+| Primary focus | Multi-VM environments, reproducible setups, provisioning | Quick Ubuntu VMs for development/testing                                      |
+| Configuration | Vagrantfile (IaC) | Command-line options / YAML (limited IaC)                                     |
+| Hypervisor | External provider required (VirtualBox, VMware, Hyper-V, etc.) | Built-in lightweight hypervisor (HyperKit, Hyper-V, KVM)                      |
+| OS support | Any OS supported by box | Ubuntu only                                                                   |
+| Provisioning | Extensive: shell, Ansible, Puppet, Chef, Docker, etc. | Limited: shell scripts only                                                   |
+| Ease of use | Medium (more setup) | Very easy (launch with a single command)                                      |
+| Best for | Complex multi-VM environments | Quick, isolated Ubuntu instances; multiple VMs possible but less feature-rich |
 
 ___
 
 ## How does Multipass work?
 
-Similarly to Vagrant, the main role of Multipass is orchestration (in this case to lightweigh Ubuntu VMs). It creates, configures and manages virtual machines according to our specifications, while relying on its internal hypervisor to actually run the VMs.
+Similarly to Vagrant, the main role of Multipass is orchestration (in this case for lightweight Ubuntu VMs). It creates, configures and manages virtual machines according to our specifications, while relying on its internal hypervisor to actually run the VMs.
 
 The flow of things would be similar to this:
 
@@ -3076,11 +3076,19 @@ The flow of things would be similar to this:
 Multipass -> Built-in Hypervisor -> Virtual Machine
 ```
 
+However, there are several differences compared to Vagrant:
+
+- Multipass does **not** have an equivalent to `vagrant init` that generates a prefilled configuration file with helpful comments.
+- In Multipass, we need to manually create and write our configuration files (e.g., YAML for cloud-init) and provisioning scripts, and explicitly run commands to create or manage VMs.
+- Orchestration can be done using shell scripts that execute Multipass commands (`launch`, `exec`, `mount`, etc.). We can also use a cloud-init YAML file for provisioning (installing dependencies, cloning repositories, and starting applications). Even within the YAML file, shell scripting is often needed for custom setup tasks.
+
+As you can see, Multipass is slightly convoluted than Vagrant. However, it still allows us to fully configure VMs to our needs and automate most aspects of the development environment.
+
 ___
 
 ### YAML configuration file
 
-Multipass also supports cloud-init YAML provisioning, letting you declare VM setup steps in a declarative way, which can include installing packages, running scripts, and configuring users automatically when the VM boots.
+Multipass also supports cloud-init YAML provisioning, allowing us to declare VM setup steps in a declarative way, which can include installing packages, running scripts, and configuring users automatically when the VM boots.
 
 ___
 
@@ -3144,7 +3152,7 @@ users:
     shell: /bin/bash
 ```
 
-After our YAML file is configured, we can provide it to the cloud-init when lauching a Multipass vm:
+After our YAML file is configured, we can provide it to the cloud-init when launching a Multipass vm:
 
 ```bash
 multipass launch -n vm --cloud-init cloud-config.yaml
@@ -3152,11 +3160,11 @@ multipass launch -n vm --cloud-init cloud-config.yaml
 
 Multipass reads the YAML and applies all instructions during the first boot of the VM. This is similar to how Vagrant uses provisioning scripts!
 
-The main difference is that Multipass has a more declarative approach, The emphasis is on what we want, not how to do it step by step. Vagrant, on the other hand, executes the provisioning scripts step-by-step, where the order of appearance of the scripts in the Vagrantfile matter.
+The main difference is that Multipass has a more declarative approach. The emphasis is on what we want, not how to do it step by step. Vagrant, on the other hand, executes the provisioning scripts step-by-step, where the order of appearance of the scripts in the Vagrantfile matter.
 
 ## Main Multipass Commands
 
-Now that we roughly know what Multipass let's check what it can do!
+Now that we roughly know Multipass, let's check what it can do!
 
 Multipass includes commands for different types of VM management tasks:
 
@@ -3244,9 +3252,7 @@ To check Multipass itself:
 
 ## Installing and setting up Multipass
 
-For this assignment, we will be using Multipass as our VM manager. The first step is to [access the Multipass website](https://multipass.run/) and follow the instructions for your operating system.
-
-On macOS, the simplest way to install Multipass is using Homebrew:
+On macOS, the simplest way to install Multipass is by using Homebrew:
 
 ```bash
 brew install --cask multipass
@@ -3263,7 +3269,7 @@ multipass   1.16.1+mac
 multipassd  1.16.1+mac
 ```
 
-This shows that we have both the command line client (multipass) as well as the background daemon (multipassd) that handles the actual VM lifecycle (starts, stops, manages the hypervisor, etc).
+This shows that we have both the command line client (multipass) and the background daemon (multipassd) that handles the actual VM lifecycle (starts, stops, manages the hypervisor, etc).
 
 Success! Multipass comes with a lightweight hypervisor built in (HyperKit on macOS), so there’s no need to install an extra provider. We are ready to start creating VMs!
 
@@ -3271,7 +3277,7 @@ ___
 
 ## A typical Multipass project layout
 
-A typical Multipass project layout is even simpler than Vagrant. The core requirement is usually a **cloud-init YAML file** that defines how the VM should be configured.
+A typical Multipass project layout is even simpler than Vagrant. The core requirement is, usually, a **cloud-init YAML file** that defines how the VM should be configured.
 
 We can also have additional shell scripts for provisioning or VM lifecycle management, and a folder on the host to share with the VM if needed. A simple project layout might look like this:
 
@@ -3279,46 +3285,707 @@ We can also have additional shell scripts for provisioning or VM lifecycle manag
 my-multipass-project/
 │
 ├── cloud-init.yaml                          # Main VM configuration and provisioning
-├── up.sh                                    # Optional additional shell script (to start the VM for ex)
+├── up.sh                                    # Optional additional shell script (to start the VM and perform health checks for ex)
 ├── additionalScript2.sh                     # Optional additional shell script
 ├── shared                                   # Optional shared folder between VM and host
 ```
 
-Multipass takes care of creating the VM, applying the cloud-init configuration, and mounting the shared folders. 
+Multipass will take care of creating the VM, applying the cloud-init configuration, and mounting the shared folders. 
 
 This allows, like Vagrant, for a simple and elegant IaC process. It provides us with fully configured VMs with minimal effort.
 
 ## Using Multipass to set up a virtualized development environment in one VM
 
+Now that we have a basic understanding of Multipass and how it can be used to orchestrate virtual machine setups, let's put that knowledge into practice with a simple example.
+
+For this case study, the alternative part of this assignment will be developed in two parts, and both should be developed **using branches** in Git. For a more comprehensive Git explanation, please refer back to Class Assignment 1.
+
 ### Initial setup
 
-### Analysis of the problem
+We don't require any initial setup, as everything we need will be automated from shell scripts and a .yaml configuration file.
 
-### Design of the solution
+### Analysis of the Problem
+
+For this assignment, the task is to practice the use of **Multipass** by recreating the projects developed in CA2 inside a virtualized environment, ensuring that the entire setup is automated and reproducible. We will need to:
+
+- Create and configure a virtual machine using Multipass;
+- Automate the installation of required development tools inside the VM using cloud-init or shell scripts;
+- Clone, build, and execute the previous assignment’s projects inside the VM using Git;
+- Enable interaction with the applications from the host machine through proper network configuration;
+- Automate provisioning steps using environment variables to control execution;
+- Configure the H2 database to persist data across VM restarts by using a synced folder (`multipass mount`) and updating the `application.properties` file to point to the mounted directory.
+
+This approach applies IaC principles to ensure a consistent, repeatable, and portable development environment using Multipass.
+
+### Design of the Solution
+
+To address the requirements of this assignment, the solution is organized around the creation of a Multipass-based development environment capable of building and running the projects developed in CA2 inside one virtual machine.
+
+> At this point we will assume that every new part of this class assignment will be managed in Git with its own branch, and we won't cover extended information about Git management.
+
+Before automating the environment, it is important to understand how the applications behave in a non-virtualized setup. On the previous assignment we identified their runtime requirements, exposed ports, and any dependencies needed for proper execution.
+
+For ease of implementation, we decided to divide the development of this assignment into several steps. We used GitHub's issues tool to create tasks and allocate them between the collaborators.
+
+For this section of the assignment, the issues will include:
+
+1. Using Multipass to set up a virtualized development environment in one VM:
+
+    1. Multipass initialization:
+        1. Launch a new instance with a base Ubuntu image: `multipass launch 22.04 --name vm`.
+        2. Configure networking by using the instance’s IP for host access.
+        3. Mount synced folders between the host and the VM: `multipass mount ./project vm:/home/ubuntu/project`.
+
+    2. Provisioning and dependency installation:
+        1. Implement a provisioning shell script to automatically install all required tools (Git, JDK).
+        2. Execute the provisioning script inside the VM by using the .yaml file.
+        3. Ensure provisioning is **idempotent** so it can be safely rerun on the same VM.
+
+    3. Host–VM interaction:
+        1. Expose the necessary network configurations to access the Chat and Spring applications from the host machine (via the VM’s IP or forwarded ports).
+
+    4. Database persistence:
+        1. Configure the H2 database (of our Spring Boot app) to store data on disk instead of in memory.
+        2. Use a mounted folder between the host and the VM to ensure data persistence across restarts.
+        3. Create or modify the `application.properties` file to define the correct database connection URL pointing to the mounted folder.
+
+    5. Repository management inside the VM:
+        1. Automate the cloning of our group's repository during provisioning.
+        2. Use environment variables (`TOKEN`) to control whether cloning should occur and to guarantee privacy.
+
+    6. Build and execution of applications:
+        1. Build and execute the Spring Boot app inside the VM and access it from the host’s browser.
+        2. Run the chat server inside the VM and execute chat clients on the host machine.
+        3. Identify and document any limitations caused by the lack of a GUI in the VM.
+
+Most of the configuration effort is concentrated in the provisioning script, the .yaml script and the Multipass VM criation script setup, which together define the virtual environment, installed tools, application lifecycle, and data persistence strategy. This design ensures a repeatable and automated setup aligned with Infrastructure as Code (IaC) best practices.
+
+At the end of this part of the assignment, the goal is to launch the VM from a single script and have everything set up, with our applications running and ready to be interacted with.
+
+As always… time to implement!
 
 ### Implementation
 
 #### Step 1: _Multipass initialization_
 
+For this assignment we start from a totally blank slate. At this point, we created a folder in our project with exactly nothing inside.
+
+As we have seen in the [How does Multipass work?](#how-does-multipass-work) section, there is no direct equivalent to a `vagrant init` command that will automatically generate our _orchestration_ file.
+
+So, we will need to roll up our sleeves and start a bash script from scratch! We decided to name ours `up.sh`, and this will be the equivalent to our `vagrant up` command in the sense that it will start the VM and take care of the provisioning, health checks and environment variables management.
+
+So, let's start our script by naming and defining the characteristics of the virtual machine that we want. Don't forget that we don't need to set up a provider as Multipass already takes care of that natively:
+
+```bash
+#!/usr/bin/env bash
+set -e
+
+# Define VM's properties
+VM_NAME=vm
+CPUS=4
+MEM=4G
+DISK=20G
+
+# If VM exists start it, if not, create one
+if multipass list | grep -q "^$VM_NAME"; then
+  echo "VM already exists → starting"
+  multipass start "$VM_NAME"
+else
+  echo "Creating VM"
+  multipass launch 22.04 \
+    --name "$VM_NAME" \
+    --cpus "$CPUS" \
+    --memory "$MEM" \
+    --disk "$DISK" \
+fi
+```
+
+So, with this part of the script we create a new Ubuntu 22.04 virtual machine named "vm", with 4 cpus, 4Gb of RAM and 20Gb of disk. Also, we have a conditional check that, if the VM already exists, it simply starts it and if not, it will create it with our defined properties.
+
+Great, let's move on to...
+
 #### Step 2: _Host-VM interaction_
+
+Alright, in Vagrant fashion this is where we would configure port forwarding between our VM and the host but... uh-oh! We cannot do that natively on Multipass!
+
+Unfortunately, Multipass does not provide user-configurable port forwarding. Instead, services running inside a VM are accessed directly via the VM’s IP address. Multipass manages its own virtual network (NAT on macOS and Windows, and typically a bridge on Linux) and dynamically assigns a private IP address to each instance. Since the VM is already reachable from the host through this private IP, explicit port forwarding is not required in most use cases.
+
+So, no problem! Let's just work around this and do a check of the VM's network setting to inform us which IP to access. If we run the command `multipass info` we will get a lot of useful information about our vm. The result will be similar to this:
+
+```
+Name:           vm
+State:          Running
+Snapshots:      0
+IPv4:           192.168.65.21
+Release:        Ubuntu 22.04.5 LTS
+Image hash:     f789a5f20ecf (Ubuntu 22.04 LTS)
+CPU(s):         4
+Load:           0.10 0.13 0.16
+Disk usage:     2.8GiB out of 19.3GiB
+Memory usage:   1.6GiB out of 3.8GiB
+Mounts:         /Users/vitorbarros/shared => /shared
+                    UID map: 501:default
+                    GID map: 20:default
+```
+
+As we can see, we have the info about our IPv4. So we can extract this info by using a `awk` command to determine our IP in our script. We also decided to include a VM health checks, to verify if the VM is already running. This will ensure that we can extract the IP from the vm. This part of the script will look like so:
+
+```bash
+# Wait for the VM to report Running
+echo "Waiting for VM to be running..."
+until [ "$(multipass info "$VM_NAME" | awk '/State/ {print $2}')" = "Running" ]; do
+    sleep 1
+done
+
+VM_IP=$(multipass info "$VM_NAME" | awk '/IPv4/ {print $2}')
+```
+
+Great! We have the IP of our VM and we also know the ports that our services are running (8080 and 59001).
 
 #### Step 3: _Database persistence_
 
+Let's now move to the database persistence! 
+
+In the part 1 of this assignment we already [configured the H2 database behaviour for database disk storage](#configuring-the-h2-database-behaviour-for-database-disk-storage), so we can move directly the creation and mounting of a shared folder between the host and the VM.
+
+##### Setting up a shared folder between host and VM
+
+Since we are scripting "from scratch", we actually have a little bit more control now than in the Vagrantfile, since we are not hostages of the provider's limitations.
+
+What we mean by this, is that we can actually just program the creation of a folder direct on the script, instead of needing to manually create one to guarantee that the Vagrantfile will work when performing a `vagrant up command`.
+
+Afterwards, we need to declare in the `multipass launch` command, the mounting of the shared folder by using the `--mount <host shared dir>:<vm shared dir>` flag. Our script, at this point, will look like this:
+
+```bash
+#!/usr/bin/env bash
+set -e
+
+# Define VM's properties
+VM_NAME=vm
+CPUS=4
+MEM=4G
+DISK=20G
+
+# Define host and guest shared directories
+HOST_SHARED_DIR="$HOME/shared"
+VM_SHARED_DIR="/shared"
+
+# Ensure shared folder exists
+mkdir -p "$HOST_SHARED_DIR"
+
+# If VM exists start it, if not, create one
+if multipass list | grep -q "^$VM_NAME"; then
+  echo "VM already exists → starting"
+  multipass start "$VM_NAME"
+else
+  echo "Creating VM"
+  multipass launch 22.04 \
+    --name "$VM_NAME" \
+    --cpus "$CPUS" \
+    --memory "$MEM" \
+    --disk "$DISK" \
+    --mount "$HOST_SHARED_DIR:$VM_SHARED_DIR"
+fi
+
+VM_IP=$(multipass info "$VM_NAME" | awk '/IPv4/ {print $2}')
+```
+
+We decided to create and define the host's shared directory in $HOME/shared, since it will be a more universal directory, at least for unix-based OS users. But of course, if the user wants to configure this part of the script to define and mount his/her shared folder elsewhere, the user is absolutely free to do so.
+
 #### Step 4: _Provisioning and dependency installation_
+
+So far, we have defined the hardware characteristics of the VM, took precautions regarding its network configuration and defined a shared folder between the host and the VM. But, we still need to provide the VM with the dependencies we need to run our applications.
+
+This is where the YAML file comes in handy, as it allows us to run the provisioning to the VM in a simpler way.
+
+So, first things first, let's create a yaml file in our working directory (the same one with the up.sh script):
+
+```bash
+touch could-init.yaml
+```
+
+And then, let's declare some package installation for the VM inside it:
+
+```yaml
+#cloud-config
+
+package_update: true
+package_upgrade: true
+
+packages:
+  - git
+  - openjdk-17-jdk
+```
+
+This will tell the VM to install git and JDK 17.
+
+And now, we just need to provide the VM with this yaml file, so it knows what to do when it's being created. For that in the `multipass launch` command, we need to add a `-cloud-init` flag that points to our yaml configuration file. This part of the script will look like so:
+
+```bash
+# If VM exists start it, if not, create one
+if multipass list | grep -q "^$VM_NAME"; then
+  echo "VM already exists → starting"
+  multipass start "$VM_NAME"
+else
+  echo "Creating VM"
+  multipass launch 22.04 \
+    --name "$VM_NAME" \
+    --cpus "$CPUS" \
+    --memory "$MEM" \
+    --disk "$DISK" \
+    --cloud-init cloud-init.yaml \
+    --mount "$HOST_SHARED_DIR:$VM_SHARED_DIR"
+fi
+```
+
+Great! This will ensure proper package installation at the time of the creation of the VM!
 
 #### Step 5: _Repository management inside the VM_
 
+Now, lets proceed to care of inserting our application's code inside our new virtual machine.
+
+Since we have been working on all our assignments on a single GitHub repository, the best way to insert our code is by cloning our repo into the virtual machine.
+
+##### Adding repository management to the yaml config file
+
+Like the first part of this assignment, we will need to manage environment variables to guarantee security and privacy.
+
+However, unlike Vagrant, where we could just parse the environment variables to our script, in Multipass, and by using yaml files, we will need to do this operation slightly differently.
+
+So, in this part of the assignment it will make more sense to take care of the provisioning script first and then the environment variables. It will all make sense in the end, please bear with us!
+
+So, to use yaml and run a provisioning script inside the VM, we need to create a provisioning script **inside** the VM and then run it from there! It seems a bit complicated, but in reality it's simple. So, in our yaml file we need something like this:
+
+```yaml
+write_files:
+  - path: /usr/local/bin/provision.sh
+    permissions: '0755'
+    owner: ubuntu:ubuntu
+    content: |
+      #!/usr/bin/env bash
+      set -e
+
+      LOG=/home/ubuntu/provision.log
+      exec > >(tee -a $LOG) 2>&1
+
+      echo "=== Provisioning started ==="
+
+      if [ -z "$TOKEN" ]; then
+        echo "ERROR: TOKEN environment variable is not set"
+        exit 1
+      fi
+
+      export GRADLE_USER_HOME=/home/ubuntu/.gradle
+
+      REPO_DIR="devops2526-1251995-1252009"
+      REPO="https://x-access-token:${TOKEN}@github.com/devops2526-1251995-1252009/devops2526-1251995-1252009.git"
+
+      cd /home/ubuntu
+
+      if [ -d "$REPO_DIR/.git" ]; then
+        echo "Repo exists! → pulling"
+        cd "$REPO_DIR"
+        git pull
+      else
+        echo "Repo missing! → cloning"
+        git clone "$REPO"
+        cd "$REPO_DIR"
+      fi
+
+      cd CA2/CA2-part2
+      git switch CA3-part1
+
+```
+
+So, what have we done here? We created a shell script named `provision.sh` in the `/usr/local/bin/` directory of the VM, gave it the correct permissions and owner, and then we pretty much used the same script as the one we used in part 1 to download the repo, move to the correct branch and execute our applications, all with the same warnings and conditional precautions. 
+
+We just took some additional care related with logging, ensuring that all provisioning output is redirected to a persistent log file using shell redirection and tee, making standard output and error messages available for debugging after VM startup. Also, we manually defined the GRADLE_USER_HOME variable explicitly to guarantee that Gradle caches and configuration files are stored in a predictable location under the ubuntu user’s home directory, avoiding permission issues during automated provisioning.
+
+Seems cool! And at this point our script would... totally fail!!
+
+##### Environment variables
+
+The problem is that the script inside the VM will **not** expand our environment variables (in this case, our $TOKEN). 
+
+So we need to figure out a way to guarantee that we have the correct variables going inside our VM. For that, we need to manoeuvre a little bit in our up.sh script, like so:
+
+```bash
+# envsubst copies an environment variable to be used in this .yaml
+envsubst '$TOKEN' < cloud-init.yaml > cloud-init.rendered.yaml
+
+# If VM exists start it, if not, create one
+if multipass list | grep -q "^$VM_NAME"; then
+  echo "VM already exists → starting"
+  multipass start "$VM_NAME"
+else
+  echo "Creating VM"
+  multipass launch 22.04 \
+    --name "$VM_NAME" \
+    --cpus "$CPUS" \
+    --memory "$MEM" \
+    --disk "$DISK" \
+    --cloud-init cloud-init.rendered.yaml \
+    --mount "$HOST_SHARED_DIR:$VM_SHARED_DIR"
+fi
+```
+
+Ok, so what happened here? Let's start here:
+
+```bash
+envsubst '$TOKEN' < cloud-init.yaml > cloud-init.rendered.yaml
+```
+
+So, what the `envsubst` command does is taking a template file (our cloud-init.yaml) that contains the placeholder $TOKEN variable, replaces that placeholder with the current value of the environment variable TOKEN, and writes the result to a new file called cloud-init.rendered.yaml. The original cloud-init.yaml is not modified.
+
+Then, we just need to use the freshly created, variable-expanded cloud-init.rendered.yaml file and parse that to our `multipass list --cloud-init` command.
+
+This cloud-init.rendered.yaml file will be unique per user, guarantee proper variable expansions, privacy, security and that our `git clone` actually works!
+
 #### Step 6: _Build and execution of application_
 
-#### Step 7: _Success messages_
+So, to actually run the scripts, we just need to add the correct locations and gradle tasks (basically the same thing as the first part of this assignment, but this time with more attention to logs management) to the provisioning.sh script that we created in the cloud-init.yaml file.
+
+After the script is created and copied to the VM, we still ask the yaml file to execute two last commands: to make sure that the home page belongs to the ubuntu user and execute it with sudo privileges, to actually run the shell script inside the VM.
+
+```yaml
+      sudo pkill -f "bootRun" || true
+      sudo pkill -f "runServer" || true
+
+      echo "Starting Spring REST service (8080)"
+      ./gradlew bootRun > /home/ubuntu/spring.log 2>&1 &
+
+      cd ../CA2-part1/gradle_basic_demo
+      echo "Starting Chat Server (59001)"
+      ./gradlew runServer > /home/ubuntu/chat.log 2>&1 &
+
+      echo "=== Provisioning finished ==="
+
+      runcmd:
+        - chown -R ubuntu:ubuntu /home/ubuntu
+        - sudo -u ubuntu bash /usr/local/bin/provision.sh
+```
+
+#### Step 7: _Final Health check and Success messages_
+
+Lastly, we decided to incorporate a helth check on the Spring Boot app (we do a `curl` command until http://$VM_IP:8080/ is reachable) and some success messages in our up.sh shell script, to let us know that our applications were successfully started and to deliver us some important info about our apps, most importantly it's IP.
+
+We also included some ASCII art again, because we felt artsy for this assignment:
+
+```bash
+# Wait for Spring Boot to start:
+echo "Waiting for Spring Boot (8080) to start..."
+until curl -s "http://$VM_IP:8080/" >/dev/null 2>&1; do
+    echo -n "."
+    sleep 1
+done
+echo "Spring Boot is up!"
+
+# Success messages
+echo "======================================================"
+echo "
+              ,---------------------------,
+              |  /---------------------\  |
+              | |        SwITch         | |
+              | |        DEVOPS         | |
+              | |         CA3           | |
+              | |                       | |
+              | |      Part 1-alt       | |
+              |  \_____________________/  |
+              |___________________________|
+            ,---\_____     []     _______/------,
+          /         /______________\           /|
+        /___________________________________ /  | ___
+        |                                   |   |    )
+        |  _ _ _                 [-------]  |   |   (
+        |  o o o                 [-------]  |  /    _)_
+        |__________________________________ |/     /  /
+    /-------------------------------------/|      ( )/
+  /-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/ /
+/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/ /
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+"
+echo "======================================================"
+echo "Setup complete!"
+echo "Spring Boot → http://$VM_IP:8080/employees"
+echo "H2 Console → http://$VM_IP:8080/h2-console"
+echo "Chat Server → $VM_IP:59001 (non-HTTP)"
+echo "Chat Client → ./gradlew runClient --args=\"$VM_IP 59001\""
+```
 
 #### Validation
 
+##### Final up.sh and cloud-init.yaml files and first execution of up.sh
+
+Great! Everything is set up the way we need.
+
+At this point our up.sh script looks like this:
+
+```bash
+#!/usr/bin/env bash
+set -e
+
+# Define VM's properties
+VM_NAME=vm
+CPUS=4
+MEM=4G
+DISK=20G
+
+# Define host and guest shared directories
+HOST_SHARED_DIR="$HOME/shared"
+VM_SHARED_DIR="/shared"
+
+# Ensure shared folder exists
+mkdir -p "$HOST_SHARED_DIR"
+
+# If TOKEN is not set, then exit
+if [ -z "$TOKEN" ]; then
+  echo "ERROR: TOKEN not set"
+  exit 1
+fi
+
+# envsubst copies an environment variable to be used in this .yaml
+envsubst '$TOKEN' < cloud-init.yaml > cloud-init.rendered.yaml
+
+# If VM exists start it, if not, create one
+if multipass list | grep -q "^$VM_NAME"; then
+  echo "VM already exists → starting"
+  multipass start "$VM_NAME"
+else
+  echo "Creating VM"
+  multipass launch 22.04 \
+    --name "$VM_NAME" \
+    --cpus "$CPUS" \
+    --memory "$MEM" \
+    --disk "$DISK" \
+    --cloud-init cloud-init.rendered.yaml \
+    --mount "$HOST_SHARED_DIR:$VM_SHARED_DIR"
+fi
+
+# Health checks
+# Wait for the VM to report Running
+echo "Waiting for VM to be running..."
+until [ "$(multipass info "$VM_NAME" | awk '/State/ {print $2}')" = "Running" ]; do
+    sleep 1
+done
+
+VM_IP=$(multipass info "$VM_NAME" | awk '/IPv4/ {print $2}')
+
+# Wait for Spring Boot to start:
+echo "Waiting for Spring Boot (8080) to start..."
+until curl -s "http://$VM_IP:8080/" >/dev/null 2>&1; do
+    echo -n "."
+    sleep 1
+done
+echo "Spring Boot is up!"
+
+# Success messages
+echo "======================================================"
+echo "
+              ,---------------------------,
+              |  /---------------------\  |
+              | |        SwITch         | |
+              | |        DEVOPS         | |
+              | |         CA3           | |
+              | |                       | |
+              | |      Part 1-alt       | |
+              |  \_____________________/  |
+              |___________________________|
+            ,---\_____     []     _______/------,
+          /         /______________\           /|
+        /___________________________________ /  | ___
+        |                                   |   |    )
+        |  _ _ _                 [-------]  |   |   (
+        |  o o o                 [-------]  |  /    _)_
+        |__________________________________ |/     /  /
+    /-------------------------------------/|      ( )/
+  /-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/ /
+/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/ /
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+"
+echo "======================================================"
+echo "Setup complete!"
+echo "Spring Boot → http://$VM_IP:8080/employees"
+echo "H2 Console → http://$VM_IP:8080/h2-console"
+echo "Chat Server → $VM_IP:59001 (non-HTTP)"
+echo "Chat Client → ./gradlew runClient --args=\"$VM_IP 59001\""
+```
+
+and our cloud-init.yaml file will look like so:
+
+```yaml
+#cloud-config
+
+package_update: true
+package_upgrade: true
+
+packages:
+  - git
+  - openjdk-17-jdk
+
+write_files:
+  - path: /usr/local/bin/provision.sh
+    permissions: '0755'
+    owner: ubuntu:ubuntu
+    content: |
+      #!/usr/bin/env bash
+      set -e
+
+      LOG=/home/ubuntu/provision.log
+      exec > >(tee -a $LOG) 2>&1
+
+      echo "=== Provisioning started ==="
+
+      if [ -z "$TOKEN" ]; then
+        echo "ERROR: TOKEN environment variable is not set"
+        exit 1
+      fi
+
+      export GRADLE_USER_HOME=/home/ubuntu/.gradle
+
+      REPO_DIR="devops2526-1251995-1252009"
+      REPO="https://x-access-token:${TOKEN}@github.com/devops2526-1251995-1252009/devops2526-1251995-1252009.git"
+
+      cd /home/ubuntu
+
+      if [ -d "$REPO_DIR/.git" ]; then
+        echo "Repo exists! → pulling"
+        cd "$REPO_DIR"
+        git pull
+      else
+        echo "Repo missing! → cloning"
+        git clone "$REPO"
+        cd "$REPO_DIR"
+      fi
+
+      cd CA2/CA2-part2
+      git switch CA3-part1
+      
+      sudo pkill -f "bootRun" || true
+      sudo pkill -f "runServer" || true
+
+      echo "Starting Spring REST service (8080)"
+      ./gradlew bootRun > /home/ubuntu/spring.log 2>&1 &
+
+      cd ../CA2-part1/gradle_basic_demo
+      echo "Starting Chat Server (59001)"
+      ./gradlew runServer > /home/ubuntu/chat.log 2>&1 &
+
+      echo "=== Provisioning finished ==="
+
+runcmd:
+  - chown -R ubuntu:ubuntu /home/ubuntu
+  - sudo -u ubuntu bash /usr/local/bin/provision.sh
+```
+
+Time to run `up.sh` for the very first time:
+
+```bash
+./up.sh
+```
+
+We should get a similar output to this, after the VM was created:
+
+```
+Creating VM
+Launched: vm
+Mounted '/Users/vitorbarros/shared' into 'vm:/shared'
+Waiting for VM to be running...
+Waiting for Spring Boot (8080) to start...
+.............Spring Boot is up!
+======================================================
+
+              ,---------------------------,
+              |  /---------------------\  |
+              | |        SwITch         | |
+              | |        DEVOPS         | |
+              | |         CA3           | |
+              | |                       | |
+              | |      Part 1-alt       | |
+              |  \_____________________/  |
+              |___________________________|
+            ,---\_____     []     _______/------,
+          /         /______________\           /|
+        /___________________________________ /  | ___
+        |                                   |   |    )
+        |  _ _ _                 [-------]  |   |   (
+        |  o o o                 [-------]  |  /    _)_
+        |__________________________________ |/     /  /
+    /-------------------------------------/|      ( )/
+  /-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/ /
+/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/ /
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+
+======================================================
+Setup complete!
+Spring Boot → http://192.168.65.24:8080/employees
+H2 Console → http://192.168.65.24:8080/h2-console
+Chat Server → 192.168.65.24:59001 (non-HTTP)
+Chat Client → ./gradlew runClient --args="192.168.65.24 59001"
+```
+
+And, we can run a `multipass list` to verify that our VM exists:
+
+```
+Name                    State             IPv4             Image
+vm                      Running           192.168.65.24    Ubuntu 22.04 LTS
+```
+
+Great! This confirms that our VM (named vm) is up, running and occupies the IP 192.168.65.24!
+
+Now, let's see if our applications are working properly!
+
+##### Testing Spring boot app
+
+To test the app, we need to run the exact same steps depicted in the [first part of this assignment](#testing-spring-boot-app), with the only difference being the URL to access the database (in vagrant we did port forwarding so we could access port 8080 in localhost:8080).
+
+In our example we would need to access the apps interface in http://192.168.65.24:8080/employees, but since this IP is set dynamically, it will vary from machine to machine. But don't worry, because our up.sh gives us the correct access information at the end!
+
+So, we followed all the steps from part 1 and verified that our Spring Boot app is working properly and that the database persistence is assured by storing the `payrolldb.mv.db` file in our shared folder. Success!
+
+##### Testing Chat client
+
+For the chat client, we need to follow the same steps as in [the first part of this assignment](#testing-chat-client), but we need to parse the correct arguments to the gradle runClient task.
+
+Since this task takes by default `localhost` as its first argument and `59001` port as the second argument, we need to override the defaults, by parsing the IP of our virtual machine. So, in the correct directory of our Chat application we should run:
+
+```bash
+cd /Users/vitorbarros/switchdev/devopsCA/devops2526-1251995-1252009/CA2/CA2-part1/gradle_basic_demo
+./gradlew runClient --args="192.168.65.24 59001"
+```
+
+And... Success! We successfully connected to the Chat Server.
+
+We managed to access the chat server and confirm the success of our whole Vagrant operation for the first part of this assignment!
+
 ## Last considerations
+
+Even though Multipass has some limitations compared to Vagrant (mostly related with the power of the Vagrantfile vs shell scripts, port fowarding and the fact that we can only work with ubuntu machines), it still provides a very quick and lightweight way of configuring virtual machines. 
+
+If our virtualization needs can be achieved by only using Ubuntu machines, Multipass could be a very serious candidate for our VM manager. 
+
+Again, the lack of a GUI limits things a bit, but with careful logging and scripting we can have all the information we need. We know that we expanded a bit the objectives related with health checks for this part, but since we became more conformable with them since we applied them in the second part of the vagrant assignment, we decided to include some in this part as well.
+
+Also, Multipass does not have any reprovisioning command such as `vagrant provision` or `vagrant reload --provision`, as all the provisioning steps in multipass are applied only when the VM is created. So, to achieve a similar behaviour and guarantee idempotence, we need to destroy our current VM (`multipass delete <vm name> --purge`) and then run the `up.sh` script again. We could obviously script this action as well for the sake of automation.
+
+Again, with this setup, and similarly to Vagrant, we managed to create a simple, effective and idempotent multipass project.
 
 ## Summary of part 1 of CA3 - Multipass with one VM
 
+_Voilà_! With this Multipass project tutorial we:
+
+- Learned how to define and configure a virtual machine using Multipass, including hardware allocation and VM naming;
+- Explored networking options to allow interaction between host and VM, making services accessible without manually assigning fixed IPs;
+- Configured database persistence for the Spring Boot app by combining H2 file-based storage with a shared folder between host and VM;
+- Automated dependency installation and environment provisioning with shell scripts and yaml, ensuring an idempotent setup;
+- Managed Git repositories inside the VM securely by leveraging environment variables to handle authentication tokens;
+- Built and executed the Spring Boot and Chat Server applications in the background using Gradle Wrapper, while preserving terminal availability for further commands;
+- Verified application functionality, including database persistence and chat server connectivity, demonstrating a reproducible development environment;
+- Applied Infrastructure as Code principles to guarantee consistency, repeatability, and automated provisioning for the VM-based development environment.
+
+With this setup, a single `up.sh` shell script is enough to initialize the VM, install dependencies, clone repositories, and start all applications, fully prepared for interaction from the host machine.
+
 # Conclusion and self-evaluation
-
-
 
