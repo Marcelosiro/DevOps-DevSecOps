@@ -188,16 +188,13 @@ task replaceDBIP(type: Copy) {
     group = 'DEVOPS'
     description = 'Replaces DB_IP with token replacement'
 
+    def dbIp = project.hasProperty('DB_IP') ? project.property('DB_IP') : System.getenv('DB_IP_ADDR')
+
     from("src/main/resources") {
         include("application.properties")
-
-        // Use ReplaceTokens filter for token replacement
-        filter(ReplaceTokens, tokens: [
-                DB_IP   : project.findProperty('DB_IP')
-        ])
+        filter(ReplaceTokens, tokens: [DB_IP: dbIp])
     }
-
-    into("src/main/resources")
+    into("build/resources/main")  // write to build folder
 
     doLast {
         println("DB_IP token replaced in application.properties with ${project.findProperty('DB_IP')}")
