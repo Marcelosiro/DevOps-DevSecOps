@@ -5,12 +5,10 @@ package_upgrade: true
 packages:
   - openjdk-17-jdk
   - curl
-  - unzip
 
 write_files:
   - path: /usr/local/bin/provision-db.sh
     permissions: '0755'
-    owner: ubuntu:ubuntu
     content: |
       #!/usr/bin/env bash
       set -e
@@ -18,20 +16,38 @@ write_files:
       exec > >(tee -a $LOG) 2>&1
 
       echo "=== Provisioning H2 DB ==="
+      H2_VERSION="2.2.224"
       H2_DIR="/shared/h2"
+      H2_JAR="$H2_DIR/h2.jar"
+
       mkdir -p "$H2_DIR"
 
       # Download H2 if not exists
-      if [ ! -f "$H2_DIR/h2.jar" ]; then
-        curl -L -o "$H2_DIR/h2.jar" https://repo1.maven.org/maven2/com/h2database/h2/2.2.224/h2-2.2.224.jar
+      if [ ! -f "$H2_JAR" ]; then
+        curl -L -o "$H2_JAR" \
+          https://repo1.maven.org/maven2/com/h2database/h2/${H2_VERSION}/h2-${H2_VERSION}.jar
       fi
 
       # Kill any existing H2 server
       pkill -f "h2-2.2.224.jar" || true
 
       # Start H2 in server mode
-      java -jar "$H2_DIR/h2.jar" -tcp -tcpAllowOthers -tcpPort 9092 -baseDir "$H2_DIR" &
-      echo "H2 DB started in server mode on port 9092"
+      echo "Starting H2 TCP server..."
+      nohup java -cp "$H2_JAR" org.h2.tools.Server \
+        -tcp \
+        -tcpAllowOthers \
+        -tcpPort 9092 \
+        -baseDir /shared \
+        > /home/ubuntu/h2.log 2>&1 &
+
+      sleep 2
+      ss -lntp | grep 9092 || true
+      echo "H2 DB started"
 
 runcmd:
-  - sudo -u ubuntu bash /usr/local/bin/provision-db.sh
+  - bash /usr/local/bin/provision-db.sh
+
+
+
+
+

@@ -21,11 +21,6 @@ if [ -z "$TOKEN" ]; then
   exit 1
 fi
 
-DB_HOST=$(multipass info db-vm | awk '/IPv4/ {print $2}')
-export DB_HOST
-
-envsubst '$TOKEN $DB_HOST' < cloud-init-app.yaml > cloud-init-app.rendered.yaml
-
 # --- Launch DB VM ---
 echo "Creating DB VM..."
 multipass launch 22.04 \
@@ -36,8 +31,10 @@ multipass launch 22.04 \
     --cloud-init cloud-init-db.yaml \
     --mount "$HOST_SHARED_DIR:$VM_SHARED_DIR"
 
-# Use VM name for App VM connection
-DB_HOST="db-vm"
+DB_HOST=$(multipass info db-vm | awk '/IPv4/ {print $2}')
+export DB_HOST
+
+envsubst '$TOKEN $DB_HOST' < cloud-init-app.yaml > cloud-init-app.rendered.yaml
 
 # --- Launch App VM ---
 echo "Creating App VM..."
