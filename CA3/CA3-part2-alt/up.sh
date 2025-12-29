@@ -18,7 +18,7 @@ if [ -z "$TOKEN" ]; then
 fi
 
 # --- Prepare App VM cloud-init with TOKEN ---
-envsubst '$TOKEN' < cloud-init-app.template.yaml > cloud-init-app.yaml
+envsubst '$TOKEN' < cloud-init-app.yaml > cloud-init-app.template.yaml
 
 
 # --- Launch DB VM ---
