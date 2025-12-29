@@ -17,23 +17,18 @@ write_files:
       set -e
       LOG=/home/ubuntu/provision-app.log
       exec > >(tee -a $LOG) 2>&1
-      
-      #DB_HOST
-      DB_HOST="${DB_HOST}"
-      
+
       echo "=== Provisioning Spring Boot App ==="
 
       if [ -z "$TOKEN" ]; then
         echo "ERROR: TOKEN environment variable is not set"
         exit 1
       fi
-      
-      if [ -z "$DB_HOST" ]; then
-        echo "ERROR: DB_HOST not set"
+
+      if [ -z "$DB_IP" ]; then
+        echo "ERROR: DB_IP not set"
         exit 1
       fi
-      
-      echo "DB_HOST is $DB_HOST"
 
       export GRADLE_USER_HOME=/home/ubuntu/.gradle
 
@@ -42,6 +37,7 @@ write_files:
 
       cd /home/ubuntu
 
+      # Clone or pull repo
       if [ -d "$REPO_DIR/.git" ]; then
         echo "Repo exists! → pulling"
         cd "$REPO_DIR"
@@ -52,24 +48,27 @@ write_files:
         cd "$REPO_DIR"
       fi
       
-      # Export DB_HOST
-      export DB_HOST=${DB_HOST:-db-vm}
-      
+      # Switch git branch
+      git branch CA3-part2-altVT
+
       # Wait for H2 DB to be ready
-      echo "Waiting for H2 DB at $DB_HOST:9092..."
-      until nc -z "$DB_HOST" 9092; do
-      echo -n "."
-      sleep 2
+      echo "Waiting for H2 DB at $DB_IP:9092..."
+      until nc -z "$DB_IP" 9092; do
+        echo -n "."
+        sleep 2
       done
       echo "H2 DB is ready!"
-      
+
+      # Inject DB_IP into application.properties using envsubst
+      PROPERTIES_FILE="CA2/CA2-part2/src/main/resources/application.properties"
+      echo "Replacing environment variables in application.properties..."
+      export DB_IP
+      envsubst '${DB_IP}' < "$PROPERTIES_FILE" > "$PROPERTIES_FILE.rendered"
+      mv "$PROPERTIES_FILE.rendered" "$PROPERTIES_FILE"
+
       # Start Spring Boot with Gradle
       cd CA2/CA2-part2
-      ./gradlew bootRun -Dspring.datasource.url=jdbc:h2:tcp://$DB_HOST:9092/payrolldb \
-                        -Dspring.datasource.username=sa \
-                        -Dspring.datasource.password=sa > /home/ubuntu/spring.log 2>&1 &
-        
-      echo "=== Provisioning finished ==="
+      ./gradlew bootRun > /home/ubuntu/spring.log 2>&1 &
 
 runcmd:
   - chown -R ubuntu:ubuntu /home/ubuntu
