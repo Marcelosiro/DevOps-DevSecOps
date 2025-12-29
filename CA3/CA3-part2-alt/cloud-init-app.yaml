@@ -6,6 +6,7 @@ packages:
   - git
   - openjdk-17-jdk
   - curl
+  - netcat
 
 write_files:
   - path: /usr/local/bin/provision-app.sh
@@ -14,15 +15,25 @@ write_files:
     content: |
       #!/usr/bin/env bash
       set -e
-      LOG=/home/ubuntu/shared/provision-app.log
+      LOG=/home/ubuntu/provision-app.log
       exec > >(tee -a $LOG) 2>&1
-
+      
+      #DB_HOST
+      DB_HOST="${DB_HOST}"
+      
       echo "=== Provisioning Spring Boot App ==="
 
       if [ -z "$TOKEN" ]; then
         echo "ERROR: TOKEN environment variable is not set"
         exit 1
       fi
+      
+      if [ -z "$DB_HOST" ]; then
+        echo "ERROR: DB_HOST not set"
+        exit 1
+      fi
+      
+      echo "DB_HOST is $DB_HOST"
 
       export GRADLE_USER_HOME=/home/ubuntu/.gradle
 
@@ -40,6 +51,26 @@ write_files:
         git clone "$REPO"
         cd "$REPO_DIR"
       fi
+      
+      # Export DB_HOST
+      export DB_HOST=${DB_HOST:-db-vm}
+      
+      # Wait for H2 DB to be ready
+      echo "Waiting for H2 DB at $DB_HOST:9092..."
+      until nc -z "$DB_HOST" 9092; do
+      echo -n "."
+      sleep 2
+      done
+      echo "H2 DB is ready!"
+      
+      # Start Spring Boot with Gradle
+      cd CA2/CA2-part2
+      ./gradlew bootRun -Dspring.datasource.url=jdbc:h2:tcp://$DB_HOST:9092/payrolldb \
+                        -Dspring.datasource.username=sa \
+                        -Dspring.datasource.password=sa > /home/ubuntu/spring.log 2>&1 &
+        
+      echo "=== Provisioning finished ==="
 
 runcmd:
+  - chown -R ubuntu:ubuntu /home/ubuntu
   - sudo -u ubuntu bash /usr/local/bin/provision-app.sh
