@@ -184,21 +184,22 @@ task zipJavadoc (type: Zip) {
 
 }
 
-task replaceDbIp {
+task replaceDBIP(type: Copy) {
     group = 'DEVOPS'
-    description = 'Replaces @DB_IP@ in application.properties with the provided DB_IP'
+    description = 'Replaces DB_IP with token replacement'
 
-    // Declare a task property for the DB IP
-    def dbIp
+    from("src/main/resources") {
+        include("application.properties")
+
+        // Use ReplaceTokens filter for token replacement
+        filter(ReplaceTokens, tokens: [
+                DB_IP   : project.findProperty('DB_IP')
+        ])
+    }
+
+    into("src/main/resources")
 
     doLast {
-
-        def propertiesFile = file('src/main/resources/application.properties')
-
-        def content = propertiesFile.text
-        content = content.replaceAll('@DB_IP@', dbIp)
-        propertiesFile.text = content
-
-        println "Replaced @DB_IP@ with ${dbIp} in application.properties"
+        println("DB_IP token replaced in application.properties with ${project.findProperty('DB_IP')}")
     }
 }
