@@ -71,9 +71,9 @@ This technical report is shaped like a tutorial. We invite the reader to only re
         - [Proxmox VE](#proxmox-ve)
       - [Situations where virtualization tools might be used](#situations-where-virtualization-tools-might-be-used)
     - [Design of solutions with alternative virtualization tools](#design-of-solutions-with-alternative-virtualization-tools)
-        - [Lume CTL](#lume-ctl)
         - [Multipass](#multipass)
-        - []()
+        - [Terraform + provider](#terraform--provider)
+        - [oVirt](#ovirt)
 - [Chapter 3 - Multipass](#)
     - [What is Multipass?](#)
     - [How does Multipass work?](#)
@@ -1494,41 +1494,55 @@ Let’s break down the requested task and our workflow into smaller parts, focus
 For ease of implementation, we decided to divide the development of this assignment into several steps. We used GitHub's issues tool to create tasks and allocate them between the collaborators.
 
 For this section of the assignment, the issues will include:
-1. `Vagrantfile` setup and VM definition:
-   1. Set up two VMs: one for the Spring Boot application (app) and one for the H2 database (db), allocating sufficient CPU, memory, and disk resources to ensure smooth operation;
-   2. Configure private networking and port forwarding to allow both internal VM communication and external access from the host machine;
-   3. Introduce health checks so that the application VM only starts after the database VM is fully up and ready, guaranteeing reliable connectivity.
-2. Database VM provisioning:
-   1. Create `provisioningDB` script;
-   2. Automate the installation of dependencies and setup of the H2 database;
-   3. Start the database in server mode and confirm that it is ready to accept connections.
-3. Application VM provisioning:
-   1. Create `provisioningDB` script;
-   2. Automate the installation of dependencies for the application VM;
-   3. Clone or update the project repository, ensure correct environment configuration, and start the Spring Boot application only after the database is ready.
-4. Validate the build;
-5. Secure SSH access configuration with custom SSH keys:
-   1. Generate a secure SSH key pair and store its path in an environment variable for easy reuse;
-   2. Update the `Vagrantfile` to configure SSH access for each VM, replacing default keys with the custom key; 
-   3. Create the `ssh_setup.rb` script to manage the provisioning of the custom key access for all VMs.
 
-Having outlined the strategy, our focus now shifts to implement the proposed solution.
+2. Using Vagrant to setup a virtual environment with two VMs:
+
+   1. `Vagrantfile` setup and VM definition:
+      1. Set up two VMs: one for the Spring Boot application (app) and one for the H2 database (db), allocating sufficient CPU, memory, and disk resources to ensure smooth operation;
+      2. Configure private networking and port forwarding to allow both internal VM communication and external access from the host machine;
+      3. Introduce health checks so that the application VM only starts after the database VM is fully up and ready, guaranteeing reliable connectivity.
+   
+   2. Database VM provisioning:
+      1. Create `provisioningDB` script;
+      2. Automate the installation of dependencies and setup of the H2 database;
+      3. Start the database in server mode and confirm that it is ready to accept connections.
+   
+   3. Application VM provisioning:
+      1. Create `provisioningDB` script;
+      2. Automate the installation of dependencies for the application VM;
+      3. Clone or update the project repository, ensure correct environment configuration, and start the Spring Boot application only after the database is ready.
+   
+   4. Validation:
+      1. Run vagrant up to start both VMs and trigger provisioning; 
+      2. Confirm the database starts first and the application waits until the database is ready; 
+      3. Verify the Spring Boot app launches without errors and is accessible at http://localhost:8080.
+
+   5. Secure SSH access configuration with custom SSH keys:
+      1. Generate a secure SSH key pair and store its path in an environment variable for easy reuse;
+      2. Update the `Vagrantfile` to configure SSH access for each VM, replacing default keys with the custom key; 
+      3. Create the `ssh_setup.rb` script to manage the provisioning of the custom key access for all VMs.
+
+Having outlined the strategy, our focus now shifts to implement the proposed solution!
 ___
 #### Implementation
 This implementation will go through all the files and configurations created for this part of the assignment. The goal is to ensure that each component is correctly defined and functional. In Step 4, the setup will be validated. 
 ___
 ##### Step 1: _Vagrantfile setup and VM definition_
 
-To begin, we create a project folder named CA3-part2 and initialize a Vagrant project inside it with:
+In this step, we create the virtual environment for Part 2 using Vagrant. This builds on Part 1, where we installed base software (Java, Git) and configured SSH access.
+
+To begin, we need to create a project folder named CA3-part2 and initialize a Vagrant project inside it with:
 ```
+mkdir CA3-part2
+cd CA3-part2
 vagrant init
 ```
-Tis will create`Vagrantfile` that will serve as the blueprint for the virtual environment, defining how each VM should be created, networked, and provisioned.
+This generates a `Vagrantfile` which serves as the blueprint for all virtual machines (VMs) in the project, including networking, resource allocation, and provisioning.
 
 The explanation will be presented in sections: first covering the global configurations, followed by the individual setup for each VM.
 
 ###### Global Vagrant configuration
-This block initializes the Vagrant environment and defines the base operating system that will be shared by all virtual machines.
+We first define global settings that will be shared by all virtual machines.
 ```ruby
 Vagrant.configure("2") do |config|
   # Base box
@@ -1536,7 +1550,7 @@ Vagrant.configure("2") do |config|
 ```
 Explanation:
 - `Vagrant.configure("2")` specifies the configuration syntax version used by Vagrant;
-- `config.vm.box` defines the base image for all VMs, ensuring a consistent Ubuntu 22.04 environment across the project.
+- `config.vm.box` defines the base image Ubuntu 22.04 environment across the project.
 ___
 Since this project uses two VMs each requires specific settings for memory, CPU, hostname, networking, ports, and provisioning to ensure independent operation and reliable communication.
 ___
@@ -1579,7 +1593,7 @@ db.vm.network "forwarded_port", guest: 8082, host: 8082, auto_correct: true
 Explanation:
 - `forwarded_port` maps the H2 web console from the VM to the host machine so it can be accessed through the browser;
 - `synced_folder` shares files between the VM and host, keeping database files persistent across reboots;
-- `provision "shell"` automatically runs the database setup script when the VM is created or provisioned.
+- `provision "shell"` automatically runs the database setup script when the VM is created or provisioned, **this script will created in step 2**.
 
 ___
 ##### VM app configuration
@@ -1602,7 +1616,7 @@ app.vm.network "private_network", ip: "192.168.56.11"
 ```
 Explanation:
 - as before, `config.vm.define "app"` creates the VM, this time responsible for hosting the Spring Boot application;
-- `app.vm.network "private_network"` guarantees a static ip with a diferent host identifier within that network, `ip: "192.168.56.11"`;
+- `app.vm.network "private_network"` guarantees a static ip with a different host identifier within that network, `ip: "192.168.56.11"`;
 -  resources are also configured specifically for this VM.
 
 Since this VM runs the application, CPU resources are prioritized over memory to ensure it can efficiently handle incoming requests and process data.
@@ -1616,8 +1630,8 @@ end
 ```
 Explanation:
 - `forwarded_port maps the Spring Boot service to the host machine;
-- `provision "shell"` runs the application provisioning script;
-- `env`parameter securely injects environment variables without hardcoding sensitive values. This variable is the same used part1 of this assignment.
+- `provision "shell"` runs the application provisioning script, **this script will be created in step 3**;
+- `env` parameter securely injects environment variables without hardcoding sensitive values. This variable is the same used part1 of this assignment.
 
 ___
 With all the configurations and VM definitions in place, the final Vagrantfile should look like this:
@@ -1741,14 +1755,18 @@ Summary of Vagrantfile:
 - Defines two VMs: db for H2 database and app for Spring Boot application;
 - Configures memory, CPU, hostnames, private networking, and port forwarding;
 - Sets up a shared folder and provisioning scripts for each VM;
+- Reuses key setups from Part 1 for software installation and SSH;
 - Prepares both VMs to be ready and able to communicate reliably.
 
 ___
 ##### Step 2: _Database VM provisioning_
-In this step we will create  `provisioningDB.sh` script to set up the database VM, installing required software, configuring H2 in server mode, and ensuring it’s fully ready before the application VM starts.
+In this step we will setup database VM  by creating `provisioningDB.sh` script that:
+- Installs dependencies (Java, networking tools);
+- Downloads and configures H2 database in server mode;
+- Starts H2 in the background with persistent storage;
+- Performs a health check to ensure the database is ready before the application VM connects.
 
 Each section of the script is explained to show its role in preparing the database environment.
-
 ___
 ##### Shebang and Error Handling
 In the first section we define the script interpreter and guarantees safe execution.
@@ -1775,7 +1793,7 @@ Explanation:
 
 ___
 ###### H2 Database Configuration
-Next we set up the H2 database by defining the version, preparing the installation path, and downloading the database JAR if it’s not already present. It also signals the start of the database service.
+Next we set up the H2 database by defining the version, preparing the installation path, and downloading the database JAR if it’s not already present. 
 ```bash
 H2_VERSION="2.2.224"
 H2_JAR="/opt/h2-${H2_VERSION}.jar"
@@ -1795,7 +1813,9 @@ Explanation:
 - The commented `chown` line could be used to set file ownership if needed; 
 - lastly, `echo` outputs a message indicating that the database is about to start, helping track provisioning progress.
 
-After setting up the H2 database, we need to configure the application to connect to it and persist data reliably. Previously, the configuration was set for a single VM using a local, file-based database.
+After setting up the H2 database, we need to configure the `application.proprieties`file in `app/src/resources` directory of our Spring Boot app.
+
+Previously, in [configuring the H2 database behaviour](#configuring-the-h2-database-behaviour-for-database-disk-storage) part 1 of this assignment, the configuration was set for a single VM using a local, file-based database.
 
 For a multi-VM setup, update the database connection to use a TCP URL pointing to the database VM’s IP and port:
 ```properties
@@ -1808,7 +1828,7 @@ Additionally, disable the H2 web console to avoid exposing it remotely:
 spring.h2.console.enabled=false
 ```
 
-Your file should look like this:
+Our `application.properties` file will look like this:
 ```properties
 #This is a property file to persistently save data to the disk.
 app.name=Payroll App
@@ -1848,7 +1868,7 @@ Explanation:
 - `-baseDir /shared` stores database files in a shared folder accessible from the host;
 - `> /shared/h2.log 2>&1 &` redirects both standard output and errors to a log file and runs the process in the background, so provisioning can continue without waiting.
 
-Lastly make sure that the shared folder exists in your project directory, if not create it.
+Lastly, make sure that the `shared` folder exists in your project directory, if not create it. The shared folder ensures H2 database files and logs are stored persistently and accessible from both the VM and host. **Without it, data and logs would be lost**.
 ___
 ###### Heath check
 This section is crucial because it acts as a health check for the database VM. It repeatedly tests whether the H2 database has fully started and if it's ready to accept connections.
@@ -1936,6 +1956,22 @@ Summary of `provisioningDB.sh`:
 - and finally Waits for the database to be ready before starting the application.
 
 ___
+###### Note
+
+Since these parameters were already added to the Vagrantfile, the database provisioning script is executed automatically when the VM starts, and it uses the shared folder defined below:
+
+```
+db.vm.synced_folder "./shared", "/shared"
+db.vm.provision "shell", path: "provisioningDB.sh"
+```
+Make sure that the `shared` folder exists in your project directory, if not **create it**. If this folder does not exist, the database will fail to store its data persistently, and logs may be **lost**.
+
+Finally, let's make the script executable with:
+```
+chmod +x provisioningDB.sh
+```
+
+___
 ##### Step 3: _Application VM provisioning_
 
 This step we will create the `provisioningAPP.sh` script that sets up the application VM: installs dependencies, configures the repository, waits for the database, and starts the Spring Boot app. The script is broken into sections to explain each part clearly.
@@ -1970,7 +2006,7 @@ REPO_DIR="/home/vagrant/devops2526-1251995-1252009"
 echo "=== Checking repo ==="
 ```
 Explanation:
-- the script first checks if the `TOKEN` variable is set for secure GitHub access, exiting if missing;
+- the script first checks if the `TOKEN` variable is set for secure GitHub access, exiting if missing. This is the same variable created for part 1 of the assignment;
 - `REPO` holds the repository URL with the token for authentication;
 - `REPO_DIR` sets the local path for cloning or updating;
 - `echo` signals the start of the repository validation step.
@@ -2189,33 +2225,192 @@ Summary of `provisioningAPP.sh`:
 - Waits for the database VM to be reachable;
 - Starts the Spring Boot application in the background;
 - Performs health checks to confirm the application is running;
+___
+###### Note
 
-With the completion of this script, all necessary files for virtualizing the VMs with their applications are in place. The environment is fully provisioned, and the next step is to execute the VMs and validate that the entire build works as expected.
+As configured in the Vagrantfile, the application provisioning script is executed automatically when the application VM starts:
+```ruby
+app.vm.provision "shell", path: "provisioningAPP.sh", env: { "TOKEN" => ENV["TOKEN"] }
+```
+Make sure the `TOKEN` environment variable is set on the host machine. Otherwise, provisioning will fail when attempting to access the repository.
+
+Finally, let's make the script executable with:
+```
+chmod +x provisioningAPP.sh
+```
+
 ___
 ##### Step 4: _Validation_
 
-With the VMs fully configured and both the application and database set up, it’s time to make sure everything is working as expected.
+With both virtual machines fully configured, the next step is to validate that the environment starts correctly and that all services are running as expected.
 
-We’ll do this by carefully observing the output messages and echo statements from the provisioning scripts. These messages will give us a clear view of the setup progress and help spot any issues.
+Before starting, confirm that your project directory follows this structure:
+```
+CA3-part2/
+├── Vagrantfile
+├── provisioningDB.sh
+├── provisioningAPP.sh
+├── ssh_setup.rb
+└── shared/
+```
+- `Vagrantfile`, provisioning and helper scripts;
+- `shared/` folder for shared data between host and VMs.
 
-To start, let's bring up the environment:
+This validation will be performed by starting the environment and **analyzing the output** produced during provisioning. The messages printed by the scripts will confirm each step of the setup process and will make it easy to identify potential issues.
+To start the environment, run:
 ```
 vagrant up
 ```
-Carefully observe the output messages and echo statements in the provisioning scripts. 
+As the command executes, observe the output carefully. It will show:
+- the creation of both virtual machines;
+- the execution of the database provisioning script;
+- the startup and validation of the application VM;
+- and the successful launch of the Spring Boot application.
 
 ```
-adicionar outputs
+vagrant up
+Bringing machine 'db' up with 'vmware_desktop' provider...
+Bringing machine 'app' up with 'vmware_desktop' provider...
+==> db: Cloning VMware VM: 'bento/ubuntu-22.04'. This can take some time...
+==> db: Checking if box 'bento/ubuntu-22.04' version '202510.26.0' is up to date...
+==> db: Verifying vmnet devices are healthy...
+==> db: Preparing network adapters...
+==> db: Starting the VMware VM...
+==> db: Waiting for the VM to receive an address...
+==> db: Forwarding ports...
+    db: -- 8082 => 8082
+    db: -- 22 => 2222
+==> db: Waiting for machine to boot. This may take a few minutes...
+    db: SSH address: 127.0.0.1:2222
+    db: SSH username: vagrant
+    db: SSH auth method: private key
+_   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   
 
+    # At this stage, Vagrant has finished creating the DB VM using Ubuntu 22.04
+    # and is configuring networking, SSH access, and port forwarding.
 
+_   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _  
+==> db: Machine booted and ready!
+==> db: Setting hostname...
+==> db: Configuring network adapters within the VM...
+==> db: Waiting for HGFS to become available...
+==> db: Enabling and configuring shared folders...
+    db: -- /Users/marcelosirocha/Documents/DEVOPS/Assignment/devops2526-1251995-1252009/CA3/CA3-part2/shared: /shared
+    db: -- /Users/marcelosirocha/Documents/DEVOPS/Assignment/devops2526-1251995-1252009/CA3/CA3-part2: /vagrant
+==> db: Running provisioner: shell...
+_   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _    
+
+    # The shared folder is mounted and the database provisioning script starts.
+    # Dependencies are installed and the H2 database is configured.
+    
+_   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _
+db: DB provisioning complete!
+    db: Starting H2 TCP server + Web Console...
+    db: Waiting for H2 to start... 1/60
+    db: H2 TCP server is UP on port 9092
+    db: H2 Web console available at http://localhost:8082
+    db: Database files will be in /shared (e.g. /shared/payrolldb.mv.db)
+    ==> db: Running provisioner: file...
+_   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _
+        
+    # Database provisioning finished successfully.
+    # The H2 database is running and ready to accept connections.
+    # Database VM setup is complete.
+    # Vagrant now proceeds to start the application VM.
+    
+_   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _  
+==> app: Cloning VMware VM: 'bento/ubuntu-22.04'. This can take some time...
+==> app: Checking if box 'bento/ubuntu-22.04' version '202510.26.0' is up to date...
+==> app: Verifying vmnet devices are healthy...
+==> app: Preparing network adapters...
+==> app: Fixed port collision for 22 => 2222. Now on port 2200.
+==> app: Starting the VMware VM...
+==> app: Waiting for the VM to receive an address...
+==> app: Forwarding ports...
+    app: -- 8080 => 8080
+    app: -- 22 => 2200
+==> app: Waiting for machine to boot. This may take a few minutes...
+    app: SSH address: 127.0.0.1:2200
+    app: SSH username: vagrant
+    app: SSH auth method: private key
+_   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _  
+
+    # The application VM is created using the same Ubuntu base image.
+    # Port forwarding exposes the Spring Boot service to the host.
+
+_   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _  
+==> app: Machine booted and ready!
+==> app: Setting hostname...
+==> app: Configuring network adapters within the VM...
+==> app: Waiting for HGFS to become available...
+==> app: Enabling and configuring shared folders...
+    app: -- /Users/marcelosirocha/Documents/DEVOPS/Assignment/devops2526-1251995-1252009/CA3/CA3-part2: /vagrant
+==> app: Running provisioner: shell...
+_   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _ 
+
+    # Application provisioning begins.
+    # Required software such as Git and Java is installed.
+    
+_   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _  
+    app: App provisioning complete!
+    app: === Checking repo ===
+    app: Repo not found, cloning...
+    app: Cloning into '/home/vagrant/devops2526-1251995-1252009'...
+    app: Switched to a new branch 'CA3-part2'
+    app: Branch 'CA3-part2' set up to track remote branch 'CA3-part2' from 'origin'.
+_   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _ 
+
+    # The project repository is cloned and the correct branch is checked out.
+
+_   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _  
+    app: Waiting for database at 192.168.56.10:9092 ...
+    app: Database is UP!
+_   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _      
+
+    # The application waits for the database VM.
+    # Spring Boot only starts after the database becomes available.
+
+_   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _  
+    app: Starting REST services with Spring Boot in the background...
+    app: Waiting for Spring Boot app to be reachable...
+    app: App not ready yet... 1/120
+    app: App not ready yet... 2/120
+    app: App not ready yet... 3/120
+_   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _      
+
+    # Spring Boot is starting and performing health checks.
+
+_   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _  
+    app: Spring Boot app is UP!
+    app: ===========================================================
+    app: 
+    app:                       __..._   _...__
+    app:                   _..-       Y       -.._
+    app:                   \  SwITch  |   CA3     /
+    app:                   \  DEVOPS  |  Part 2  //
+    app:                   \\         |         ///
+    app:                    \\ _..---.|.---.._ ///
+    app:                     \ _..---.Y.---.._ //
+    app: 
+    app: All tasks started successfully!
+    app: ===========================================================
+    app: Use port 8080 to access REST services.
+_   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _ 
+    
+    # The application is fully running and accessible from the host at:
+    # http://localhost:8080
+
+_   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _
+==> app: Running provisioner: file...
+    app: /Users/marcelosirocha/.ssh/my_vagrant_key.pub => /home/vagrant/.ssh/custom_vagrant_key.pub
+==> app: Running provisioner: shell...
+    app: Running: inline script
 ```
-These messages confirm that each step—VM creation, network setup, software installation, database startup, and application configuration—has completed successfully.
+These messages confirm that each step from the VM creation, network setup, software installation, database startup, and application configuration, has completed successfully.
 
 If an error occurs, identify the most recent echo message that ran successfully. From that point, check the corresponding section in the script to pinpoint the problem.
 
-Once all VMs are running without errors, validate the setup by accessing the application in your browser at http://localhost:8080.
-
-talvez remeter para a este verificaçao na part1.
+Once all VMs are running without errors, validate the setup by accessing the application in your browser at http://localhost:8080. A detailed explanation of how to test and interact with the Spring Boot application was already covered in Part 1 [Testing Spring boot app](#testing-spring-boot-app) of this assignment. We recommend referring back to that section.
 
 ___
 ##### Step 5: _Secure SSH access configuration with custom SSH keys_
@@ -2268,7 +2463,7 @@ Here’s what each part of the command does:
 
 Next, we’ll set an environment variable with the absolute path to our custom SSH key. This lets Vagrant reference the key during provisioning, allowing any developer to run the project without modifying the `Vagrantfile`.
 
-To create the environment variable, we recommend you to revisit the **BLABLABLA** to ensure the path is set correctly for Vagrant.
+To create the environment variable, we recommend you to revisit the [Environment Variables](#environment-variables) topic.
 
 Add this to your file:
 ```bash
@@ -2567,7 +2762,7 @@ Summary of what the script does
 
 This structure allows reusable SSH configuration for multiple VMs while keeping the Vagrantfile clean.
 
-Finally, lets make the file executable.
+Finally, let's make the file executable:
 ```
 chmod +x ssh_setup.rb
 ```
@@ -2619,7 +2814,7 @@ vagrant reload --provision
     db: Warning: Authentication failure. Retrying...
     ...
 ```
-f you see this error, it means that the VM started successfully, but Vagrant was unable to authenticate over SSH. In this case, you should verify that your SSH keys and configuration files are correct.
+If you see this error, it means that the VM started successfully, but Vagrant was unable to authenticate over SSH. In this case, you should verify that your SSH keys and configuration files are correct.
 
 If the VM starts successfully, we can manually confirm that the custom SSH key is working by connecting directly to it:
 ```
