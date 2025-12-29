@@ -40,6 +40,17 @@ write_files:
         -web -webAllowOthers -webPort 8082 \
         -baseDir /shared \
         > /shared/h2.log 2>&1 &
+      
+      # Wait for TCP port
+      echo "Waiting for H2 TCP server..."
+      until nc -z localhost 9092; do
+      echo -n "."
+      sleep 2
+      done
+      echo "H2 is up!"
 
-#runcmd:
+runcmd:
+  # Ensure /shared is owned by ubuntu and writable
+  - chown -R ubuntu:ubuntu /shared
+  - chmod -R 777 /shared
 #  - sudo -u ubuntu bash /usr/local/bin/provision-db.sh

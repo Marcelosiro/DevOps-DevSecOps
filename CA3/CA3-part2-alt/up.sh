@@ -47,19 +47,19 @@ DB_IP=$(multipass info "$DB_NAME" | awk '/IPv4/ {print $2; exit}')
 
 multipass exec "$DB_NAME" -- bash /usr/local/bin/provision-db.sh
 
-# Wait for H2 TCP port
-MAX_RETRIES=60
-COUNT=0
-
-until nc -z $DB_IP 9092; do
-  COUNT=$((COUNT+1))
-  if [ "$COUNT" -ge "$MAX_RETRIES" ]; then
-    echo "ERROR: H2 failed to start after $MAX_RETRIES retries. Check /shared/h2.log"
-    exit 1
-  fi
-  echo "Waiting for H2 to start... $COUNT/$MAX_RETRIES"
-  sleep 2
-done
+## Wait for H2 TCP port
+#MAX_RETRIES=60
+#COUNT=0
+#
+#until nc -z $DB_IP 9092; do
+#  COUNT=$((COUNT+1))
+#  if [ "$COUNT" -ge "$MAX_RETRIES" ]; then
+#    echo "ERROR: H2 failed to start after $MAX_RETRIES retries. Check /shared/h2.log"
+#    exit 1
+#  fi
+#  echo "Waiting for H2 to start... $COUNT/$MAX_RETRIES"
+#  sleep 2
+#done
 
 echo "H2 TCP server is UP on port 9092"
 echo "H2 Web console available at http://$DB_IP:8082"

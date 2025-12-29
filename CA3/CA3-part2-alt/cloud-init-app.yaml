@@ -49,21 +49,14 @@ write_files:
       fi
       
       # Switch git branch
-      git branch CA3-part2-altVT
-
-      # Wait for H2 DB to be ready
-      echo "Waiting for H2 DB at $DB_IP:9092..."
-      until nc -z "$DB_IP" 9092; do
-        echo -n "."
-        sleep 2
-      done
-      echo "H2 DB is ready!"
+      git switch CA3-part2-altVT
 
       # Inject DB_IP into application.properties using envsubst
-      PROPERTIES_FILE="CA2/CA2-part2/src/main/resources/application.properties"
+      PROPERTIES_FILE="/home/ubuntu/$REPO_DIR/CA2/CA2-part2/src/main/resources/application.properties"
       echo "Replacing environment variables in application.properties..."
-      export DB_IP
-      envsubst '${DB_IP}' < "$PROPERTIES_FILE" > "$PROPERTIES_FILE.rendered"
+      DB_IP_ADDR="$DB_IP"
+      export DB_IP_ADDR
+      envsubst '${DB_IP_ADDR}' < "$PROPERTIES_FILE" > "$PROPERTIES_FILE.rendered"
       mv "$PROPERTIES_FILE.rendered" "$PROPERTIES_FILE"
 
       # Start Spring Boot with Gradle
