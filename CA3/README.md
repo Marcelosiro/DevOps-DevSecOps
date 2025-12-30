@@ -1872,7 +1872,7 @@ ___
 
 This section is crucial because it acts as a health check for the database VM. It repeatedly tests whether the H2 database has fully started and if it's ready to accept connections.
 
-This, together with the `--no-parallel` flag of the `vagrant up` or `vagrant reload` commands, guarantees the correct startup order of the virtual machines: the application VM should only attempt to connect to the database after it’s ready. Without this step, the Spring Boot application could fail to start or encounter errors connecting to the database.
+This, together with the `--no-parallel` flag of the `vagrant up` command, guarantees the correct startup order of the virtual machines: the application VM should only attempt to connect to the database after it’s ready. Without this step, the Spring Boot application could fail to start or encounter errors connecting to the database.
 
 ```bash
 # Wait for H2 TCP port 
@@ -2528,11 +2528,11 @@ By centralizing the SSH setup logic in `ssh_setup.rb`, we can keep the `Vagrantf
 
 ___
 
-##### Vagrantfile
+###### Vagrantfile
 
 The changes we make to the `Vagrantfile` can be broken down into three sections:
 
-###### Load the SSH helper
+**Load the SSH helper**
 
 We start by importing the helper script `ssh_setup.rb`, which contains the configure_ssh function. This should go right after defining the box:
 
@@ -2546,7 +2546,7 @@ Vagrant.configure("2") do |config|
 
 ___
 
-###### Set the environment variable for the custom key
+**Set the environment variable for the custom key**
 
 Next, we tell Vagrant where to find our custom SSH key using an environment variable:
 
@@ -2560,7 +2560,7 @@ Using an environment variable makes the setup flexible. As we talked, any develo
 
 ___
 
-###### Call the helper for each VM
+**Call the helper for each VM**
 
 Finally, at the end of each VM’s configuration block, we call the configure_ssh function:
 
@@ -2632,7 +2632,7 @@ end
 
 ___
 
-#### ssh_setup.rb script
+###### ssh_setup.rb script
 
 The `ssh_setup.rb` script contains a single function, configure_ssh.
 
@@ -2645,7 +2645,7 @@ Now we will see a section-by-section explanation of how the `ssh_setup.rb` scrip
 
 ___
 
-##### Detect first boot vs subsequent boots
+**Detect first boot vs subsequent boots**
 
 This step detects if it’s the VM’s first boot and uses the default key, switching to the custom key on later boots.
 
@@ -2675,7 +2675,7 @@ Explanation:
 
 ___
 
-##### Copy the public key to the VM
+**Copy the public key to the VM**
 
 This step sets up the VM so it will recognize and trust our custom key for all future SSH logins.
 
@@ -2692,7 +2692,7 @@ Explanation:
 
 ___
 
-##### Set permissions/ownership
+**Set permissions/ownership**
 
 This step ensures our custom public key is installed correctly on the VM, avoids duplicates, and sets proper ownership and permissions for secure SSH access.
 
@@ -2780,7 +2780,7 @@ Once the SSH setup is in place, the next step is to verify that everything works
 If your VMs are already running, apply the new SSH configuration and provisioning steps with:
 
 ```
-vagrant reload --provision --no-parallel
+vagrant reload --provision 
 ```
 
 This command restarts the virtual machine and re-runs all provisioners, including the SSH setup.
@@ -2790,7 +2790,7 @@ If the VMs are not yet created, or if we want to ensure a clean first and second
 ```
 vagrant up --no-parallel
 # after the VM is up and running
-vagrant reload --provision --no-parallel
+vagrant reload --provision
 ```
 
 This process is important because we are testing the second boot not the first.
@@ -2865,7 +2865,40 @@ Last login: Wed Dec 23 20:32:20 2025 from 192.168.56.1
 
 If the connection succeeds without asking for a password, the custom SSH key is correctly configured.
 
-If you were able to connect, congratulations!  
+Also, by running `vagrant ssh-config` we can get info about the key swap:
+
+```
+vitorbarros@Mac CA3-part2 % vagrant ssh-config
+Host db
+  HostName 127.0.0.1
+  User vagrant
+  Port 2222
+  UserKnownHostsFile /dev/null
+  StrictHostKeyChecking no
+  PasswordAuthentication no
+  IdentityFile /Users/vitorbarros/.ssh/id_rsa
+  IdentitiesOnly yes
+  LogLevel FATAL
+  PubkeyAcceptedKeyTypes +ssh-rsa
+  HostKeyAlgorithms +ssh-rsa
+
+Host app
+  HostName 127.0.0.1
+  User vagrant
+  Port 2200
+  UserKnownHostsFile /dev/null
+  StrictHostKeyChecking no
+  PasswordAuthentication no
+  IdentityFile /Users/vitorbarros/.ssh/id_rsa
+  IdentitiesOnly yes
+  LogLevel FATAL
+  PubkeyAcceptedKeyTypes +ssh-rsa
+  HostKeyAlgorithms +ssh-rsa
+```
+
+In this case, for both VMs, vagrant is using the id_rsa host key from the system of the user vitorbarros.
+
+So, if you were able to connect, congratulations!  
 You have successfully set up secure, key-based access to the virtual machine, improving both security and control over who can access it.
 
 ___
@@ -4099,7 +4132,7 @@ For this section of the assignment, the issues will include:
 2. Using Multipass to set up a virtualized development environment with two VMs:
 
     1. Script initialization and global configuration:
-        1. Create `up.sh` scpript to set up two VMs: one for the Spring Boot application (app) and one for the H2 database (db), allocating sufficient CPU, memory, and disk resources;
+        1. Create `up.sh` script to set up two VMs: one for the Spring Boot application (app) and one for the H2 database (db), allocating sufficient CPU, memory, and disk resources;
         2. Introduce health checks so that the application VM only starts after the database VM is fully up and ready.
 
     2. Database VM provisioning:
@@ -4134,10 +4167,9 @@ ___
 
 ##### Step 1: _Script initialization and global configuration_
 
-As discussed in the [How does Multipass work?](#how-does-multipass-work) section, and following the same approach used in Part 1.
+As discussed in the [How does Multipass work?](#how-does-multipass-work) section, and following the same approach used in Part 1:
 
 In Multipass, there is no central configuration file like a Vagrantfile. Instead, the entire environment definition and orchestration are handled through a Bash script.
-
 
 To begin, we need to create a project folder named CA3-part2-alt and create the script:
 
@@ -4199,6 +4231,8 @@ Explanation:
 - `grep -q "^$DB_NAME"` verifies whether a VM with the database name already exists;
 - If any VM is found, `multipass delete "$DB_NAME" --purge` removes it completely.
 
+Also, this step is quite important for re-provisioning since multipass only allows provisioning the moment a VM is created. So, in our workflow, if we want to reprovision our VMs, we need to engage in a destruction-creation process.
+
 ___
 
 ###### Validation of required environment variables
@@ -4235,14 +4269,15 @@ mkdir -p "$HOST_SHARED_DIR"
 Explanation:
 - `HOST_SHARED_DIR="$HOME/shared"` sets the path on the host machine;
 - `VM_SHARED_DIR="/shared"` defines the mount point inside the VM;
-- `mkdir -p "$HOST_SHARED_DIR"` creates the folder if it doesn’t exist;
-- This allows H2 database files to persist beyond VM restarts, fulfills the same role as synced folders in Vagrant.
+- `mkdir -p "$HOST_SHARED_DIR"` creates the folder in the host if it doesn’t exist;
+
+The shared folder allows H2 database files to persist beyond VM restarts, fulfills the same role as synced folders in Vagrant.
 
 ___
 
 ###### Database VM creation and provisioning
 
-The database VM is launched with the required resources and configuration:
+The database VM is launched with the required resources and configuration (more memory than computing power):
 
 ```bash
 # Launch DB VM
@@ -4257,8 +4292,8 @@ multipass launch 22.04 \
 ```
 
 Explanation:
-- `--cpus 2, --memory 4G, --disk 10G` allocate sufficient resources for H2 performance;
-- `--cloud-init cloud-init-db.yaml` this is a **script we will create for provisioning**;
+- `--cpus 2, --memory 4G, --disk 10G` allocates sufficient resources for H2 performance;
+- `--cloud-init cloud-init-db.yaml` this is a YAML **script we will create for provisioning**;
 - `--mount "$HOST_SHARED_DIR:$VM_SHARED_DIR"` links the host shared folder to the VM for persistent database storage.
 
 Once launched, a health check waits for the VM to become fully operational:
@@ -4277,14 +4312,17 @@ DB_IP=$(multipass info "$DB_NAME" | awk '/IPv4/ {print $2; exit}')
 
 Explanation:
 - The `until` loop continuously checks the VM state via multipass info and waits until it reports `Running`;
-- After the database VM is running, its internal IP address is retrieved.
+- After the database VM is running, its internal IP address is retrieved to a `DB_IP` variable.
 
->Note: **Multipass does not support static IPs** by default, so each VM receives a dynamically assigned IP. We retrieve the database VM’s IP so the application VM knows where to connect. Each VM has its own network interface, so the Spring Boot app cannot use localhost, storing the IP in `DB_IP` allows dynamic configuration of the JDBC URL.
+>Note: **Multipass does not support static IPs** by default, so each VM receives a dynamically assigned IP. We retrieve the database VM’s IP so the application VM knows where to connect. Each VM has its own network interface, so the Spring Boot app cannot use localhost, storing the IP in `DB_IP` allows dynamic configuration of the JDBC URL in the application.properties file.
 
 The database provisioning script is then executed inside the VM:
+
 ```
 multipass exec "$DB_NAME" -- bash /usr/local/bin/provision-db.sh
 ```
+
+This provisioning step was taken **after** the creation of the VM to ensure that the shared folder is properly mounted. If we ran this script before the mounting of the shared folder, H2 wouldn't start because the shared directory inside the VM would not be configured yet.
 
 After the VM is ready, confirms that the H2 database is running and ready to accept connections:
 ```
@@ -4296,7 +4334,7 @@ ___
 
 ###### Application VM creation and startup
 
-Before launching the application VM, environment-specific variables like `$DB_IP` and `$TOKEN` are injected into a template (cloud-init-app.yaml) using envsubst, creating `cloud-init-app.rendered.yaml` for provisioning. This file *.rendered.yaml be **added to .gitignore** to avoid exposing secrets. 
+Before launching the application VM, environment-specific variables like `$DB_IP` and `$TOKEN` are injected into a template (cloud-init-app.yaml) using envsubst, creating a `cloud-init-app.rendered.yaml` file for provisioning. This file is personal to each user, so *.rendered.yaml was appropriately **added to .gitignore** to avoid exposing secrets. 
 
 **This script will be created in Step 3**, but we define the rendered file here to provide the necessary variables for provisioning the application VM.
 ```
@@ -4307,8 +4345,8 @@ envsubst '$TOKEN $DB_IP' < cloud-init-app.yaml > cloud-init-app.rendered.yaml
 
 Explanation:
 - `envsubst` is a command-line utility that replaces environment variables in a text file with their current values;
-- `$TOKEN` provides authenticated access to the Git repository;
-- `$DB_IP` tells the Spring Boot application where to find the H2 database.
+- `$TOKEN` is the user's personal GitHub token, that provides authenticated access to the Git repository;
+- `$DB_IP` corresponds to the current IP of the database VM, telling the Spring Boot application where to find the H2 database.
 
 Then the application VM is launched using the script `cloud-init-app.rendered.yaml` with resources optimized for application workloads:
 
@@ -4348,7 +4386,7 @@ ___
 
 ###### Application health check and validation
 
-Finally, after the application VM has been provisioned and started, the script waits until the Spring Boot application is fully reachable:
+Finally, after the application VM has been provisioned and started, the script waits (with a curl command) until the Spring Boot application is fully reachable:
 
 ```
 # Wait for Spring Boot to start:
@@ -4395,9 +4433,9 @@ echo "Spring Boot App → http://$APP_IP:8080/employees"
 echo "======================================================"
 ```
 
-The final echo statements give developers a quick, clear summary once setup is complete. They show that everything is running and where to access the Spring Boot app `http://$APP_IP:8080/employees`.
+The final echo statements give developers a quick, clear summary once setup is complete. They show that everything is running and in which URL to access the Spring Boot app `http://$APP_IP:8080/employees`.
 
-Be sure to make the `up.sh` executable:
+Be sure to make the `up.sh` executable by:
 
 ```
 chmod +x up.sh
@@ -4405,7 +4443,7 @@ chmod +x up.sh
 
 ___
 
-With all the configurations and VM definitions in place, your `up.sh` should look like this:
+With all the configurations and VM definitions in place, our `up.sh` should look like this:
 
 ```bash
 #!/usr/bin/env bash
@@ -4531,8 +4569,8 @@ echo "======================================================"
 Summary of `up.sh` script:
 - Launches two VMs: db for the H2 database and app for the Spring Boot application;
 - Allocates CPU, memory, and disk based on each VM’s workload;
-- Sets up a shared folder for persistent database files;
-- Validates environment variables `$TOKEN` and `$DB_IP` securely injects them into cloud-init templates;
+- Sets up a shared folder on the db VM for persistent database files;
+- Validates environment variables `$TOKEN` and `$DB_IP` and securely injects them into cloud-init templates;
 - Automates provisioning with scripts and ensures the app only starts once the database is ready.
 
 ___
@@ -4558,22 +4596,21 @@ packages:
   - openjdk-17-jdk
   - wget
   - net-tools
-  - curl
 ```
 
 Explanation:
 - `package_update: true` refreshes the package lists for the latest versions;
 - `package_upgrade: true` upgrades installed packages to the newest version; 
-- `packages:` installs essential software:
+- `packages:` installs essential software for our VM:
   - Java 17 for the Spring Boot app;
   - wget for downloads;
-  - network tools like net-tools and curl.
+  - network tools like net-tools.
 
 ___
 
 ###### Provisioning script creation
 
-Next, we create the shell script `provision-db.sh`, that will handle setting up the H2 database inside the VM:
+Next, by using `write_files:` we create the shell script `provision-db.sh`, that will handle setting up the H2 database inside the VM:
 
 ```
 write_files:
@@ -4682,7 +4719,7 @@ ___
 
 With all configurations in place the `cloud-init-db.yaml` script should look like this:
 
-```bash
+```yaml
 #cloud-config
 
 package_update: true
@@ -4771,16 +4808,12 @@ package_upgrade: true
 packages:
   - git
   - openjdk-17-jdk
-  - curl
-  - netcat
 ```
 
 Explanation:
 - `package_update` and `package_upgrade` keep the system up to date;
 - `git` is needed to clone and update the project repository;
 - `openjdk-17-jdk` is required to run the Spring Boot application;
-- `curl` is used for HTTP checks and health validation;
-- `netcat` is used later to verify service availability over TCP.
 
 ___
 
@@ -4861,7 +4894,7 @@ ___
 
 ###### Application configuration
 
-Unlike in other parts of this assignment, the `application.properties` file, which normally resides in `app/src/main/resources` and defines settings like the database connection, is generated dynamically within the provisioning script.
+Unlike in other parts of this assignment, the `application.properties` file, which normally resides in `app/src/main/resources` and defines settings like the database connection, is cloned from the remote repo within the provisioning script.
 
 With Multipass, we had to generate this file dynamically during the provisioning of the application VM due to a few limitations:
 1.	Dynamic IPs: Multipass does not support static IPs easily. Each VM receives a different IP on every startup;
@@ -4874,7 +4907,7 @@ With Multipass, we had to generate this file dynamically during the provisioning
                   -Dspring. datasource.password= > /home/ubuntu/spring.log 2>&1
 ```
 
-We decided that if we can’t beat Multipass, **we’ll join it**! So, the simplest and most reliable approach was to generate the `application.properties` file during provisioning, injecting the database IP from `up.sh`.
+We decided that if we can’t beat Multipass, **we’ll join it**! So, the simplest and most reliable approach was to generate a `application.properties` file during provisioning, injecting the database IP from `up.sh`, and replace the original one.
 
 This makes sure the application can always connect to H2 using the correct IP, no matter what IP Multipass assigns, without relying on hacks or methods that Multipass doesn’t support.
 
@@ -4894,12 +4927,12 @@ Explanation:
 - `APP_PROPS=...` defines the path to the Spring Boot configuration file inside the project;
 - `cat > "$APP_PROPS" <<EOL ... EOL` writes the database connection settings dynamically, injecting the actual `$DB_IP` of the H2 database VM;
 - `spring.datasource.url=jdbc:h2:tcp://$DB_IP:9092/payrolldb` makes sure that the app connects to the correct database instance;
-- `spring.jpa.hibernate.ddl-auto` tells Spring Boot/Hibernate how to handle the database schema at runtime.
+- `spring.jpa.hibernate.ddl-auto` tells Spring Boot/Hibernate how to handle the database schema at runtime, which is extremely important specially for first time startups.
 ___
 
 ###### Spring Boot application startup
 
-Once the application is configured, it is started in the background using Gradle:
+Once the application is configured, it is started in the background using Gradle wrapper:
 
 ```
 # Start Spring Boot
@@ -4909,7 +4942,7 @@ cd CA2/CA2-part2
 
 Explanation:
 - `cd CA2/CA2-part2` navigates to the Spring Boot project directory;
-- `./gradlew bootRun` starts the application using Gradle;
+- `./gradlew bootRun` starts the application using Gradle wrapper;
 - `> /home/ubuntu/spring.log 2>&1` redirects both standard output and errors to `spring.log` so we can inspect logs later;
 
 Unlike to what we did in the Vagrant setup, application availability is verified in `up.sh`,not on the provisioning. This allows the host to clearly monitor when the application becomes reachable, see [Application health check and validation](#application-health-check-and-validation) in Step 1 for details.
@@ -4935,7 +4968,7 @@ ___
 
 The final `cloud-init-app.yaml` script should look like this:
 
-```bash
+```yaml
 #cloud-config
 
 package_update: true
@@ -4943,8 +4976,6 @@ package_upgrade: true
 packages:
   - git
   - openjdk-17-jdk
-  - curl
-  - netcat
 
 write_files:
   - path: /usr/local/bin/provision-app.sh
@@ -5183,15 +5214,17 @@ ___
 As we discussed, Multipass automatically generates a secure SSH key for each VM during creation, allowing passwordless login with the default ubuntu user. However, if we want to use our own custom SSH key, we need to replace the default key after the VM is running.
 
 To do this, we will:
-- Use cloud-init to inject our custom public key when launching the VM.
+- Use cloud-init to inject our custom public key when launching the VM (At this point, the VM has **both** our key and Multipass's insecure key).
 - Remove the Multipass-generated key with a small script `multipassSSHKeyDel.sh` to ensure only our custom key remains.
 - Apply the same process for both the database and application VMs, keeping the SSH setup consistent across all machines.
 
 By handling SSH this way, we maintain secure, passwordless access while avoiding exposure of Multipass’s auto-generated keys. It also ensures that any developer running the project can connect using the same custom key without modifying the provisioning scripts.
 
+Also notworthy is that after this step `multipass shell` command will be unavailable and the most reliable way to access our VMs is through `ssh`.
+
 ___
 
-#### up.sh script
+###### up.sh script
 
 We will make changes to `up.sh` to enable secure SSH access using our custom key and remove the default Multipass shell method. This involves:
 - Validating that a custom SSH public key is set before creating any VM;
@@ -5203,7 +5236,7 @@ These changes will ensure secure, predictable access to each VM while aligning w
 
 ___
 
-###### SH key validation and security prerequisites
+**SSH key validation and security prerequisites**
 
 Before creating any VM, we will validate that a custom SSH public key is available:
 
@@ -5222,7 +5255,7 @@ Explanation:
 
 ___
 
-###### Rendering cloud-init files with injected SSH keys
+**Rendering cloud-init files with injected SSH keys**
 
 Instead of using the original cloud-init files directly, we will dynamically render them using `envsubst`:
 
@@ -5248,7 +5281,7 @@ The rendered files will be generated at runtime and will remain excluded from ve
 
 ___
 
-###### Launching VMs with SSH-aware cloud-init configuration
+**Launching VMs with SSH-aware cloud-init configuration**
 
 We will launch both virtual machines using the rendered cloud-init files:
 
@@ -5279,12 +5312,12 @@ multipass launch 22.04 \
 
 Explanation:
 - The rendered files will inject our custom `SSH_PUBLIC_KEY` into `~/.ssh/authorized_keys`;
-- From the first boot, each VM will accept SSH connections only from our key;
+- From the first boot, each VM will accept SSH connections from our key;
 - This will give us tighter control over access and align the setup with real-world security practices.
 
 ___
 
-###### Removing the default Multipass SSH key
+**Removing the default Multipass SSH key**
 
 After provisioning each VM, we will remove the SSH key automatically added by Multipass:
 
@@ -5316,7 +5349,7 @@ This is a deliberate trade-off to enforce a stricter security model.
 
 ___
 
-###### Updated Success message with access instructions for developers
+**Updated Success message with access instructions for developers**
 
 In the final `echo` we decided to **provide access commands for both VMs** `ssh ubuntu@$DB_IP` and ssh `ubuntu@$APP_IP`:
 
@@ -5477,7 +5510,7 @@ echo "======================================================"
 
 ___
 
-#### cloud-init configuration
+###### cloud-init configuration
 
 To control SSH access to VMs and avoid relying on Multipass generated keys, we explicitly define the SSH configuration for the default user inside our `cloud-init` scripts:
 
@@ -5509,7 +5542,6 @@ packages:
   - openjdk-17-jdk
   - wget
   - net-tools
-  - curl
 
 #Add after dependencies installation
 users:
@@ -5533,7 +5565,7 @@ write_files:
 
 ___
 
-###### multipassSSHKeyDel.sh
+**multipassSSHKeyDel.sh**
 
 This script will replace the default Multipass generated SSH key with only our custom SSH key inside the VM:
 
@@ -5543,7 +5575,7 @@ set -e
 
 SSH_FILE="/home/ubuntu/.ssh/authorized_keys"
 
-# Create a temporary file only with the added SSH key (it will be on top)
+# Create a temporary file only with the added SSH key (our key will be on top)
 head -n 1 "$SSH_FILE" > "${SSH_FILE}.tmp"
 
 # Substitute the authorized keys with the temporary file
@@ -5725,8 +5757,8 @@ CA3-part2-alt/
 ├── multipassSSHKeyDel.sh          
 ├── cloud-init-db.yaml             
 ├── cloud-init-app.yaml            
-├── cloud-init-db.rendered.yaml    
-└── cloud-init-app.rendered.yaml                      
+├── cloud-init-db.rendered.yaml    # in .gitignore
+└── cloud-init-app.rendered.yaml   # in .gitignore                   
 ```
 
 ___
