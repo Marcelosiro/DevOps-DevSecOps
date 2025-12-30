@@ -6,7 +6,6 @@ packages:
   - openjdk-17-jdk
   - wget
   - net-tools
-  - curl
 
 users:
   - name: ubuntu
