@@ -5042,6 +5042,7 @@ cat > "$APP_PROPS" <<EOL
 spring.datasource.url=jdbc:h2:tcp://$DB_IP:9092/payrolldb
 spring.datasource.username=sa
 spring.datasource.password=
+spring.jpa.hibernate.ddl-auto=update
 EOL
 echo "application.properties written with DB_IP=$DB_IP"
 ```
@@ -5049,8 +5050,8 @@ echo "application.properties written with DB_IP=$DB_IP"
 Explanation:
 - `APP_PROPS=...` defines the path to the Spring Boot configuration file inside the project;
 - `cat > "$APP_PROPS" <<EOL ... EOL` writes the database connection settings dynamically, injecting the actual `$DB_IP` of the H2 database VM;
-- `spring.datasource.url=jdbc:h2:tcp://$DB_IP:9092/payrolldb` makes sure that the app connects to the correct database instance.
-
+- `spring.datasource.url=jdbc:h2:tcp://$DB_IP:9092/payrolldb` makes sure that the app connects to the correct database instance;
+- `spring.jpa.hibernate.ddl-auto` tells Spring Boot/Hibernate how to handle the database schema at runtime.
 ___
 
 ###### Spring Boot application startup
@@ -5142,6 +5143,7 @@ write_files:
       spring.datasource.url=jdbc:h2:tcp://$DB_IP:9092/payrolldb
       spring.datasource.username=sa
       spring.datasource.password=
+      spring.jpa.hibernate.ddl-auto=update
       EOL
       echo "application.properties written with DB_IP=$DB_IP"
       
