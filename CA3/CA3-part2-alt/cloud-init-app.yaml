@@ -8,6 +8,12 @@ packages:
   - curl
   - netcat
 
+users:
+  - name: ubuntu
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    ssh-authorized-keys:
+      - $SSH_PUBLIC_KEY
+
 write_files:
   - path: /usr/local/bin/provision-app.sh
     permissions: '0755'
@@ -67,5 +73,6 @@ write_files:
       ./gradlew bootRun > /home/ubuntu/spring.log 2>&1 &
 
 runcmd:
+  # Start provisioning script
   - chown -R ubuntu:ubuntu /home/ubuntu
   - sudo -u ubuntu bash /usr/local/bin/provision-app.sh

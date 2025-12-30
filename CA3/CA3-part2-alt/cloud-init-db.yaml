@@ -8,6 +8,12 @@ packages:
   - net-tools
   - curl
 
+users:
+  - name: ubuntu
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    ssh-authorized-keys:
+      - $SSH_PUBLIC_KEY
+
 write_files:
   - path: /usr/local/bin/provision-db.sh
     permissions: '0755'
@@ -49,8 +55,8 @@ write_files:
       done
       echo "H2 is up!"
 
+
 runcmd:
   # Ensure /shared is owned by ubuntu and writable
   - chown -R ubuntu:ubuntu /shared
   - chmod -R 777 /shared
-#  - sudo -u ubuntu bash /usr/local/bin/provision-db.sh
