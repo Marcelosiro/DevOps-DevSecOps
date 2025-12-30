@@ -1,0 +1,62 @@
+#cloud-config
+
+package_update: true
+package_upgrade: true
+
+packages:
+  - git
+  - openjdk-17-jdk
+
+write_files:
+  - path: /usr/local/bin/provision.sh
+    permissions: '0755'
+    owner: ubuntu:ubuntu
+    content: |
+      #!/usr/bin/env bash
+      set -e
+
+      LOG=/home/ubuntu/provision.log
+      exec > >(tee -a $LOG) 2>&1
+
+      echo "=== Provisioning started ==="
+
+      if [ -z "$TOKEN" ]; then
+        echo "ERROR: TOKEN environment variable is not set"
+        exit 1
+      fi
+
+      export GRADLE_USER_HOME=/home/ubuntu/.gradle
+
+      REPO_DIR="devops2526-1251995-1252009"
+      REPO="https://x-access-token:${TOKEN}@github.com/devops2526-1251995-1252009/devops2526-1251995-1252009.git"
+
+      cd /home/ubuntu
+
+      if [ -d "$REPO_DIR/.git" ]; then
+        echo "Repo exists! → pulling"
+        cd "$REPO_DIR"
+        git pull
+      else
+        echo "Repo missing! → cloning"
+        git clone "$REPO"
+        cd "$REPO_DIR"
+      fi
+
+      cd CA2/CA2-part2
+      git switch CA3-part1
+      
+      sudo pkill -f "bootRun" || true
+      sudo pkill -f "runServer" || true
+
+      echo "Starting Spring REST service (8080)"
+      ./gradlew bootRun > /home/ubuntu/spring.log 2>&1 &
+
+      cd ../CA2-part1/gradle_basic_demo
+      echo "Starting Chat Server (59001)"
+      ./gradlew runServer > /home/ubuntu/chat.log 2>&1 &
+
+      echo "=== Provisioning finished ==="
+
+runcmd:
+  - chown -R ubuntu:ubuntu /home/ubuntu
+  - sudo -u ubuntu bash /usr/local/bin/provision.sh
