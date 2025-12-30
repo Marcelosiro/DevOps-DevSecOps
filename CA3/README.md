@@ -1483,7 +1483,15 @@ The goal is to provide a fully functional, isolated development environment wher
 Each step is explained in detail, breaking down the configuration and provisioning processes to show how the environment is built from the ground up.
 
 ___
+
+#### Initial setup
+
+We don't require any initial setup, as everything we need will be automated from shell scripts and a .yaml configuration file.
+
+___
+
 #### Analysis of the problem
+
 This part of the assignment focuses on setting up a virtual environment with Vagrant, creating two separate VMs: one that hosts the Spring Boot application (app) and another that runs the H2 database (db). This setup mirrors a real-world scenario where applications and databases run on different machines, allowing exploration of inter-service communication, dependency management, and service orchestration.
 
 >Note: We did a deep analysis and work on Spring Boot and Rest service on our previous assignment, but just as a quick reminder:  Spring Boot is a framework that simplifies building and running Java applications by providing embedded servers, automatic configuration, and pre-packaged dependencies. In this project, it hosts a REST service, which exposes application functionality over HTTP endpoints, allowing clients to interact with resources without directly accessing the database.
@@ -1495,10 +1503,13 @@ Resource management is also important: each VM is allocated sufficient CPU, memo
 Finally, custom SSH keys are used to provide controlled, secure access to each VM, reducing the risk of unauthorized connections while supporting automated workflows and collaboration among multiple developers.
 
 ___
+
 With a clear understanding of the problem, we can now move on to designing the solution!
+
 ___
 
 #### Design of the solution
+
 Let’s break down the requested task and our workflow into smaller parts, focusing on how to set up, configure, and orchestrate the two VMs that will host the Spring Boot application and the H2 database.
 
 > At this point we will assume that every new part of this class assignment will be managed in Git with its own branch, and we won't cover extended information about Git management.
@@ -1510,9 +1521,9 @@ For this section of the assignment, the issues will include:
 2. Using Vagrant to setup a virtual environment with two VMs:
 
    1. `Vagrantfile` setup and VM definition:
-      1. Set up two VMs: one for the Spring Boot application (app) and one for the H2 database (db), allocating sufficient CPU, memory, and disk resources to ensure smooth operation;
+      1. Set up two VMs: one for the Spring Boot application (app) and one for the H2 database (db), allocating sufficient CPU, memory, resources;
       2. Configure private networking and port forwarding to allow both internal VM communication and external access from the host machine;
-      3. Introduce health checks so that the application VM only starts after the database VM is fully up and ready, guaranteeing reliable connectivity.
+      3. Introduce health checks so that the application VM only starts after the database VM is fully up and ready.
    
    2. Database VM provisioning:
       1. Create `provisioningDB` script;
@@ -1535,41 +1546,57 @@ For this section of the assignment, the issues will include:
       3. Create the `ssh_setup.rb` script to manage the provisioning of the custom key access for all VMs.
 
 Having outlined the strategy, our focus now shifts to implement the proposed solution!
+
 ___
+
 #### Implementation
+
 This implementation will go through all the files and configurations created for this part of the assignment. The goal is to ensure that each component is correctly defined and functional. In Step 4, the setup will be validated. 
+
 ___
+
 ##### Step 1: _Vagrantfile setup and VM definition_
 
 In this step, we create the virtual environment for Part 2 using Vagrant. This builds on Part 1, where we installed base software (Java, Git) and configured SSH access.
 
 To begin, we need to create a project folder named CA3-part2 and initialize a Vagrant project inside it with:
+
 ```
 mkdir CA3-part2
 cd CA3-part2
 vagrant init
 ```
+
 This generates a `Vagrantfile` which serves as the blueprint for all virtual machines (VMs) in the project, including networking, resource allocation, and provisioning.
 
 The explanation will be presented in sections: first covering the global configurations, followed by the individual setup for each VM.
 
 ###### Global Vagrant configuration
-We first define global settings that will be shared by all virtual machines.
+
+We first define global settings that will be shared by all virtual machines:
+
 ```ruby
 Vagrant.configure("2") do |config|
   # Base box
   config.vm.box = "bento/ubuntu-22.04"
 ```
+
 Explanation:
 - `Vagrant.configure("2")` specifies the configuration syntax version used by Vagrant;
 - `config.vm.box` defines the base image Ubuntu 22.04 environment across the project.
+
 ___
+
 Since this project uses two VMs each requires specific settings for memory, CPU, hostname, networking, ports, and provisioning to ensure independent operation and reliable communication.
+
 ___
+
 ##### VM db configuration
 
 ###### Database machine definition
+
 This section defines the database VM, assigns its identity, configures internal networking, and allocates the resources needed to run the H2 database reliably.
+
 ```ruby
 # VM DB
 config.vm.define "db" do |db|
@@ -1592,9 +1619,10 @@ Explanation:
   - cpus are set to handle concurrent requests; 
   - displayName provides an easy-to-identify name in the virtualization interface.
 
-Since the database workload is more memory intensive than CPU-bound, the resource allocation is adjusted to prioritize memory over processing power, reflecting the actual needs of the database service.
+Since the database workload is more memory intensive than CPU-bound, the resource allocation is adjusted to prioritize memory over processing power, reflecting the actual needs of the database service. **In vagrant, we cant define the disk resource.**
 
 ###### Port forwarding, shared storage, and provisioning
+
 This block makes the database accessible from the host, ensures data persistence, and automates setup:
 ```ruby
 db.vm.network "forwarded_port", guest: 8082, host: 8082, auto_correct: true
@@ -1608,11 +1636,13 @@ Explanation:
 - `provision "shell"` automatically runs the database setup script when the VM is created or provisioned, **this script will created in step 2**.
 
 ___
+
 ##### VM app configuration
 
 ###### Database machine definition
 
 As before this section defines the VM, in this case the application VM.
+
 ```ruby
 # VM APP
 config.vm.define "app" do |app|
@@ -1631,10 +1661,12 @@ Explanation:
 - `app.vm.network "private_network"` guarantees a static ip with a different host identifier within that network, `ip: "192.168.56.11"`;
 -  resources are also configured specifically for this VM.
 
-Since this VM runs the application, CPU resources are prioritized over memory to ensure it can efficiently handle incoming requests and process data.
+Since this VM runs the application, CPU resources are prioritized over memory to ensure it can efficiently handle incoming requests and process data. **In vagrant, we cant define the disk resource.**
 
 ###### Port forwarding, shared storage, and provisioning
+
 This block exposes the REST service to the host and automates application setup and startup.
+
 ```ruby
 app.vm.network "forwarded_port", guest: 8080, host: 8080
 app.vm.provision "shell", path: "provisioningAPP.sh", env: { "TOKEN" => ENV["TOKEN"] }
@@ -1646,7 +1678,9 @@ Explanation:
 - `env` parameter securely injects environment variables without hardcoding sensitive values. This variable is the same used part1 of this assignment.
 
 ___
+
 With all the configurations and VM definitions in place, the final Vagrantfile should look like this:
+
 ```bash
 # -*- mode: ruby -*-
 # vi: set ft=ruby :
@@ -1763,6 +1797,7 @@ Vagrant.configure("2") do |config|
   # SHELL
 end
 ```
+
 Summary of Vagrantfile:
 - Defines two VMs: db for H2 database and app for Spring Boot application;
 - Configures memory, CPU, hostnames, private networking, and port forwarding;
@@ -1771,7 +1806,9 @@ Summary of Vagrantfile:
 - Prepares both VMs to be ready and able to communicate reliably.
 
 ___
+
 ##### Step 2: _Database VM provisioning_
+
 In this step we will setup database VM  by creating `provisioningDB.sh` script that:
 - Installs dependencies (Java, networking tools);
 - Downloads and configures H2 database in server mode;
@@ -1779,33 +1816,45 @@ In this step we will setup database VM  by creating `provisioningDB.sh` script t
 - Performs a health check to ensure the database is ready before the application VM connects.
 
 Each section of the script is explained to show its role in preparing the database environment.
+
 ___
+
 ##### Shebang and Error Handling
+
 In the first section we define the script interpreter and guarantees safe execution.
+
 ```bash
 #!/bin/bash
 set -e
 ```
+
 Explanation:
 - `#!/bin/bash` tells the system to execute the script using the Bash shell;
 - `set -e` makes the script exit immediately if any command fails, preventing partial or broken setups.
 
 ___
+
 ###### Dependencies installation
+
 This section prepares the VM by installing all necessary software and tools that the database will depend on:
+
 ```bash
 apt-get update -y
 apt-get install -y openjdk-17-jdk wget net-tools curl
 echo "DB provisioning complete!"
 ```
+
 Explanation:
 - `apt-get update -y` refreshes the package lists so the latest versions are available;
 - `apt-get install -y`... installs the required software, including Java (needed to run H2), networking tools, and utilities for downloading files;
 - finally, `echo`provides feedback that the initial setup step finished successfully. This simple feedback is helpful for monitoring progress and debugging during provisioning.
 
 ___
+
 ###### H2 Database Configuration
+
 Next we set up the H2 database by defining the version, preparing the installation path, and downloading the database JAR if it’s not already present. 
+
 ```bash
 H2_VERSION="2.2.224"
 H2_JAR="/opt/h2-${H2_VERSION}.jar"
@@ -1818,6 +1867,7 @@ fi
 
 echo "Starting H2 TCP server + Web Console..."
 ```
+
 Explanation:
 - `H2_VERSION` and `H2_JAR` define the version of H2 to install and the path where the JAR will reside;
 - The `if` block checks if the H2 JAR already exists, preventing unnecessary downloads; 
@@ -1830,17 +1880,21 @@ After setting up the H2 database, we need to configure the `application.propriet
 Previously, in [configuring the H2 database behaviour](#configuring-the-h2-database-behaviour-for-database-disk-storage) part 1 of this assignment, the configuration was set for a single VM using a local, file-based database.
 
 For a multi-VM setup, update the database connection to use a TCP URL pointing to the database VM’s IP and port:
+
 ```properties
 spring.datasource.url=jdbc:h2:tcp://192.168.56.10:9092/payrolldb;
 ```
+
 This ensures that the application VM can access the H2 database running on the separate database VM.
 
 Additionally, disable the H2 web console to avoid exposing it remotely:
+
 ```properties
 spring.h2.console.enabled=false
 ```
 
 Our `application.properties` file will look like this:
+
 ```properties
 #This is a property file to persistently save data to the disk.
 app.name=Payroll App
@@ -1860,9 +1914,13 @@ spring.jpa.hibernate.ddl-auto=update
 # No H2 web console
 spring.h2.console.enabled=false
 ```
+
 ___
+
 ###### Start H2 Database in Server Mode
+
 This section launches the H2 database as a server, enabling both TCP connections for applications and a web console for monitoring. It also logs output to a file and runs in the background to keep the VM ready for further provisioning.
+
 ```bash
 # Start H2 in server mode (TCP + Web), baseDir=/shared
 nohup java -cp "$H2_JAR" org.h2.tools.Server \
@@ -1871,6 +1929,7 @@ nohup java -cp "$H2_JAR" org.h2.tools.Server \
   -baseDir /shared \
   > /shared/h2.log 2>&1 &
 ```
+
 Explanation:
 - `nohup` keeps the H2 server running in the background even after the provisioning script or shell session ends; 
 - `java -cp "$H2_JAR" org.h2.tools.Server` runs the H2 server using the downloaded JAR; 
@@ -1881,11 +1940,15 @@ Explanation:
 - `> /shared/h2.log 2>&1 &` redirects both standard output and errors to a log file and runs the process in the background, so provisioning can continue without waiting.
 
 Lastly, make sure that the `shared` folder exists in your project directory, if not create it. The shared folder ensures H2 database files and logs are stored persistently and accessible from both the VM and host. **Without it, data and logs would be lost**.
+
 ___
+
 ###### Heath check
+
 This section is crucial because it acts as a health check for the database VM. It repeatedly tests whether the H2 database has fully started and if it's ready to accept connections.
 
 This guarantees the correct startup order of the virtual machines: the application VM should only attempt to connect to the database after it’s ready. Without this step, the Spring Boot application could fail to start or encounter errors connecting to the database.
+
 ```bash
 # Wait for H2 TCP port 
 MAX_RETRIES=60  # Max attempts before giving up
@@ -1906,6 +1969,7 @@ echo "H2 TCP server is UP on port 9092"        # DB is ready for connections
 echo "H2 Web console available at http://localhost:8082"  # Access console
 echo "Database files will be in /shared (e.g. /shared/payrolldb.mv.db)"  # Persistent storage
 ```
+
 Explanation:
 - `MAX_RETRIES` and `COUNT` set the number of connection attempts to prevent infinite waiting;
 - `nc -z localhost 9092` checks if the database is listening on the TCP port;
@@ -1913,6 +1977,7 @@ Explanation:
 - lastly,`echo` messages provide real-time feedback, confirming that the database is fully up and showing where to access the console and data files.
 
 ___
+
 With all dependencies, H2 configuration, server startup, and health checks in place, the `provisioningDB.sh` script should look like this:
 
 ```bash
@@ -1961,6 +2026,7 @@ echo "H2 TCP server is UP on port 9092"
 echo "H2 Web console available at http://localhost:8082"
 echo "Database files will be in /shared (e.g. /shared/payrolldb.mv.db)"
 ```
+
 Summary of `provisioningDB.sh`:
 - installs required dependencies;
 - sets up the H2 database;
@@ -1968,7 +2034,8 @@ Summary of `provisioningDB.sh`:
 - and finally Waits for the database to be ready before starting the application.
 
 ___
-###### Note
+
+###### Notes
 
 Since these parameters were already added to the Vagrantfile, the database provisioning script is executed automatically when the VM starts, and it uses the shared folder defined below:
 
@@ -1976,27 +2043,33 @@ Since these parameters were already added to the Vagrantfile, the database provi
 db.vm.synced_folder "./shared", "/shared"
 db.vm.provision "shell", path: "provisioningDB.sh"
 ```
+
 Make sure that the `shared` folder exists in your project directory, if not **create it**. If this folder does not exist, the database will fail to store its data persistently, and logs may be **lost**.
 
 Finally, let's make the script executable with:
+
 ```
 chmod +x provisioningDB.sh
 ```
 
 ___
+
 ##### Step 3: _Application VM provisioning_
 
 This step we will create the `provisioningAPP.sh` script that sets up the application VM: installs dependencies, configures the repository, waits for the database, and starts the Spring Boot app. The script is broken into sections to explain each part clearly.
+
 ___
 
 ###### Dependencies installation
 
 Similar to `provisioningDB.sh`, this section prepares the VM by installing all the software and tools required for the application to run:
+
 ```bash
 apt-get update
 apt-get install -y git openjdk-17-jdk
 echo "App provisioning complete!"
 ```
+
 The main difference is that here, `apt-get install -y` installs Git for version control and Java JDK 17 for running Spring Boot;
 
 ___
@@ -2004,6 +2077,7 @@ ___
 ###### Repository access setup
 
 This section checks that the VM can access the project repository and prepares the necessary variables for cloning or updating it:
+
 ```bash
 # Validate TOKEN
 if [ -z "$TOKEN" ]; then
@@ -2017,6 +2091,7 @@ REPO_DIR="/home/vagrant/devops2526-1251995-1252009"
 
 echo "=== Checking repo ==="
 ```
+
 Explanation:
 - the script first checks if the `TOKEN` variable is set for secure GitHub access, exiting if missing. This is the same variable created for part 1 of the assignment;
 - `REPO` holds the repository URL with the token for authentication;
@@ -2024,9 +2099,11 @@ Explanation:
 - `echo` signals the start of the repository validation step.
 
 ___
+
 ###### Clone or update repository
 
 Building on the previous section where repository variables and access were configured, this part ensures that the application code is present and up to date on the VM. It first checks if the repository has already been cloned:
+
 ```bash
 # Clone or update repository
 if [ -d "$REPO_DIR/.git" ]; then
@@ -2038,26 +2115,33 @@ else
   git clone "$REPO" "$REPO_DIR"
 fi
 ```
+
+Explanation:
 - If the repository already exists, it enters the folder and updates it with the latest changes;
 - If it’s missing, it clones the repository from GitHub using the token for access.
 
 Next, we set up the project workspace:
+
 ```bash
 # Ensure correct ownership
 #chown -R vagrant:vagrant "$REPO_DIR"
 cd "$REPO_DIR/CA2/CA2-part2"
 git switch CA3-part2
 ```
+
+Explanation:
 - `chown -R` is comment in case we need to recursively change file ownership within the repository directory;
 - Enters the project subdirectory where the Spring Boot application resides;
 - Switches to the correct branch (CA3-part2) to continue development.
 
 ___
+
 ###### Spring Boot application startup
 
 This section implements a health check that delays the application startup until the database VM is reachable. 
 
 This step guarantees that the Spring Boot application only starts after the database is fully operational, avoiding startup errors and ensuring proper inter VM communication.
+
 ```bash
 # Wait for database availability
 DB_HOST=192.168.56.10      # Database VM private IP
@@ -2086,6 +2170,7 @@ echo "Starting REST services with Spring Boot in the background..."
 nohup ./gradlew bootrun --quiet \
   > spring.log 2>&1 &
 ```
+
 Explanation:
 - The database host and port are defined using the static private network address;
 - `nc -z` checks if the database TCP port is open without sending data;
@@ -2093,9 +2178,11 @@ Explanation:
 - Once the database is reachable, `nohup ./gradlew bootrun --quiet > spring.log 2>&1 &` launches the Spring Boot application in the background, logging output to spring.log.
 
 ___
+
 ###### Application Startup confirmation
 
 Lastly, this section acts as a final health check, confirming that the Spring Boot application has started successfully and is reachable via its REST endpoint. Only after this confirmation does the script display the final success message, signaling that the application is running and ready for use.
+
 ```bash
 # Health check: verifies if Spring Boot app is running
 APP_URL="http://localhost:8080/employees"
@@ -2117,7 +2204,9 @@ done
 
 echo "Spring Boot app is UP!"
 ```
+
 Once the endpoint responds, a success message confirms that the Spring Boot application is running:
+
 ```bash
 echo "==========================================================="
 echo "
@@ -2135,7 +2224,9 @@ echo "Use port 8080 to access REST services."
 ```
 
 ___
+
 The final provisioningAPP.sh script should look like this:
+
 ```bash
 #!/bin/bash
 set -e
@@ -2236,33 +2327,39 @@ Summary of `provisioningAPP.sh`:
 - Validates repository access and sets up project code;
 - Waits for the database VM to be reachable;
 - Starts the Spring Boot application in the background;
-- Performs health checks to confirm the application is running;
+- Performs health checks to confirm the application is running.
+
 ___
-###### Note
+
+###### Notes
 
 As configured in the Vagrantfile, the application provisioning script is executed automatically when the application VM starts:
+
 ```ruby
 app.vm.provision "shell", path: "provisioningAPP.sh", env: { "TOKEN" => ENV["TOKEN"] }
 ```
+
 Make sure the `TOKEN` environment variable is set on the host machine. Otherwise, provisioning will fail when attempting to access the repository.
 
 Finally, let's make the script executable with:
+
 ```
 chmod +x provisioningAPP.sh
 ```
 
 ___
+
 ##### Step 4: _Validation_
 
 With both virtual machines fully configured, the next step is to validate that the environment starts correctly and that all services are running as expected.
 
 Before starting, confirm that your project directory follows this structure:
+
 ```
 CA3-part2/
 ├── Vagrantfile
 ├── provisioningDB.sh
 ├── provisioningAPP.sh
-├── ssh_setup.rb
 └── shared/
 ```
 - `Vagrantfile`, provisioning and helper scripts;
@@ -2270,9 +2367,11 @@ CA3-part2/
 
 This validation will be performed by starting the environment and **analyzing the output** produced during provisioning. The messages printed by the scripts will confirm each step of the setup process and will make it easy to identify potential issues.
 To start the environment, run:
+
 ```
 vagrant up
 ```
+
 As the command executes, observe the output carefully. It will show:
 - the creation of both virtual machines;
 - the execution of the database provisioning script;
@@ -2418,6 +2517,7 @@ _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   
 ==> app: Running provisioner: shell...
     app: Running: inline script
 ```
+
 These messages confirm that each step from the VM creation, network setup, software installation, database startup, and application configuration, has completed successfully.
 
 If an error occurs, identify the most recent echo message that ran successfully. From that point, check the corresponding section in the script to pinpoint the problem.
@@ -2425,7 +2525,9 @@ If an error occurs, identify the most recent echo message that ran successfully.
 Once all VMs are running without errors, validate the setup by accessing the application in your browser at http://localhost:8080. A detailed explanation of how to test and interact with the Spring Boot application was already covered in Part 1 [Testing Spring boot app](#testing-spring-boot-app) of this assignment. We recommend referring back to that section.
 
 ___
+
 ##### Step 5: _Secure SSH access configuration with custom SSH keys_
+
 In this step, we will configure Vagrant to use a custom SSH key instead of relying solely on the default insecure key.
 
 The process will involve several key tasks:
@@ -2458,13 +2560,17 @@ While Vagrant’s built-in system works well for simple setups, in professional 
 - Improve security and streamline automated workflows, including CI/CD pipelines.
 
 ___
+
 To implement this, we will generate our own key pair and configure Vagrant to use it for all subsequent logins.
+
 >Tip: When prompted for a passphrase, you can leave it empty to allow Vagrant to connect automatically without prompting for a password, which is ideal for automated provisioning and frequent VM restarts during development.
 
 We will start by generating our custom SSH key pair using the following command:
+
 ```bash
 ssh-keygen -t rsa -b 4096 -f ~/.ssh/my_vagrant_key
 ```
+
 Here’s what each part of the command does:
 - `ssh-keygen` generates SSH public/private key pairs;
 - `-t rsa` specifies the key algorithm RSA public-key cryptography algorithm;
@@ -2478,15 +2584,20 @@ Next, we’ll set an environment variable with the absolute path to our custom S
 To create the environment variable, we recommend you to revisit the [Environment Variables](#environment-variables) topic.
 
 Add this to your file:
+
 ```bash
 #Custom SSH key
 export SSH_KEY_PATH=~/path-to-the-file/my_vagrant_key
 ```
+
 Make sure the variable is set with the command:
+
 ```bash
 echo $SSH_KEY_PATH
 ```
+
 ___
+
 As we talked about, during the first `vagrant up`, Vagrant will use the default insecure key to establish the initial SSH connection. Once the VM is running, we can replace this key with our custom key.
 
 To do this, we update the `Vagrantfile` and use the helper script `ssh_setup.rb` to provision the key for each VM individually. The SSH setup cannot be global because:
@@ -2495,13 +2606,17 @@ To do this, we update the `Vagrantfile` and use the helper script `ssh_setup.rb`
 - Although the provisioning steps are identical for all VMs, placing the logic in a separate script avoids repeating code in the Vagrantfile.
 
 By centralizing the SSH setup logic in `ssh_setup.rb`, we can keep the `Vagrantfile` simple and easy to read. This approach also makes it easy for multiple developers to work with the project and for multiple VMs to share the same setup without duplicating code.
+
 ___
+
 ##### Vagrantfile
 
 The changes we make to the `Vagrantfile` can be broken down into three sections:
 
 ###### Load the SSH helper
+
 We start by importing the helper script `ssh_setup.rb`, which contains the configure_ssh function. This should go right after defining the box:
+
 ```bash
 Vagrant.configure("2") do |config|
   config.vm.box = "bento/ubuntu-22.04"
@@ -2509,28 +2624,39 @@ Vagrant.configure("2") do |config|
     # Load the SSH helper
   load "./ssh_setup.rb"
 ```
+
 ___
+
 ###### Set the environment variable for the custom key
+
 Next, we tell Vagrant where to find our custom SSH key using an environment variable:
+
 ```bash
   # Environment variable for the custom SSH key
   SSH_KEY = ENV["VAGRANT_SSH_KEY"]
   raise "VAGRANT_SSH_KEY is not set" if SSH_KEY.nil? || SSH_KEY.empty?
 ```
+
 Using an environment variable makes the setup flexible. As we talked, any developer can run the project on their machine without changing the `Vagrantfile`, if the variable is correctly setup.
+
 ___
+
 ###### Call the helper for each VM
+
 Finally, at the end of each VM’s configuration block, we call the configure_ssh function:
+
 ```bash
     # at the end of VM DB configuration
     configure_ssh(db, "db", SSH_KEY)
     # at the end of VM APP configuration
     configure_ssh(app, "app", SSH_KEY)
 ```
+
 For each VM, we provide the VM itself, its name and the path to the custom SSH key.  
 This guarantees that each VM handles its own SSH setup individually.
 
 Our `vagrantfile` should look like this:
+
 ```bash
 # -*- mode: ruby -*-
 # vi: set ft=ruby :
@@ -2660,7 +2786,9 @@ Vagrant.configure("2") do |config|
   # SHELL
 end
 ```
+
 ___
+
 #### ssh_setup.rb script
 
 The `ssh_setup.rb` script contains a single function, configure_ssh.
@@ -2671,9 +2799,13 @@ The `ssh_setup.rb` script will:
 3.	Set correct permissions and prevent duplicate entries in `authorized_keys`.
 
 Now we will see a section-by-section explanation of how the `ssh_setup.rb` script should be configured.
+
 ___
+
 ##### Detect first boot vs subsequent boots
+
 This step detects if it’s the VM’s first boot and uses the default key, switching to the custom key on later boots.
+
 ```bash
 def configure_ssh(vm, vm_name, ssh_key_path)
   # Detect if it's the first or a subsequent boot
@@ -2691,6 +2823,7 @@ def configure_ssh(vm, vm_name, ssh_key_path)
       vm.ssh.private_key_path = File.expand_path(ssh_key_path)
   end
 ```
+
 Explanation:
 - `id_file` checks if the VM has been booted before by looking for a VMware ID file:
     - If the file does not exist, this is the first boot, so Vagrant allows the use of the default insecure key to connect automatically;
@@ -2698,21 +2831,28 @@ Explanation:
 - `vm.ssh.insert_key` controls whether Vagrant should automatically insert a new key.
 
 ___
+
 ##### Copy the public key to the VM
+
 This step sets up the VM so it will recognize and trust our custom key for all future SSH logins.
+
 ```bash
 # Copy custom public SSH key to VM
   vm.vm.provision "file",
     source: "#{ssh_key_path}.pub",
     destination: "/home/vagrant/.ssh/custom_vagrant_key.pub"
 ```
+
 Explanation:
 - Copies the public SSH key we created onto the VM;
 - The key is placed temporarily as `custom_vagrant_key.pub`;
 
 ___
+
 ##### Set permissions/ownership
+
 This step ensures our custom public key is installed correctly on the VM, avoids duplicates, and sets proper ownership and permissions for secure SSH access.
+
 ```bash
 vm.vm.provision "shell", inline: <<-SHELL
   mkdir -p /home/vagrant/.ssh
@@ -2723,6 +2863,7 @@ vm.vm.provision "shell", inline: <<-SHELL
   chmod 600 /home/vagrant/.ssh/authorized_keys
 SHELL
 ```
+
 Explanation:
 - `mkdir -p` ensures the `.ssh` directory exists
 - `grep -qxF`... checks if the public key is already in `authorized_keys` to avoid adding it twice, if it isn’t there, it appends it to `authorized_keys.
@@ -2732,6 +2873,7 @@ Explanation:
     - 600 for `authorized_keys`.
 
 The final `ssh_setup.rb` script should look like this:
+
 ```bash
 # Configures SSH keys for a Vagrant VM
 
@@ -2767,6 +2909,7 @@ def configure_ssh(vm, vm_name, ssh_key_path)
   SHELL
 end
 ```
+
 Summary of what the script does
 - Uses the insecure key for the first connection and switches to the custom key for all later boots.
 - Copies the public key to the VM for authentication.
@@ -2775,32 +2918,43 @@ Summary of what the script does
 This structure allows reusable SSH configuration for multiple VMs while keeping the Vagrantfile clean.
 
 Finally, let's make the file executable:
+
 ```
 chmod +x ssh_setup.rb
+
 ```
+
 or add this to the first line of the file:
+
 ```
 #!/usr/bin/env ruby
 ```
+
 ___
+
 Once the SSH setup is in place, the next step is to verify that everything works as expected.
 
 If your VMs are already running, apply the new SSH configuration and provisioning steps with:
+
 ```
 vagrant reload --provision
 ```
+
 This command restarts the virtual machine and re-runs all provisioners, including the SSH setup.
 
 If the VMs are not yet created, or if we want to ensure a clean first and second boot sequence, we should run:
+
 ```
 vagrant up
 # after the VM is up and running
 vagrant halt
 vagrant up
 ```
+
 This process is important because we are testing the second boot not the first.
 
 If there is an issue with the SSH configuration, Vagrant will usually fail while trying to connect to the VM. A typical error looks like this:
+
 ```bash
 vagrant reload --provision
 ==> db: Attempting graceful shutdown of VM...
@@ -2826,12 +2980,15 @@ vagrant reload --provision
     db: Warning: Authentication failure. Retrying...
     ...
 ```
+
 If you see this error, it means that the VM started successfully, but Vagrant was unable to authenticate over SSH. In this case, you should verify that your SSH keys and configuration files are correct.
 
 If the VM starts successfully, we can manually confirm that the custom SSH key is working by connecting directly to it:
+
 ```
 ssh -i ~/.ssh/my_vagrant_key -p <port> vagrant@<machine_ip>
 ```
+
 Explanation:
 - `ssh` starts an SSH client connection;
 - `-i ~/.ssh/my_vagrant_key` tells SSH which private key to use for authentication;
@@ -2840,6 +2997,7 @@ Explanation:
 - `<machine_ip>` is the IP address of the virtual machine.
 
 If your files are correctly configured, the output should look similar to the following:
+
 ```bash
 ssh -i ~/.ssh/my_vagrant_key vagrant@192.168.56.10
 Welcome to Ubuntu 22.04.5 LTS (GNU/Linux 5.15.0-160-generic aarch64)
@@ -2862,12 +3020,14 @@ More information can be found at https://github.com/chef/bento
 Use of this system is acceptance of the OS vendor EULA and License Agreements.
 Last login: Wed Dec 23 20:32:20 2025 from 192.168.56.1
 ```
+
 If the connection succeeds without asking for a password, the custom SSH key is correctly configured.
 
 If you were able to connect, congratulations!  
 You have successfully set up secure, key-based access to the virtual machine, improving both security and control over who can access it.
 
 ___
+
 #### Summary of part 2 of CA3 - Vagrant with two VMs
 
 With this Vagrant project tutorial we:
@@ -2896,6 +3056,7 @@ Now, it’s time to look at other popular virtualization tools and see how they 
 This chapter will provide a broader view of the options available, highlighting the trade-offs and strengths of each tool.
 
 ___
+
 ## Alternative virtualization tools compared to Vagrant
 
 The success and simplicity of Vagrant sparked the development of alternative virtualization tools, as developers sought solutions tailored to different needs.
@@ -2909,7 +3070,9 @@ These alternative virtualization tools can be grouped into a few types, each wit
 Each type balances control, automation, and simplicity, giving developers flexibility depending on workflow, project scale, and customization needs.
 
 ___
+
 ### Multipass
+
 Multipass is a command-line tool from Canonical for quickly creating and managing full Linux virtual machines on Windows, macOS, and Linux. It provides real, isolated VMs with CPU, memory, and disk allocation, basic networking, snapshots, and cloud-init provisioning, aiming for ready-to-use Linux environments with minimal setup.
 
 Compared to Vagrant, Multipass is simpler and more direct. Vagrant uses a declarative Vagrantfile, supports multiple hypervisors, advanced provisioning, and multi-VM setups, while Multipass launches VMs procedurally for faster use, making it less suited for complex environments with many machines.
@@ -2922,7 +3085,9 @@ Multipass and Vagrant differ mainly in system support, configuration, and how vi
 Both tools rely on full virtualization with isolated virtual machines. Multipass sacrifices some of Vagrant’s flexibility and orchestration in favor of speed and simplicity, making it a practical choice for quickly working with Linux VMs.
 
 ___
+
 ### Terraform (with VM providers)
+
 Terraform is an open-source infrastructure-as-code tool that lets users define and manage virtual machines declaratively. Instead of creating VMs manually, we describe the desired state in configuration files, and Terraform automatically creates or updates them.
 
 A crucial point is that Terraform requires a provider, which determines how VMs are created and managed. For example:
@@ -2934,6 +3099,7 @@ As an alternative to Vagrant, Terraform focuses on automation, reproducibility, 
 Both tools use full virtualization with isolated VMs. Terraform offers full control but requires explicit setup, with stronger multi-VM orchestration. Its flexibility depends on the provider: local providers behave like Vagrant, while cloud providers enable scalable environments. Terraform is ideal for automated, reproducible, and cloud-ready VM workflows, though it involves more setup and learning.
 
 ___
+
 ### Lume CTL
 
 Lume is a lightweight, command-line interface (CLI) virtualization tool that offers a more direct way to work with full virtual machines, instead of relying on a single, high-level virtualization framework. It relies on the host system’s native virtualization capabilities and provides direct control over the VM lifecycle.
@@ -2947,6 +3113,7 @@ This setup isn’t always required, as Lume supports pre-made VM images, letting
 From a virtualization perspective, both tools use full virtualization with isolated VMs. Vagrant offers broader platform support and stronger orchestration, while Lume emphasizes simplicity, speed, and tight host integration, making it a practical alternative for workflows that value direct control and clarity.
 
 ___
+
 ### VMware Workstation
 
 VMware Workstation lets you create and run multiple full virtual machines on a single computer, supporting a wide range of operating systems, snapshots, cloning, advanced networking, and precise resource allocation (CPU, memory, disk). It offers both a user-friendly GUI and command-line tools for more advanced automation. 
@@ -2958,6 +3125,7 @@ It differs from Vagrant in several ways: it supports multiple OSes and detailed 
 Both rely on full virtualization, but VMware Workstation trades Vagrant’s simplicity for advanced features, control, and flexibility, making it ideal for desktop, lab, or development environments where precise configuration is needed.
 
 ___
+
 ### oVirt
 
 oVirt is an open-source platform built on KVM that manages clusters of full virtual machines. It provides a centralized interface for creating, configuring, and managing VMs, with features like high availability, live migration, snapshots, and storage/network management.
@@ -2971,6 +3139,7 @@ oVirt and Vagrant differ mainly in scale, configuration, and workflow:
 - Vagrant abstracts the virtualization layer, but oVirt provides full transparency and control.
 
 ___
+
 ### Proxmox VE
 
 Proxmox VE is an open-source platform for managing clusters of virtual machines, built on KVM. It offers a web-based interface, advanced networking, storage management, snapshots, live migration, and high availability, making it suitable for lab, development, or enterprise environments.
@@ -2980,6 +3149,7 @@ Compared to Vagrant, Proxmox VE focuses on cluster management and large-scale or
 Both rely on full virtualization, but Proxmox VE trades Vagrant’s simplicity for scalability, orchestration, and enterprise-grade features, making it ideal for managing multiple VMs efficiently.
 
 ___
+
 ## Situations where virtualization tools might be used
 
 | Tool                   | Type                               | Scope         | Automation Level       | Multi-VM Support | VM Setup Style                                | Best Use Case                                             |
@@ -2993,6 +3163,7 @@ ___
 | **Proxmox VE**         | Enterprise virtualization platform | VM clusters   | High                   | Very strong      | Web-based VM and cluster orchestration        | Managing clustered VMs in labs or data centers            |
 
 ___
+
 ## Design of solutions with alternative virtualization tools
 
 This section explores three types of virtualization tools, focusing on how they create, configure, and manage VMs for the class assignment. We will highlight the implementation steps and note any simplifications or limitations:
@@ -3011,7 +3182,9 @@ This section explores three types of virtualization tools, focusing on how they 
   - SSH configuration: Multipass provides a default key, custom keys must be transferred manually.
 
 Using Multipass, almost all provisioning and orchestration requires scripts, and persistence is limited to mounted host folders.
+
 ___
+
 ### Terraform + provider
 
 - Part 1
@@ -3026,7 +3199,9 @@ ___
   - SSH configuration: Custom SSH keys are applied via Terraform resources and a small helper script.
 
 With Terraform, persistent storage is optional if the VM image provides it, folder sync is skipped, and repository cloning is integrated into provisioning.
+
 ___
+
 ### oVirt
 
 - Part 1
@@ -3043,11 +3218,13 @@ ___
 Using oVirt, persistent storage comes with templates, folder sync is optional, and repository cloning can be integrated into provisioning, simplifying the workflow.
 
 ___
+
 This section gave us a clear overview of how different virtualization tools can handle the creation, configuration, and management of virtual machines for our class assignment.
 
 In the next chapter, we will focus on one of these tools and apply it.
 
 ___
+
 # Chapter 3 - Multipass
 
 Let’s now explore our alternative solution! For this class assignment, we opted for Canonical's Multipass as our alternative virtual machine manager.
@@ -3066,15 +3243,15 @@ It is particularly useful for testing software in a clean Ubuntu environment or 
 
 ### Quick Comparison: Vagrant vs Multipass
 
-| Feature | Vagrant | Multipass                                                                     |
-|---------|---------|-------------------------------------------------------------------------------|
-| Primary focus | Multi-VM environments, reproducible setups, provisioning | Quick Ubuntu VMs for development/testing                                      |
-| Configuration | Vagrantfile (IaC) | Command-line options / YAML (limited IaC)                                     |
-| Hypervisor | External provider required (VirtualBox, VMware, Hyper-V, etc.) | Built-in lightweight hypervisor (HyperKit, Hyper-V, KVM)                      |
-| OS support | Any OS supported by box | Ubuntu only                                                                   |
-| Provisioning | Extensive: shell, Ansible, Puppet, Chef, Docker, etc. | Limited: shell scripts only                                                   |
-| Ease of use | Medium (more setup) | Very easy (launch with a single command)                                      |
-| Best for | Complex multi-VM environments | Quick, isolated Ubuntu instances; multiple VMs possible but less feature-rich |
+| Feature       | Vagrant                                                        | Multipass                                                                     |
+|---------------|----------------------------------------------------------------|-------------------------------------------------------------------------------|
+| Primary focus | Multi-VM environments, reproducible setups, provisioning       | Quick Ubuntu VMs for development/testing                                      |
+| Configuration | Vagrantfile (IaC)                                              | Command-line options / YAML (limited IaC)                                     |
+| Hypervisor    | External provider required (VirtualBox, VMware, Hyper-V, etc.) | Built-in lightweight hypervisor (HyperKit, Hyper-V, KVM)                      |
+| OS support    | Any OS supported by box                                        | Ubuntu only                                                                   |
+| Provisioning  | Extensive: shell, Ansible, Puppet, Chef, Docker, etc.          | Limited: shell scripts only                                                   |
+| Ease of use   | Medium (more setup)                                            | Very easy (launch with a single command)                                      |
+| Best for      | Complex multi-VM environments                                  | Quick, isolated Ubuntu instances; multiple VMs possible but less feature-rich |
 
 ___
 
@@ -4039,7 +4216,6 @@ With this setup, a single `up.sh` shell script is enough to initialize the VM, i
 
 This section demonstrates the alternative setup using Multipass, creating two virtual machines: one for the Spring Boot application and one for the H2 database.
 
-
 All steps are presented progressively, building on concepts introduced in Part 1.
 
 ___
@@ -4061,10 +4237,13 @@ Resource management is also important: each VM is allocated sufficient CPU, memo
 Finally, custom SSH keys are used to provide controlled, secure access to each VM, reducing the risk of unauthorized connections while supporting automated workflows and collaboration among multiple developers.
 
 ___
+
 With a clear understanding of the problem, we can now move on to designing the solution!
+
 ___
 
 #### Design of the solution
+
 Let’s break down the requested task and our workflow into smaller parts, focusing on how to set up, configure, and orchestrate the two VMs that will host the Spring Boot application and the H2 database.
 
 > At this point we will assume that every new part of this class assignment will be managed in Git with its own branch, and we won't cover extended information about Git management.
@@ -4077,7 +4256,7 @@ For this section of the assignment, the issues will include:
 
     1. `up.sh` setup and VM definition:
         1. Set up two VMs: one for the Spring Boot application (app) and one for the H2 database (db), allocating sufficient CPU, memory, and disk resources;
-        2. Introduce health checks so that the application VM only starts after the database VM is fully up and ready, guaranteeing reliable connectivity.
+        2. Introduce health checks so that the application VM only starts after the database VM is fully up and ready.
 
     2. Database VM provisioning:
         1. Create `cloud-init-db.yaml` script;
@@ -4090,82 +4269,1258 @@ For this section of the assignment, the issues will include:
         3. Clone or update the project repository, ensure correct environment configuration, and start the Spring Boot application only after the database is ready.
 
     4. Validation:
-        1. Run vagrant up to start both VMs and trigger provisioning;
+        1. Run `up.sh` to start both VMs and trigger provisioning;
         2. Confirm the database starts first and the application waits until the database is ready;
         3. Verify the Spring Boot app launches without errors and is accessible at http://localhost:8080.
 
     5. Secure SSH access configuration with custom SSH keys:
         1. Generate a secure SSH key pair and store its path in an environment variable for easy reuse;
         2. Update the `up.sh` to configure SSH access for each VM, replacing default keys with the custom key;
-        3. Create the `ssh_setup.rb` script to manage the provisioning of the custom key access for all VMs.
+        3. Create the `multipassSSHKeyDel.sh` script to manage the provisioning of the custom key access for all VMs.
 
-Having outlined the strategy, our focus now shifts to implement the proposed solution!
+Having outlined the strategy, our focus now shifts to the implementation!
+
 ___
+
 #### Implementation
-This implementation will go through all the files and configurations created for this part of the assignment. The goal is to ensure that each component is correctly defined and functional. In Step 4, the setup will be validated.
-___
-##### Step 1: _Vagrantfile setup and VM definition_
+
+This explanation will go through all the files and configurations created for this part of the assignment in Multipass. The goal is to ensure that each component is correctly defined and functional. In Step 4, the setup will be validated.
 
 ___
-With all the configurations and VM definitions in place, the final Vagrantfile should look like this:
 
+##### Step 1: _Script initialization and global configuration_
+
+As discussed in the [How does Multipass work?](#how-does-multipass-work) section, and following the same approach used in Part 1.
+
+In Multipass, there is no central configuration file like a Vagrantfile. Instead, the entire environment definition and orchestration are handled through a Bash script.
+
+
+To begin, we need to create a project folder named CA3-part2-alt and create the script:
+```bash
+mkdir CA3-part2
+cd CA3-part2
+nano up.sh
+```
+
+The explanation of the contents of this script will be presented in sections:
+
+___
+###### Script initialization and global configuration
+The up.sh script acts as the entry point for creating and provisioning the virtual machines, similar to how vagrant up works on Vagrant.
+For this in the first section we define the script interpreter and guarantees safe execution.
+
+```bash
+#!/bin/bash
+set -e
+```
+Explanation:
+- `#!/bin/bash` tells the system to execute the script using the Bash shell;
+- `set -e makes the script exit immediately if any command fails, preventing partial or broken setups.
+
+We then define global variables used throughout the script:
+```bash
+DB_NAME=db
+APP_NAME=app
+```
+___
+###### Cleanup of existing virtual machines
+Before creating new VMs, the script ensures that no previous instances with the same names are running. This guarantees a clean and reproducible environment on every execution.
+
+```bash
+# Stop VMs if running
+if multipass list | grep -q "^$DB_NAME"; then
+  echo "Deleting $DB_NAME virtual machine"
+  multipass delete "$DB_NAME" --purge
+fi
+
+if multipass list | grep -q "^$APP_NAME"; then
+  echo "Deleting $APP_NAME virtual machine"
+  multipass delete "$APP_NAME" --purge
+fi
+
+echo "=== Cleanup complete ==="
+```
+Explanation:
+- `multipass list` checks the currently existing virtual machines;
+- `grep -q "^$DB_NAME"` verifies whether a VM with the database name already exists;
+- If any VM is found, `multipass delete "$DB_NAME" --purge` removes it completely.
+
+___
+###### Validation of required environment variables
+Certain values must be provided externally, this script validates it before proceeding:
+```
+if [ -z "$TOKEN" ]; then
+  echo "ERROR: TOKEN not set"
+  exit 1
+fi
+```
+Explanation:
+- `TOKEN` is required for authenticated access to the Git repository. **This is the same variable used** in different parts of this assignment;
+- `if [ -z "$TOKEN" ]` checks whether the `TOKEN` variable is empty or unset;
+- `echo "ERROR: TOKEN not set"` prints an error message if the variable is missing;
+- `exit 1` stops the script to prevent unauthorized repository access or provisioning failures.
+
+___
+###### Shared storage configuration
+To ensure data persistence and host–VM interoperability, a shared directory is defined and created:
+```
+# Define shared directory
+HOST_SHARED_DIR="$HOME/shared"
+VM_SHARED_DIR="/shared"
+
+# Ensure shared folder exists
+mkdir -p "$HOST_SHARED_DIR"
+```
+Explanation:
+- `HOST_SHARED_DIR="$HOME/shared"` sets the path on the host machine;
+- `VM_SHARED_DIR="/shared"` defines the mount point inside the VM;
+- `mkdir -p "$HOST_SHARED_DIR"` creates the folder if it doesn’t exist;
+- This allows H2 database files to persist beyond VM restarts, fulfills the same role as synced folders in Vagrant.
+
+___
+###### Database VM creation and provisioning
+The database VM is launched with the required resources and configuration:
+```bash
+# Launch DB VM
+echo "Creating "$DB_NAME" VM..."
+multipass launch 22.04 \
+--name "$DB_NAME" \
+--cpus 2 \
+--memory 4G \
+--disk 10G \
+--cloud-init ccloud-init-db.yaml \
+--mount "$HOST_SHARED_DIR:$VM_SHARED_DIR"
+```
+Explanation:
+- `--cpus 2, --memory 4G, --disk 10G` allocate sufficient resources for H2 performance;
+- `--cloud-init cloud-init-db.yaml` this is a **script we will create for provisioning**;
+- `--mount "$HOST_SHARED_DIR:$VM_SHARED_DIR"` links the host shared folder to the VM for persistent database storage.
+
+Once launched, a health check waits for the VM to become fully operational:
+```
+# Health checks
+# Wait for the DB to report Running
+echo "Waiting for $DB_NAME VM to be running..."
+until [ "$(multipass info "$DB_NAME" | awk '/State/ {print $2}')" = "Running" ]; do
+sleep 1
+done
+
+# Get DB IP
+DB_IP=$(multipass info "$DB_NAME" | awk '/IPv4/ {print $2; exit}')
+```
+Explanation:
+- The `until` loop continuously checks the VM state via multipass info and waits until it reports `Running`;
+- After the database VM is running, its internal IP address is retrieved.
+
+>Note: **Multipass does not support static IPs** by default, so each VM receives a dynamically assigned IP. We retrieve the database VM’s IP so the application VM knows where to connect. Each VM has its own network interface, so the Spring Boot app cannot use localhost, storing the IP in `DB_IP` allows dynamic configuration of the JDBC URL.
+
+The database provisioning script is then executed inside the VM:
+```
+multipass exec "$DB_NAME" -- bash /usr/local/bin/provision-db.sh
+```
+
+After the VM is ready, confirms that the H2 database is running and ready to accept connections:
+```
+echo "H2 TCP server is UP on port 9092"
+echo "Database files will be in /shared (e.g. /shared/payrolldb.mv.db)"
+```
+
+___
+###### Application VM creation and startup
+
+Before launching the application VM, environment-specific variables like `$DB_IP` and `$TOKEN` **are injected into a template** (cloud-init-app.yaml) using **envsubst**, creating `cloud-init-app.rendered.yaml` for provisioning, **this avoids hardcoding secrets**.
+
+**This script will be created in Step 3**, but we define the rendered file here to provide the necessary variables for provisioning the application VM.
+```
+#Parse TOKEN and DB_IP variables into the APP YAML file
+export DB_IP
+envsubst '$TOKEN $DB_IP' < cloud-init-app.yaml > cloud-init-app.rendered.yaml
+```
+Explanation:
+- `envsubst` is a command-line utility that replaces environment variables in a text file with their current values;
+- `$TOKEN` provides authenticated access to the Git repository;
+- `$DB_IP` tells the Spring Boot application where to find the H2 database.
+
+Then the application VM is launched using the script `cloud-init-app.rendered.yaml` with resources optimized for application workloads:
+```
+# Launch App VM
+echo "Creating $APP_NAME VM..."
+multipass launch 22.04 \
+    --name "$APP_NAME" \
+    --cpus 4 \
+    --memory 4G \
+    --disk 5G \
+    --cloud-init cloud-init-app.rendered.yaml
+```
+Explanation:
+- `--cpus 4 --memory 4G --disk 5G` allocate resources optimized for running the Spring Boot application;
+- `--cloud-init cloud-init-app.rendered.yaml` uses the rendered template with database IP and Git token for provisioning;
+
+The script waits until the VM is running and retrieves its IP address:
+```
+# Wait for the APP to report Running
+echo "Waiting for $APP_NAME VM to be running..."
+until [ "$(multipass info "$APP_NAME" | awk '/State/ {print $2}')" = "Running" ]; do
+sleep 1
+done
+
+# Get App IP
+APP_IP=$(multipass info "$APP_NAME" | awk '/IPv4/ {print $2; exit}')
+```
+Explanation:
+- The `until` loop continuously checks the VM state via multipass info and waits until it reports `Running`;
+- After the app VM is running, its internal IP address is retrieved, like we did in the db VM.
+
+___
+###### Application health check and validation
+Finally, after the application VM has been provisioned and started, the script waits until the Spring Boot application is fully reachable:
+```
+# Wait for Spring Boot to start:
+echo "Waiting for Spring Boot to start..."
+until curl -s "http://$APP_IP:8080/employees" >/dev/null 2>&1; do
+    echo -n "."
+    sleep 1
+done
+```
+
+Only when the REST endpoint responds does the script report success:
+```
+echo "Spring Boot is up!"
+
+# Success messages
+echo "======================================================"
+echo '
+              ,---------------------------,
+              |  /---------------------\  |
+              | |        SwITch         | |
+              | |        DEVOPS         | |
+              | |         CA3           | |
+              | |                       | |
+              | |      Part 2-alt       | |
+              |  \_____________________/  |
+              |___________________________|
+            ,---\_____     []     _______/------,
+          /         /______________\           /|
+        /___________________________________ /  | ___
+        |                                   |   |    )
+        |  _ _ _                 [-------]  |   |   (
+        |  o o o                 [-------]  |  /    _)_
+        |__________________________________ |/     /  /
+    /-------------------------------------/|      ( )/
+  /-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/ /
+/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/ /
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+'
+echo "======================================================"
+echo "Setup complete!"
+echo "Spring Boot App → http://$APP_IP:8080/employees"
+echo "======================================================"
+```
+
+The final echo statements give developers a quick, clear summary once setup is complete. They show that everything is running and where to access the Spring Boot app `http://$APP_IP:8080/employees`.
+
+Be sure to **make the `up.sh`executable**:
+```
+chmod +x up.sh
+```
+
+___
+
+With all the configurations and VM definitions in place, your `up.sh` should look like this:
+
+```bash
+#!/usr/bin/env bash
+set -e
+
+# Define VM's properties
+DB_NAME=db
+APP_NAME=app
+
+# Stop VMs if running
+if multipass list | grep -q "^$DB_NAME"; then
+  echo "Deleting $DB_NAME virtual machine"
+  multipass delete "$DB_NAME" --purge
+fi
+
+if multipass list | grep -q "^$APP_NAME"; then
+  echo "Deleting $APP_NAME virtual machine"
+  multipass delete "$APP_NAME" --purge
+fi
+
+echo "=== Cleanup complete ==="
+
+# If TOKEN is not set, then exit
+if [ -z "$TOKEN" ]; then
+  echo "ERROR: TOKEN not set"
+  exit 1
+fi
+
+# Define shared directory
+HOST_SHARED_DIR="$HOME/shared"
+VM_SHARED_DIR="/shared"
+
+# Ensure shared folder exists
+mkdir -p "$HOST_SHARED_DIR"
+
+# Launch DB VM
+echo "Creating "$DB_NAME" VM..."
+multipass launch 22.04 \
+    --name "$DB_NAME" \
+    --cpus 2 \
+    --memory 4G \
+    --disk 10G \
+    --cloud-init cloud-init-db.yaml \
+    --mount "$HOST_SHARED_DIR:$VM_SHARED_DIR"
+
+# Health checks
+# Wait for the DB to report Running
+echo "Waiting for $DB_NAME VM to be running..."
+until [ "$(multipass info "$DB_NAME" | awk '/State/ {print $2}')" = "Running" ]; do
+    sleep 1
+done
+
+# Get DB IP
+DB_IP=$(multipass info "$DB_NAME" | awk '/IPv4/ {print $2; exit}')
+
+# Run the provisioning fil
+multipass exec "$DB_NAME" -- bash /usr/local/bin/provision-db.sh
+
+echo "H2 TCP server is UP on port 9092"
+echo "Database files will be in /shared (e.g. /shared/payrolldb.mv.db)"
+
+#Parse TOKEN and DB_IP variables into the APP YAML file
+export DB_IP
+envsubst '$TOKEN $DB_IP' < cloud-init-app.yaml > cloud-init-app.rendered.yaml
+
+# Launch App VM
+echo "Creating $APP_NAME VM..."
+multipass launch 22.04 \
+    --name "$APP_NAME" \
+    --cpus 4 \
+    --memory 4G \
+    --disk 5G \
+    --cloud-init cloud-init-app.rendered.yaml
+
+# Wait for the APP to report Running
+echo "Waiting for $APP_NAME VM to be running..."
+until [ "$(multipass info "$APP_NAME" | awk '/State/ {print $2}')" = "Running" ]; do
+    sleep 1
+done
+
+# Get App IP
+APP_IP=$(multipass info "$APP_NAME" | awk '/IPv4/ {print $2; exit}')
+
+# Wait for Spring Boot to start:
+echo "Waiting for Spring Boot to start..."
+until curl -s "http://$APP_IP:8080/employees" >/dev/null 2>&1; do
+    echo -n "."
+    sleep 1
+done
+echo "Spring Boot is up!"
+
+# Success messages
+echo "======================================================"
+echo '
+              ,---------------------------,
+              |  /---------------------\  |
+              | |        SwITch         | |
+              | |        DEVOPS         | |
+              | |         CA3           | |
+              | |                       | |
+              | |      Part 2-alt       | |
+              |  \_____________________/  |
+              |___________________________|
+            ,---\_____     []     _______/------,
+          /         /______________\           /|
+        /___________________________________ /  | ___
+        |                                   |   |    )
+        |  _ _ _                 [-------]  |   |   (
+        |  o o o                 [-------]  |  /    _)_
+        |__________________________________ |/     /  /
+    /-------------------------------------/|      ( )/
+  /-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/ /
+/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/ /
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+'
+echo "======================================================"
+echo "Setup complete!"
+echo "Spring Boot App → http://$APP_IP:8080/employees"
+echo "======================================================"
+```
+Summary of `up.sh`:
+- Launches two VMs: db for the H2 database and app for the Spring Boot application;
+- Allocates CPU, memory, and disk based on each VM’s workload;
+- Sets up a shared folder for persistent database files;
+- Validates environment variables `$TOKEN` and `$DB_IP` securely injects them into cloud-init templates;
+- Automates provisioning with scripts and ensures the app only starts once the database is ready.
 
 ___
 ##### Step 2: _Database VM provisioning_
+
+In this step we will set up database VM by creating `cloud-init-db.yaml` script.
+
+Each section of the script is explained to show its role in preparing the database environment.
+
 ___
 ###### Dependencies installation
+We start by updating the OS and installing essential software so the VM has everything it needs to run the database and later support the Spring Boot application:
+```
+#cloud-config
+
+package_update: true
+package_upgrade: true
+packages:
+  - openjdk-17-jdk
+  - wget
+  - net-tools
+  - curl
+```
+Explanation:
+- `package_update: true` refreshes the package lists for the latest versions;
+- `package_upgrade: true` upgrades installed packages to the newest version; 
+- `packages:` installs essential software:
+  - Java 17 for the Spring Boot app;
+  - wget for downloads;
+  - network tools like net-tools and curl.
+
 ___
+###### Provisioning script creation
+Next, we create the shell script `provision-db.sh`, that will handle setting up the H2 database inside the VM:
+```
+write_files:
+  - path: /usr/local/bin/provision-db.sh
+    permissions: '0755'
+    owner: ubuntu:ubuntu
+    content: |
+      #!/usr/bin/env bash
+      set -e
+      
+      LOG=/home/ubuntu/provision-db.log
+      exec > >(tee -a $LOG) 2>&1
+```
+Explanation:
+- `write_files` creates the `provision-db.sh` script inside the VM with owner ubuntu and executable permissions `0755`;
+-  `owner: ubuntu:ubuntu` sets the file’s owner and group to ubuntu, ensuring proper access rights;
+  - `#!/usr/bin/env bash` specifies bash as the interpreter;
+  - `set -e` stops the script on errors;
+  - `exec > >(tee -a $LOG) 2>&1` logs output to a file and the console simultaneously.
+
+> Note: Since `up.sh` only shows host-side output, all VM-side logs are redirected to `provision-db.log` using `tee`. This captures script output and errors, allowing monitoring and debugging of the provisioning process inside the VM.
+
+___
+
 ###### H2 Database Configuration
+
+We define the version and location of the H2 database and download it if it’s not already present:
+
+```
+# H2 configuration
+H2_VERSION="2.2.224"
+H2_JAR="/home/ubuntu/h2-${H2_VERSION}.jar"
+
+if [ ! -f "$H2_JAR" ]; then
+  wget -q "https://repo1.maven.org/maven2/com/h2database/h2/${H2_VERSION}/h2-${H2_VERSION}.jar" -O "$H2_JAR"
+fi
+
+echo "Starting H2 TCP server + Web Console..."
+```
+Explanation:
+- `H2_VERSION` and `H2_JAR` define the database version and local JAR path;
+- `if [ ! -f "$H2_JAR" ]` does the JAR download, only if missing;
+- `wget` fetches the H2 database from Maven Central for reproducibility.
+
 ___
 ###### Start H2 Database in Server Mode
+Here we launch H2 as a background process with both TCP and Web console enabled:
+```
+# Start H2 in server mode (TCP + Web), baseDir=/shared
+nohup java -cp "$H2_JAR" org.h2.tools.Server \
+  -tcp -tcpAllowOthers -tcpPort 9092 -ifNotExists \
+  -web -webAllowOthers -webPort 8082 \
+  -baseDir /shared \
+  > /shared/h2.log 2>&1 &
+```
+Explanation:
+- Runs H2 as a background process using `nohup`;
+- `-tcp -tcpAllowOthers` allows external connections from other VMs;
+- `-web -webAllowOthers` enables the web console for easier management;
+- `-baseDir /shared` guarantees that database files are stored in the persistent shared folder.
+
 ___
 ###### Heath check
+We check if the H2 server has fully started and is listening before proceeding with the application VM:
+```
+# Wait for TCP port
+echo "Waiting for H2 TCP server..."
+until nc -z localhost 9092; do
+echo -n "."
+sleep 2
+done
+echo "H2 is up!"
+```
+Explanation:
+- `nc -z localhost 9092` checks if the H2 TCP port is open;
+- The `until` loop waits until the server is reachable.
 
 ___
-With all dependencies, H2 configuration, server startup, and health checks in place, the `provisioningDB.sh` script should look like this:
+###### Ownership and Permissions
+Finally, we make sure the shared folder is writable and accessible to the ubuntu user, which is necessary for H2 persistence:
+```
+runcmd:
+# Ensure /shared is owned by ubuntu and writable
+- chown -R ubuntu:ubuntu /shared
+- chmod -R 777 /shared
+```
+Explanation:
+- `chown -R ubuntu:ubuntu /shared` makes the ubuntu user and group the owner of all files in the shared directory;
+- `chmod -R 777 /shared` gives full read, write, and execute permissions to all users.
 
 ___
-###### Note
+With all configurations in place the `cloud-init-db.yaml` script should look like this:
+```bash
+#cloud-config
 
+package_update: true
+package_upgrade: true
+packages:
+  - openjdk-17-jdk
+  - wget
+  - net-tools
+  - curl
+
+write_files:
+  - path: /usr/local/bin/provision-db.sh
+    permissions: '0755'
+    owner: ubuntu:ubuntu
+    content: |
+      #!/usr/bin/env bash
+      set -e
+      
+      LOG=/home/ubuntu/provision-db.log
+      exec > >(tee -a $LOG) 2>&1
+
+      # Wait for shared folder
+      echo "Waiting for /shared to be mounted..."
+      until [ -d /shared ]; do sleep 1; done
+      echo "/shared is mounted"
+
+      # H2 configuration
+      H2_VERSION="2.2.224"
+      H2_JAR="/home/ubuntu/h2-${H2_VERSION}.jar"
+  
+      if [ ! -f "$H2_JAR" ]; then
+        wget -q "https://repo1.maven.org/maven2/com/h2database/h2/${H2_VERSION}/h2-${H2_VERSION}.jar" -O "$H2_JAR"
+      fi
+  
+      echo "Starting H2 TCP server + Web Console..."
+
+      # Start H2 in server mode (TCP + Web), baseDir=/shared
+      nohup java -cp "$H2_JAR" org.h2.tools.Server \
+        -tcp -tcpAllowOthers -tcpPort 9092 -ifNotExists \
+        -web -webAllowOthers -webPort 8082 \
+        -baseDir /shared \
+        > /shared/h2.log 2>&1 &
+      
+      # Wait for TCP port
+      echo "Waiting for H2 TCP server..."
+      until nc -z localhost 9092; do
+      echo -n "."
+      sleep 2
+      done
+      echo "H2 is up!"
+
+
+runcmd:
+  # Ensure /shared is owned by ubuntu and writable
+  - chown -R ubuntu:ubuntu /shared
+  - chmod -R 777 /shared
+```
+Summary of cloud-init-db.yaml:
+- Updates the OS and installs required dependencies;
+- Creates and configures a provisioning script inside the VM;
+- Downloads and sets up a specific H2 database version for consistent deployments;
+- Starts H2 in server mode with TCP and web access, storing data in a shared directory;
+- Verifies that the database is running before allowing dependent services to proceed;
+- Sets ownership and permissions on shared storage to allow reliable data persistence.
 
 ___
 ##### Step 3: _Application VM provisioning_
 
-This step we will create the `provisioningAPP.sh` script that sets up the application VM: installs dependencies, configures the repository, waits for the database, and starts the Spring Boot app. The script is broken into sections to explain each part clearly.
+This step we will create the `cloud-init-app.yaml` script that sets up the application VM. 
+
+This approach allows us to inject sensitive variables like `$DB_IP` and `$TOKEN` without hardcoding them in the template. To keep secrets safe, the rendered file is added to `.gitignore`, ensuring it is never committed to the repository.
+
+Below, each section of the template is explained, highlighting its purpose and the key commands used to configure the application VM.
+
 ___
 
 ###### Dependencies installation
+
+Before any setup can happen, the VM needs the basic tools required to run and manage the application.
+
+```
+#cloud-config
+
+package_update: true
+package_upgrade: true
+packages:
+  - git
+  - openjdk-17-jdk
+  - curl
+  - netcat
+```
+
+Explanation:
+- `package_update` and `package_upgrade` keep the system up to date;
+- `git` is needed to clone and update the project repository;
+- `openjdk-17-jdk` is required to run the Spring Boot application;
+- `curl` is used for HTTP checks and health validation;
+- `netcat` is used later to verify service availability over TCP.
+
+___
+
+###### Provisioning script creation
+
+Here we generate the provisioning script `provision-app.sh`, that will run inside the VM and handle application setup and startup:
+
+```
+write_files:
+  - path: /usr/local/bin/provision-app.sh
+    permissions: '0755'
+    owner: ubuntu:ubuntu
+    content: |
+      #!/usr/bin/env bash
+      set -e
+      
+      LOG=/home/ubuntu/provision-app.log
+      exec > >(tee -a $LOG) 2>&1
+```
+
+Explanation:
+- `write_files` creates the `provision-app.sh` script inside the VM with owner ubuntu and executable permissions `0755`;
+-  `owner: ubuntu:ubuntu` sets the file’s owner and group to ubuntu, ensuring proper access rights;
+- `#!/usr/bin/env bash` specifies bash as the interpreter;
+- `set -e` stops the script on errors;
+- `exec > >(tee -a $LOG) 2>&1` logs output to a file and the console simultaneously.
+
+> Note: Since `up.sh` only shows host-side output, all VM-side logs are redirected to `provision-app.log` using `tee`. This captures script output and errors, allowing monitoring and debugging of the provisioning process inside the VM.
 
 ___
 
 ###### Repository access setup
 
+This section prepares authenticated access to the private GitHub repository using the injected token:
+
+```
+REPO_DIR="devops2526-1251995-1252009"
+REPO="https://x-access-token:$TOKEN@github.com/devops2526-1251995-1252009/devops2526-1251995-1252009.git"
+```
+
+Explanation:
+- `REPO_DIR` defines the local directory where the project repository will be stored inside the VM;
+- `REPO` builds the GitHub repository URL using the `$TOKEN` for authentication;
+- `x-access-token:$TOKEN` allows non-interactive access to a private repository, which is required during automated provisioning.
+
 ___
+
 ###### Clone or update repository
 
+The application source code is retrieved from GitHub. If the repository already exists, it is updated, otherwise, it is cloned:
+
+```
+cd /home/ubuntu
+
+# Clone or pull repo
+if [ -d "$REPO_DIR/.git" ]; then
+  echo "Repo exists! → pulling"
+  cd "$REPO_DIR"
+  git pull
+else
+  echo "Repo missing! → cloning"
+  git clone "$REPO"
+  cd "$REPO_DIR"
+fi
+
+# Switch git branch
+git switch CA3-part2-alt
+```
+
+Explanation:
+- `cd /home/ubuntu` moves to the home directory where the repository will live;
+- `if [ -d "$REPO_DIR/.git" ]` checks whether the repository already exists locally;
+- `git pull` updates the existing repository to the latest version if it’s already cloned;
+- `git clone "$REPO"` downloads the repository if it does not exist;
+- `git switch CA3-part2-alt` selects the correct branch for this assignment.
+
 ___
+
+###### Application configuration
+
+Unlike in other parts of this assignment, the `application.properties` file, which normally resides in `app/src/main/resources` and defines settings like the database connection, is generated dynamically within the provisioning script.
+
+With Multipass, we had to generate this file dynamically during the provisioning of the application VM due to a few limitations:
+1.	Dynamic IPs: Multipass does not support static IPs easily. Each VM receives a different IP on every startup;
+2.	Variable injection: We tried defining an environment variable for the database IP and referencing it in the original `application.properties`, but Spring Boot did not expand the variable correctly;
+3.	Override flags: We also explored using flags like to override the properties, but Multipass did not reliably support this approach:
+
+```bash
+./gradlew bootRun -Dsprina.datasource.url=idbc:h2:tcp://$DB_HOST:9092/pavrolldb  \
+                  -Dspring.datasource.username=sa  \
+                  -Dspring. datasource.password= > /home/ubuntu/spring.log 2>&1
+```
+
+We decided that if we can’t beat Multipass, **we’ll join it**! So, the simplest and most reliable approach was to generate the `application.properties` file during provisioning, injecting the database IP from `up.sh`.
+
+This makes sure the application can always connect to H2 using the correct IP, no matter what IP Multipass assigns, without relying on hacks or methods that Multipass doesn’t support.
+
+```
+# Write application.properties dynamically with DB_IP_ADDR
+APP_PROPS="CA2/CA2-part2/app/src/main/resources/application.properties"
+cat > "$APP_PROPS" <<EOL
+spring.datasource.url=jdbc:h2:tcp://$DB_IP:9092/payrolldb
+spring.datasource.username=sa
+spring.datasource.password=
+EOL
+echo "application.properties written with DB_IP=$DB_IP"
+```
+
+Explanation:
+- `APP_PROPS=...` defines the path to the Spring Boot configuration file inside the project;
+- `cat > "$APP_PROPS" <<EOL ... EOL` writes the database connection settings dynamically, injecting the actual `$DB_IP` of the H2 database VM;
+- `spring.datasource.url=jdbc:h2:tcp://$DB_IP:9092/payrolldb` makes sure that the app connects to the correct database instance.
+
+___
+
 ###### Spring Boot application startup
 
-___
-###### Application Startup confirmation
+Once the application is configured, it is started in the background using Gradle:
+
+```
+# Start Spring Boot
+cd CA2/CA2-part2
+./gradlew bootRun > /home/ubuntu/spring.log 2>&1 &
+```
+
+Explanation:
+- `cd CA2/CA2-part2` navigates to the Spring Boot project directory;
+- `./gradlew bootRun` starts the application using Gradle;
+- `> /home/ubuntu/spring.log 2>&1` redirects both standard output and errors to `spring.log` so we can inspect logs later;
+
+Unlike to what we did in the Vagrant setup, application availability is verified in `up.sh`,not on the provisioning. This allows the host to clearly monitor when the application becomes reachable, see [Application health check and validation](#application-health-check-and-validation) in Step 1 for details.
 
 ___
-The final provisioningAPP.sh script should look like this:
+
+###### Ownership and Permissions
+
+Finally, ownership is adjusted and the provisioning script is executed as the ubuntu user, completing the application VM setup:
+
+```
+runcmd:
+# Start provisioning script
+  - chown -R ubuntu:ubuntu /home/ubuntu
+  - sudo -u ubuntu bash /usr/local/bin/provision-app.sh
+```
+
+Explanation:
+- `chown -R ubuntu:ubuntu /home/ubuntu` gives the ubuntu user full access to all files;
+- `sudo -u ubuntu bash` runs the app provisioning script as ubuntu with proper permissions.
 
 ___
-###### Note
+
+The final `cloud-init-app.yaml` script should look like this:
+
+```bash
+#cloud-config
+
+package_update: true
+package_upgrade: true
+packages:
+  - git
+  - openjdk-17-jdk
+  - curl
+  - netcat
+
+write_files:
+  - path: /usr/local/bin/provision-app.sh
+    permissions: '0755'
+    owner: ubuntu:ubuntu
+    content: |
+      #!/usr/bin/env bash
+      set -e
+      LOG=/home/ubuntu/provision-app.log
+      exec > >(tee -a $LOG) 2>&1
+
+      echo "=== Provisioning Spring Boot App ==="
+
+      # Environment variables
+      export GRADLE_USER_HOME=/home/ubuntu/.gradle
+
+      if [ -z "$TOKEN" ]; then
+        echo "ERROR: TOKEN environment variable is not set"
+        exit 1
+      fi
+      if [ -z "$DB_IP" ]; then
+        echo "ERROR: DB_IP not set"
+        exit 1
+      fi
+
+      REPO_DIR="devops2526-1251995-1252009"
+      REPO="https://x-access-token:$TOKEN@github.com/devops2526-1251995-1252009/devops2526-1251995-1252009.git"
+
+      cd /home/ubuntu
+
+      # Clone or pull repo
+      if [ -d "$REPO_DIR/.git" ]; then
+        echo "Repo exists! → pulling"
+        cd "$REPO_DIR"
+        git pull
+      else
+        echo "Repo missing! → cloning"
+        git clone "$REPO"
+        cd "$REPO_DIR"
+      fi
+      
+      # Switch git branch
+      git switch CA3-part2-alt
+
+      # Write application.properties dynamically with DB_IP_ADDR
+      APP_PROPS="CA2/CA2-part2/app/src/main/resources/application.properties"
+      cat > "$APP_PROPS" <<EOL
+      spring.datasource.url=jdbc:h2:tcp://$DB_IP:9092/payrolldb
+      spring.datasource.username=sa
+      spring.datasource.password=
+      EOL
+      echo "application.properties written with DB_IP=$DB_IP"
+      
+      # Start Spring Boot
+      cd CA2/CA2-part2
+      ./gradlew bootRun > /home/ubuntu/spring.log 2>&1 &
+
+runcmd:
+  # Start provisioning script
+  - chown -R ubuntu:ubuntu /home/ubuntu
+  - sudo -u ubuntu bash /usr/local/bin/provision-app.sh
+```
+
+Summary of `cloud-init-app.yaml`:
+- Installs required dependencies;
+- Creates and runs a provisioning script inside the VM;
+- Clones or updates the project repository;
+- Writes `application.properties` dynamically with the database IP for Spring Boot;
+- Starts the Spring Boot application in the background;
+- Sets ownership and permissions to ensure the app can access its files correctly.
+
+>Note: Make sure to add *.rendered.yaml to `.gitignore`, never let your secrets be known!
 
 ___
+
 ##### Step 4: _Validation_
 
+With both virtual machines fully configured, the next step is to validate that the environment starts correctly and that all services are running as expected.
+
+Before starting, confirm that your project directory follows this structure:
+
+```bash
+CA3-part2-alt/                
+├── cloud-init-db.yaml     
+├── cloud-init-app.yaml    
+├── cloud-init-app.rendered.yaml   #in .gitignore
+├── up.sh                  
+└── shared/                
+```
+
+To validate the setup with Multipass, start the environment and observe the output produced during provisioning. The messages printed by the up.sh script will confirm each step making it easy to spot any issues.
+
+```
+./up.sh
+```
+
+As the command executes, observe the output carefully. It will show:
+- the creation of both virtual machines;
+- Script waits for each VM to reach “Running”;
+- H2 database is confirmed up and ready;
+- Spring Boot application starts and becomes reachable;
+- Success message.
+
+>Note: The internal provisioning steps (like package installation, git clone, Gradle build, H2 server startup) are logged inside the VMs (/home/ubuntu/provision-db.log and /home/ubuntu/spring.log) and not printed live to the host console. We can check these logs if you need detailed output.
+
+```
+adicionar ouput
+
+
+```
+
+These messages confirm that each step from the VM creation, software installation, database startup, and application configuration and startup, has completed successfully.
+
+If an error occurs, identify the most recent echo message that ran successfully. From that point, check the corresponding section in the script to pinpoint the problem.
+
+Once all VMs are running without errors, validate the setup by accessing the application in your browser at http://localhost:8080. A detailed explanation of how to test and interact with the Spring Boot application was already covered in Part 1 [Testing Spring boot app](#testing-spring-boot-app) of this assignment. We recommend referring back to that section.
+
 ___
+
 ##### Step 5: _Secure SSH access configuration with custom SSH keys_
+
+
+
+___
+
 ###### SSH connections
+
+In Multipass, SSH is the primary way we access and manage virtual machines. Unlike Vagrant, which starts with an insecure default key and replaces it per VM, Multipass is designed for simplicity and usability from the start.
+
+Each VM is created with a default user, ubuntu, who has passwordless sudo access. By default, Multipass generates a unique SSH key for every VM: the public key is added to the VM’s `~/.ssh/authorized_keys`, while the private key remains on the host. This allows us to connect securely and passwordlessly.
+
+Multipass also provides quick alternatives to SSH:
+
+```
+# Open an interactive shell inside the VM
+multipass shell <vm-name>
+
+# Execute a single command without opening a shell
+multipass exec <vm-name> -- <command>
+```
+These commands are convenient for running commands or accessing the VM without managing SSH keys, but they can bypass any custom key restrictions.
 
 ###### Custom SSH keys
 
+For greater control, especially in automation or CI/CD workflows, we can inject our own SSH public keys during VM creation using cloud-init. This allows us to define exactly who can log in and enhances security.
+
+We can provide a custom SSH key by creating a cloud-init configuration like this:
+```
+users:
+  - name: ubuntu
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    ssh-authorized-keys:
+      - <our-public-key>
+```
+
+When using custom SSH keys, we should **disable other access methods like multipass shell**. Leaving them enabled would bypass our key restrictions, reducing security. By relying solely on our custom key, we control who can log in and ensure that automated workflows connect securely.
+
 ___
-#### ssh_setup.rb script
+
+To implement this in Multipass, we will generate our own SSH key pair and configure the VM to use it during creation via cloud-init.
+
+> Tip: When prompted for a passphrase, you can leave it empty to allow Vagrant to connect automatically without prompting for a password, which is ideal for automated provisioning and frequent VM restarts during development.
+
+We will start by generating our custom SSH key pair using the following command:
+
+
+
+
+
+
+___
+
+
+explciar que com a dicaçao de uma custom ssh key e alguns ficheiros teram de ser alterados
+
+para o up.sh script teremos de 
+    fazer uma verificaçao da variavel se está set no host
+    introduzir essa variavel no provisiong script do db
+    
+
+
+
+
+para o cloud-init-db.yaml script
+    apenas adicionamos o bloco user onde temos a variavel SSH_PUBLIC_KEY
+    tal como as outras variais elas seram injetas no rendered.yaml para serem executadas dentro da maquina
+
+para o cloud-init-db.yaml script
+    apenas adicionamos o bloco user onde temos a variavel SSH_PUBLIC_KEY
+    
+
+explicar como as alteraçoes que sao feitas funcionam quandos ficheiros sao alterado
+
+
+
+
+
+
+___
+#### up.sh script
+
+aqui vamos descrever as mudanças feitas no up.sh
+
+
+###### SH key validation and security prerequisites
+Before creating any VM, the script now validates that a custom SSH public key is available:
+```bash
+# If SSH_KEY_PATH is not set, then exit
+if [ -z "$SSH_PUBLIC_KEY" ]; then
+echo "ERROR: SSH_PUBLIC_KEY not set"
+exit 1
+fi
+```
+___
+###### DB SSH hardening
+criar o provisioning da db vm com a chave
+```bash
+# Parse SSH public key variable into the db YAML file
+envsubst '$SSH_PUBLIC_KEY' < cloud-init-db.yaml > cloud-init-db.rendered.yaml
+```
+
+iniciar o rendered.ymal cirado
+```bash
+# Launch DB VM
+echo "Creating "$DB_NAME" VM..."
+multipass launch 22.04 \
+    --name "$DB_NAME" \
+    --cpus 2 \
+    --memory 4G \
+    --disk 10G \
+    --cloud-init cloud-init-db.rendered.yaml \  #we changed to the rendered.ymal 
+    --mount "$HOST_SHARED_DIR:$VM_SHARED_DIR"
+```
+
+After the database VM is running and the provisioning script is executed the default Multipass SSH keys are then removed, leaving only the custom key:
+```
+# Remove the Multipass SSH Key and keep only your SSH_PUBLIC_KEY (multipass shell will NOT work after this)
+multipass exec "$DB_NAME" -- bash -s < multipassSSHKeyDel.sh
+```
+
+
+###### APP SSH hardening
+
+ao provisioning scriopt que ja tinhas cirado para a app adicionamos a variavel ssh
+```
+#Parse TOKEN, DB_IP and SSH_PUBLIC_KEY variables into the APP YAML file
+export DB_IP
+envsubst '$TOKEN $DB_IP $SSH_PUBLIC_KEY' < cloud-init-app.yaml > cloud-init-app.rendered.yaml
+
+# Launch App VM
+echo "Creating $APP_NAME VM..."
+multipass launch 22.04 \
+--name "$APP_NAME" \
+--cpus 4 \
+--memory 4G \
+--disk 5G \
+--cloud-init cloud-init-app.rendered.yaml
+```
+
+```
+# Remove the Multipass SSH Key and keep only your SSH_PUBLIC_KEY (multipass shell will NOT work after this)
+multipass exec "$APP_NAME" -- bash -s < multipassSSHKeyDel.sh
+```
+
+The final echo we decided to **provide an easy access commands for both VMs** `ssh ubuntu@$DB_IP` and ssh `ubuntu@$APP_IP`:
+```
+echo "======================================================"
+echo "Setup complete!"
+echo "Spring Boot App → http://$APP_IP:8080/employees"
+echo "Access $DB_NAME VM: ssh ubuntu@$DB_IP"
+echo "Access $APP_NAME VM: ssh ubuntu@$APP_IP"
+echo "======================================================"
+```
+
+
+___
+Your `up.sh` should look like this:
+
+```bash
+#!/usr/bin/env bash
+set -e
+
+# Define VM's properties
+DB_NAME=db
+APP_NAME=app
+
+# Stop VMs if running
+if multipass list | grep -q "^$DB_NAME"; then
+  echo "Deleting $DB_NAME virtual machine"
+  multipass delete "$DB_NAME" --purge
+fi
+
+if multipass list | grep -q "^$APP_NAME"; then
+  echo "Deleting $APP_NAME virtual machine"
+  multipass delete "$APP_NAME" --purge
+fi
+
+echo "=== Cleanup complete ==="
+
+# If TOKEN is not set, then exit
+if [ -z "$TOKEN" ]; then
+  echo "ERROR: TOKEN not set"
+  exit 1
+fi
+
+# If SSH_KEY_PATH is not set, then exit
+if [ -z "$SSH_PUBLIC_KEY" ]; then
+  echo "ERROR: SSH_PUBLIC_KEY not set"
+  exit 1
+fi
+
+# Define shared directory
+HOST_SHARED_DIR="$HOME/shared"
+VM_SHARED_DIR="/shared"
+
+# Ensure shared folder exists
+mkdir -p "$HOST_SHARED_DIR"
+
+# Parse SSH public key variable into the db YAML file
+envsubst '$SSH_PUBLIC_KEY' < cloud-init-db.yaml > cloud-init-db.rendered.yaml
+
+# Launch DB VM
+echo "Creating "$DB_NAME" VM..."
+multipass launch 22.04 \
+    --name "$DB_NAME" \
+    --cpus 2 \
+    --memory 4G \
+    --disk 10G \
+    --cloud-init cloud-init-db.rendered.yaml \
+    --mount "$HOST_SHARED_DIR:$VM_SHARED_DIR"
+
+# Health checks
+# Wait for the DB to report Running
+echo "Waiting for $DB_NAME VM to be running..."
+until [ "$(multipass info "$DB_NAME" | awk '/State/ {print $2}')" = "Running" ]; do
+    sleep 1
+done
+
+# Get DB IP
+DB_IP=$(multipass info "$DB_NAME" | awk '/IPv4/ {print $2; exit}')
+
+# Run the provisioning fil
+multipass exec "$DB_NAME" -- bash /usr/local/bin/provision-db.sh
+
+# Remove the Multipass SSH Key and keep only your SSH_PUBLIC_KEY (multipass shell will NOT work after this)
+multipass exec "$DB_NAME" -- bash -s < multipassSSHKeyDel.sh
+
+echo "H2 TCP server is UP on port 9092"
+echo "Database files will be in /shared (e.g. /shared/payrolldb.mv.db)"
+
+#Parse TOKEN, DB_IP and SSH_PUBLIC_KEY variables into the APP YAML file
+export DB_IP
+envsubst '$TOKEN $DB_IP $SSH_PUBLIC_KEY' < cloud-init-app.yaml > cloud-init-app.rendered.yaml
+
+# Launch App VM
+echo "Creating $APP_NAME VM..."
+multipass launch 22.04 \
+    --name "$APP_NAME" \
+    --cpus 4 \
+    --memory 4G \
+    --disk 5G \
+    --cloud-init cloud-init-app.rendered.yaml
+
+# Wait for the APP to report Running
+echo "Waiting for $APP_NAME VM to be running..."
+until [ "$(multipass info "$APP_NAME" | awk '/State/ {print $2}')" = "Running" ]; do
+    sleep 1
+done
+
+# Get App IP
+APP_IP=$(multipass info "$APP_NAME" | awk '/IPv4/ {print $2; exit}')
+
+# Remove the Multipass SSH Key and keep only your SSH_PUBLIC_KEY (multipass shell will NOT work after this)
+multipass exec "$APP_NAME" -- bash -s < multipassSSHKeyDel.sh
+
+# Wait for Spring Boot to start:
+echo "Waiting for Spring Boot to start..."
+until curl -s "http://$APP_IP:8080/employees" >/dev/null 2>&1; do
+    echo -n "."
+    sleep 1
+done
+echo "Spring Boot is up!"
+
+# Success messages
+echo "======================================================"
+echo '
+              ,---------------------------,
+              |  /---------------------\  |
+              | |        SwITch         | |
+              | |        DEVOPS         | |
+              | |         CA3           | |
+              | |                       | |
+              | |      Part 2-alt       | |
+              |  \_____________________/  |
+              |___________________________|
+            ,---\_____     []     _______/------,
+          /         /______________\           /|
+        /___________________________________ /  | ___
+        |                                   |   |    )
+        |  _ _ _                 [-------]  |   |   (
+        |  o o o                 [-------]  |  /    _)_
+        |__________________________________ |/     /  /
+    /-------------------------------------/|      ( )/
+  /-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/ /
+/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/-/ /
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+'
+echo "======================================================"
+echo "Setup complete!"
+echo "Spring Boot App → http://$APP_IP:8080/employees"
+echo "Access $DB_NAME VM: ssh ubuntu@$DB_IP"
+echo "Access $APP_NAME VM: ssh ubuntu@$APP_IP"
+echo "======================================================"
+```
+
+
+
+___
+#### cloud-init-db.yaml script
+
+Defines the default user and injects the public SSH key.
+```
+users:
+- name: ubuntu
+  sudo: ALL=(ALL) NOPASSWD:ALL
+  ssh-authorized-keys:
+    - $SSH_PUBLIC_KEY
+```
+Explanation:
+- `users:` defines one or more users that will exist inside the VM;
+- `- name: ubuntu` creates a user called ubuntu. This is the default user we log in as;
+- `sudo: ALL=(ALL) NOPASSWD:ALL` gives the ubuntu user passwordless sudo access, so scripts and commands that require elevated privileges can run without entering a password;
+- `ssh-authorized-keys:` lists SSH public keys that are allowed to log in as this user.
+
+
+como defenimos 
+$SSH_PUBLIC_KEY
+
+
+```
+#cloud-config
+
+package_update: true
+package_upgrade: true
+packages:
+  - openjdk-17-jdk
+  - wget
+  - net-tools
+  - curl
+
+users:
+  - name: ubuntu
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    ssh-authorized-keys:
+      - $SSH_PUBLIC_KEY
+
+write_files:
+  - path: /usr/local/bin/provision-db.sh
+    permissions: '0755'
+    owner: ubuntu:ubuntu
+    content: |
+      #!/usr/bin/env bash
+      set -e
+      
+      LOG=/home/ubuntu/provision-db.log
+      exec > >(tee -a $LOG) 2>&1
+      ...
+```
+
+
+___
+#### Last considerations
+
+majors disadvantages of using Multipass:
+- Multipass does not support static IPs
+- Since up.sh only shows host-side output, all VM-side logs are redirected to provision-db.log using tee. This captures script output and errors, allowing monitoring and debugging of the provisioning process inside the VM.
+
+adicionar a lista de files do projeto
+
 
 ___
 #### Summary of part 2 of CA3 - Vagrant with two VMs
