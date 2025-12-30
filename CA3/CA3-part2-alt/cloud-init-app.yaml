@@ -29,15 +29,6 @@ write_files:
       # Environment variables
       export GRADLE_USER_HOME=/home/ubuntu/.gradle
 
-      if [ -z "$TOKEN" ]; then
-        echo "ERROR: TOKEN environment variable is not set"
-        exit 1
-      fi
-      if [ -z "$DB_IP" ]; then
-        echo "ERROR: DB_IP not set"
-        exit 1
-      fi
-
       REPO_DIR="devops2526-1251995-1252009"
       REPO="https://x-access-token:$TOKEN@github.com/devops2526-1251995-1252009/devops2526-1251995-1252009.git"
 
