@@ -96,6 +96,17 @@ This technical report is shaped like a tutorial. We invite the reader to only re
             - [Validation](#validation-1)
         - [Last considerations](#last-considerations-1)
     - [Summary of part 1 of CA3 - Multipass with one VM](#summary-of-part-1-of-ca3---multipass-with-one-vm)
+    - [Using Multipass to set up a virtualized development environment with two VMs](#using-vagrant-to-setup-a-virtual-environment-with-two-vms)
+      - [Initial setup](#analysis-of-the-problem-1)
+      - [Analysis of the problem](#analysis-of-the-problem-1)
+      - [Design of the solution](#design-of-the-solution-1)
+      - [Implementation](#implementation-1)
+        - [Step 1: Vagrantfile setup and VM definition](#step-1-_vagrantfile-setup-and-vm-definition_)
+        - [Step 2: Database VM provisioning](#step-2-_database-vm-provisioning_)
+        - [Step 3: Application VM provisioning](#step-3-_application-vm-provisioning_)
+        - [Step 4: Validation](#step-4-_validation_)
+        - [Step 5: Secure SSH access configuration with custom SSH keys](#step-5-_secure-ssh-access-configuration-with-custom-ssh-keys_)
+      - [Summary of part 2 of CA3 - Vagrant with two VMs](#summary-of-part-2-of-ca3---vagrant-with-two-vms)
 - [Conclusion and self-evaluation](#)
 
 <hr style="height:2px; background-color:navajowhite;">
@@ -2457,7 +2468,7 @@ ssh-keygen -t rsa -b 4096 -f ~/.ssh/my_vagrant_key
 Here’s what each part of the command does:
 - `ssh-keygen` generates SSH public/private key pairs;
 - `-t rsa` specifies the key algorithm RSA public-key cryptography algorithm;
-- `-b 4096` defines key lethn to bits, the bigger the number, the more cryptographic strength of the key;
+- `-b 4096` defines key length to bits, the bigger the number, the more cryptographic strength of the key;
 - `-f ~/.ssh/my_vagrant_key` sets the file name and location for the key pair, this will create both `my_vagrant_key` a private key and `my_vagrant_key.pub` a public key;
 
 >Note: As computing power continues to grow, cryptographic keys that were once considered strong gradually lose their security margin. While 2048-bit RSA keys are still secure today, using 4096-bit keys significantly increases the computational effort required to break the key, providing stronger long-term protection.
@@ -4021,6 +4032,149 @@ _Voilà_! With this Multipass project tutorial we:
 - Applied Infrastructure as Code principles to guarantee consistency, repeatability, and automated provisioning for the VM-based development environment.
 
 With this setup, a single `up.sh` shell script is enough to initialize the VM, install dependencies, clone repositories, and start all applications, fully prepared for interaction from the host machine.
+
+<hr style="height:2px; background-color:navajowhite;">
+
+## Using Multipass to set up a virtualized development environment with two VMs
+
+This section demonstrates the alternative setup using Multipass, creating two virtual machines: one for the Spring Boot application and one for the H2 database.
+
+
+All steps are presented progressively, building on concepts introduced in Part 1.
+
+___
+
+#### Initial setup
+
+We don't require any initial setup, as everything we need will be automated from shell scripts and a .yaml configuration file.
+
+___
+
+#### Analysis of the problem
+
+This part of the assignment focuses on creating a virtual environment using Multipass with two virtual machines: one for the Spring Boot application (app) and another for the H2 database (db). This setup reflects a realistic deployment scenario where application and database services run on separate machines. 
+
+By default, Spring Boot connects to an in-memory database. To simulate a more realistic scenario, the H2 database runs in server mode, and the Spring application connects as a client via JDBC. The application VM only starts once the database is fully up and running, ensuring reliable connectivity.
+
+Resource management is also important: each VM is allocated sufficient CPU, memory, and disk space to run smoothly without performance issues. These resources are configured in the Vagrantfile according to the provider.
+
+Finally, custom SSH keys are used to provide controlled, secure access to each VM, reducing the risk of unauthorized connections while supporting automated workflows and collaboration among multiple developers.
+
+___
+With a clear understanding of the problem, we can now move on to designing the solution!
+___
+
+#### Design of the solution
+Let’s break down the requested task and our workflow into smaller parts, focusing on how to set up, configure, and orchestrate the two VMs that will host the Spring Boot application and the H2 database.
+
+> At this point we will assume that every new part of this class assignment will be managed in Git with its own branch, and we won't cover extended information about Git management.
+
+For ease of implementation, we decided to divide the development of this assignment into several steps. We used GitHub's issues tool to create tasks and allocate them between the collaborators.
+
+For this section of the assignment, the issues will include:
+
+2. Using Multipass to set up a virtualized development environment with two VMs:
+
+    1. `up.sh` setup and VM definition:
+        1. Set up two VMs: one for the Spring Boot application (app) and one for the H2 database (db), allocating sufficient CPU, memory, and disk resources;
+        2. Introduce health checks so that the application VM only starts after the database VM is fully up and ready, guaranteeing reliable connectivity.
+
+    2. Database VM provisioning:
+        1. Create `cloud-init-db.yaml` script;
+        2. Automate the installation of dependencies and setup of the H2 database;
+        3. Start the database in server mode and confirm that it is ready to accept connections.
+
+    3. Application VM provisioning:
+        1. Create `cloud-init-app.yaml` script;
+        2. Automate the installation of dependencies for the application VM;
+        3. Clone or update the project repository, ensure correct environment configuration, and start the Spring Boot application only after the database is ready.
+
+    4. Validation:
+        1. Run vagrant up to start both VMs and trigger provisioning;
+        2. Confirm the database starts first and the application waits until the database is ready;
+        3. Verify the Spring Boot app launches without errors and is accessible at http://localhost:8080.
+
+    5. Secure SSH access configuration with custom SSH keys:
+        1. Generate a secure SSH key pair and store its path in an environment variable for easy reuse;
+        2. Update the `up.sh` to configure SSH access for each VM, replacing default keys with the custom key;
+        3. Create the `ssh_setup.rb` script to manage the provisioning of the custom key access for all VMs.
+
+Having outlined the strategy, our focus now shifts to implement the proposed solution!
+___
+#### Implementation
+This implementation will go through all the files and configurations created for this part of the assignment. The goal is to ensure that each component is correctly defined and functional. In Step 4, the setup will be validated.
+___
+##### Step 1: _Vagrantfile setup and VM definition_
+
+___
+With all the configurations and VM definitions in place, the final Vagrantfile should look like this:
+
+
+___
+##### Step 2: _Database VM provisioning_
+___
+###### Dependencies installation
+___
+###### H2 Database Configuration
+___
+###### Start H2 Database in Server Mode
+___
+###### Heath check
+
+___
+With all dependencies, H2 configuration, server startup, and health checks in place, the `provisioningDB.sh` script should look like this:
+
+___
+###### Note
+
+
+___
+##### Step 3: _Application VM provisioning_
+
+This step we will create the `provisioningAPP.sh` script that sets up the application VM: installs dependencies, configures the repository, waits for the database, and starts the Spring Boot app. The script is broken into sections to explain each part clearly.
+___
+
+###### Dependencies installation
+
+___
+
+###### Repository access setup
+
+___
+###### Clone or update repository
+
+___
+###### Spring Boot application startup
+
+___
+###### Application Startup confirmation
+
+___
+The final provisioningAPP.sh script should look like this:
+
+___
+###### Note
+
+___
+##### Step 4: _Validation_
+
+___
+##### Step 5: _Secure SSH access configuration with custom SSH keys_
+###### SSH connections
+
+###### Custom SSH keys
+
+___
+#### ssh_setup.rb script
+
+___
+#### Summary of part 2 of CA3 - Vagrant with two VMs
+
+
+
+
+
+
 
 # Conclusion and self-evaluation
 
