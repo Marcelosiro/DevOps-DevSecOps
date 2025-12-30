@@ -57,7 +57,7 @@ write_files:
       # Switch git branch
       git switch CA3-part2-alt
 
-      # Write application.properties dynamically with DB_IP_ADDR
+      # Write application.properties dynamically with DB_IP
       APP_PROPS="CA2/CA2-part2/app/src/main/resources/application.properties"
       cat > "$APP_PROPS" <<EOL
       spring.datasource.url=jdbc:h2:tcp://$DB_IP:9092/payrolldb
