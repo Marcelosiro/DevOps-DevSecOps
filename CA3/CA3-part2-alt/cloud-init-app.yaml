@@ -27,16 +27,14 @@ write_files:
       echo "=== Provisioning Spring Boot App ==="
 
       # Environment variables
-      TOKEN="***REMOVED-GITHUB-TOKEN***"
-      DB_IP_ADDR="$DB_IP"
       export GRADLE_USER_HOME=/home/ubuntu/.gradle
 
       if [ -z "$TOKEN" ]; then
         echo "ERROR: TOKEN environment variable is not set"
         exit 1
       fi
-      if [ -z "$DB_IP_ADDR" ]; then
-        echo "ERROR: DB_IP_ADDR not set"
+      if [ -z "$DB_IP" ]; then
+        echo "ERROR: DB_IP not set"
         exit 1
       fi
 
@@ -62,11 +60,11 @@ write_files:
       # Write application.properties dynamically with DB_IP_ADDR
       APP_PROPS="CA2/CA2-part2/app/src/main/resources/application.properties"
       cat > "$APP_PROPS" <<EOL
-      spring.datasource.url=jdbc:h2:tcp://$DB_IP_ADDR:9092/payrolldb
+      spring.datasource.url=jdbc:h2:tcp://$DB_IP:9092/payrolldb
       spring.datasource.username=sa
       spring.datasource.password=
       EOL
-      echo "application.properties written with DB_IP_ADDR=$DB_IP_ADDR"
+      echo "application.properties written with DB_IP=$DB_IP"
       
       # Start Spring Boot
       cd CA2/CA2-part2

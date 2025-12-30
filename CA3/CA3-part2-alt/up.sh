@@ -64,14 +64,7 @@ DB_IP=$(multipass info "$DB_NAME" | awk '/IPv4/ {print $2; exit}')
 multipass exec "$DB_NAME" -- bash /usr/local/bin/provision-db.sh
 
 # Remove the Multipass SSH Key and keep only your SSH_PUBLIC_KEY (multipass shell will NOT work after this)
-multipass exec "$DB_NAME" -- bash -c '
-SSH_FILE="/home/ubuntu/.ssh/authorized_keys"
-head -n 1 "$SSH_FILE" > "${SSH_FILE}.tmp"
-mv "${SSH_FILE}.tmp" "$SSH_FILE"
-chown ubuntu:ubuntu "$SSH_FILE"
-chmod 600 "$SSH_FILE"
-echo "Multipass ssh key removed!"
-'
+multipass exec "$DB_NAME" -- bash -s < multipassSSHKeyDel.sh
 
 echo "H2 TCP server is UP on port 9092"
 echo "Database files will be in /shared (e.g. /shared/payrolldb.mv.db)"
@@ -99,14 +92,7 @@ done
 APP_IP=$(multipass info "$APP_NAME" | awk '/IPv4/ {print $2; exit}')
 
 # Remove the Multipass SSH Key and keep only your SSH_PUBLIC_KEY (multipass shell will NOT work after this)
-multipass exec "$APP_NAME" -- bash -c '
-SSH_FILE="/home/ubuntu/.ssh/authorized_keys"
-head -n 1 "$SSH_FILE" > "${SSH_FILE}.tmp"
-mv "${SSH_FILE}.tmp" "$SSH_FILE"
-chown ubuntu:ubuntu "$SSH_FILE"
-chmod 600 "$SSH_FILE"
-echo "Multipass ssh key removed!"
-'
+multipass exec "$APP_NAME" -- bash -s < multipassSSHKeyDel.sh
 
 # Wait for Spring Boot to start:
 echo "Waiting for Spring Boot to start..."
