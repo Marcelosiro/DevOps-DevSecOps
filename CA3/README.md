@@ -5748,3 +5748,6 @@ With this Multipass project tutorial we:
 
 # Conclusion and self-evaluation
 
+Given the distribution of work, each team member contributed roughly equally between writing the report and implementing virtual machine manager workflows, resulting in a 50% / 50% workload split.
+
+As part of a class assignment focused on technologies that improve software automation and team productivity, we explored and applied the core concepts behind modern virtual machine management tools. We examined several solutions for provisioning and managing virtual machines, including tools that abstract and automate VM creation, networking, and lifecycle management. Through this work, we gained an understanding of how these tools simplify environment setup, ensure consistency across development and deployment systems, and reduce manual configuration errors. We also implemented and used virtual machine management tooling in practice, configuring and launching real virtualized environments, coordinating networking and shared resources between machines, and integrating these environments into our application workflow and the production of this technical report.
