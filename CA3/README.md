@@ -4837,7 +4837,7 @@ runcmd:
   - chown -R ubuntu:ubuntu /shared
   - chmod -R 777 /shared
 ```
-Summary of cloud-init-db.yaml:
+Summary of `cloud-init-db.yaml`:
 - Updates the OS and installs required dependencies;
 - Creates and configures a provisioning script inside the VM;
 - Downloads and sets up a specific H2 database version for consistent deployments;
@@ -4858,7 +4858,7 @@ ___
 
 ###### Dependencies installation
 
-Before any setup can happen, the VM needs the basic tools required to run and manage the application.
+Before any setup can happen, the VM needs the basic tools required to run and manage the application:
 
 ```
 #cloud-config
@@ -5188,6 +5188,7 @@ These commands are convenient for running commands or accessing the VM without m
 For greater control, especially in automation or CI/CD workflows, we can inject our own SSH public keys during VM creation using cloud-init. This allows us to define exactly who can log in and enhances security.
 
 We can provide a custom SSH key by creating a cloud-init configuration like this:
+
 ```
 users:
   - name: ubuntu
@@ -5206,47 +5207,62 @@ To implement this in Multipass, we will generate our own SSH key pair and config
 
 We will start by generating our custom SSH key pair using the following command:
 
+```
+ssh-keygen -t rsa -b 4096 -f ~/.ssh/my_multipass_key
+```
 
+Here’s what each part of the command does:
+- `ssh-keygen` generates SSH public/private key pairs;
+- `-t rsa` specifies the key algorithm RSA public-key cryptography algorithm;
+- `-b 4096` defines key length to bits, the bigger the number, the more cryptographic strength of the key;
+- `-f ~/.ssh/my_multipass_key` sets the file name and location for the key pair, this will create both `my_multipass_key`, a private key, and `my_multipass_key.pub, a public key;
 
+Next, we’ll set an environment variable pointing to the absolute path of our custom SSH public key. This allows up.sh and the cloud-init templates to inject the key into each VM at runtime, ensuring secure SSH access without relying on Multipass’s automatically generated keys. This way, anyone running the project can connect to the VMs using the same key without modifying the provisioning scripts.
 
+To create the environment variable, we recommend you to revisit the Environment Variables topic.
 
+Add this to your file:
+
+```
+#Custom SSH key
+export SSH_PUBLIC_KEY=<your_ssh_key>
+```
+
+Make sure the variable is set with the command:
+
+```
+echo $SSH_PUBLIC_KEY
+```
+
+___
+
+As we discussed, Multipass automatically generates a secure SSH key for each VM during creation, allowing passwordless login with the default ubuntu user. However, if we want to use our own custom SSH key, we need to replace the default key after the VM is running.
+
+To do this, we will:
+- Use cloud-init to inject our custom public key when launching the VM.
+- Remove the Multipass-generated key with a small script `multipassSSHKeyDel.sh` to ensure only our custom key remains.
+- Apply the same process for both the database and application VMs, keeping the SSH setup consistent across all machines.
+
+By handling SSH this way, we maintain secure, passwordless access while avoiding exposure of Multipass’s auto-generated keys. It also ensures that any developer running the project can connect using the same custom key without modifying the provisioning scripts.
 
 ___
 
-
-explciar que com a dicaçao de uma custom ssh key e alguns ficheiros teram de ser alterados
-
-para o up.sh script teremos de 
-    fazer uma verificaçao da variavel se está set no host
-    introduzir essa variavel no provisiong script do db
-    
-
-
-
-
-para o cloud-init-db.yaml script
-    apenas adicionamos o bloco user onde temos a variavel SSH_PUBLIC_KEY
-    tal como as outras variais elas seram injetas no rendered.yaml para serem executadas dentro da maquina
-
-para o cloud-init-db.yaml script
-    apenas adicionamos o bloco user onde temos a variavel SSH_PUBLIC_KEY
-    
-
-explicar como as alteraçoes que sao feitas funcionam quandos ficheiros sao alterado
-
-
-
-
-
-
-___
 #### up.sh script
 
-aqui vamos descrever as mudanças feitas no up.sh
+We will make changes to `up.sh` to enable secure SSH access using our custom key and remove the default Multipass shell method. This involves:
+- Validating that a custom SSH public key is set before creating any VM;
+- Rendering cloud-init templates with the SSH key injected;
+- Launching VMs with these SSH-aware cloud-init files;
+- Removing the default Multipass generated key so only our trusted key is allowed.
 
+These changes will ensure secure, predictable access to each VM while aligning with real-world best practices for SSH key management.
+
+___
 
 ###### SH key validation and security prerequisites
-Before creating any VM, the script now validates that a custom SSH public key is available:
+
+Before creating any VM, we will validate that a custom SSH public key is available:
+
 ```bash
 # If SSH_KEY_PATH is not set, then exit
 if [ -z "$SSH_PUBLIC_KEY" ]; then
@@ -5254,15 +5270,44 @@ echo "ERROR: SSH_PUBLIC_KEY not set"
 exit 1
 fi
 ```
+
+Explanation:
+- We will no longer rely on Multipass’ automatically generated SSH keys;
+- The `$SSH_PUBLIC_KEY` variable will be required to inject our own trusted key into the VMs;
+- By failing early, we will prevent launching VMs that would later be inaccessible via SSH.
+
 ___
-###### DB SSH hardening
-criar o provisioning da db vm com a chave
+
+###### Rendering cloud-init files with injected SSH keys
+
+Instead of using the original cloud-init files directly, we will dynamically render them using `envsubst`:
+
 ```bash
 # Parse SSH public key variable into the db YAML file
 envsubst '$SSH_PUBLIC_KEY' < cloud-init-db.yaml > cloud-init-db.rendered.yaml
 ```
 
-iniciar o rendered.ymal cirado
+and later:
+
+```bash
+#Parse TOKEN, DB_IP and SSH_PUBLIC_KEY variables into the APP YAML file
+export DB_IP
+envsubst '$TOKEN $DB_IP $SSH_PUBLIC_KEY' < cloud-init-app.yaml > cloud-init-app.rendered.yaml
+```
+
+Explanation:
+- `cloud-init-db.yaml` and `cloud-init-app.yaml` will act as templates; 
+- The rendered files will contain real runtime values such as the SSH key, database IP, and Git token;
+- This approach will allow us to inject secrets and environment-specific data without hardcoding them.
+
+The rendered files will be generated at runtime and will remain excluded from version control.
+
+___
+
+###### Launching VMs with SSH-aware cloud-init configuration
+
+We will launch both virtual machines using the rendered cloud-init files:
+
 ```bash
 # Launch DB VM
 echo "Creating "$DB_NAME" VM..."
@@ -5271,25 +5316,13 @@ multipass launch 22.04 \
     --cpus 2 \
     --memory 4G \
     --disk 10G \
-    --cloud-init cloud-init-db.rendered.yaml \  #we changed to the rendered.ymal 
+    --cloud-init cloud-init-db.rendered.yaml \  # new .rendered.yaml for the SSH connection
     --mount "$HOST_SHARED_DIR:$VM_SHARED_DIR"
 ```
 
-After the database VM is running and the provisioning script is executed the default Multipass SSH keys are then removed, leaving only the custom key:
-```
-# Remove the Multipass SSH Key and keep only your SSH_PUBLIC_KEY (multipass shell will NOT work after this)
-multipass exec "$DB_NAME" -- bash -s < multipassSSHKeyDel.sh
-```
+and
 
-
-###### APP SSH hardening
-
-ao provisioning scriopt que ja tinhas cirado para a app adicionamos a variavel ssh
-```
-#Parse TOKEN, DB_IP and SSH_PUBLIC_KEY variables into the APP YAML file
-export DB_IP
-envsubst '$TOKEN $DB_IP $SSH_PUBLIC_KEY' < cloud-init-app.yaml > cloud-init-app.rendered.yaml
-
+```bash
 # Launch App VM
 echo "Creating $APP_NAME VM..."
 multipass launch 22.04 \
@@ -5297,16 +5330,53 @@ multipass launch 22.04 \
 --cpus 4 \
 --memory 4G \
 --disk 5G \
---cloud-init cloud-init-app.rendered.yaml
+--cloud-init cloud-init-app.rendered.yaml       # updated with SSH_PUBLIC_KEY variable 
 ```
+
+Explanation:
+- The rendered files will inject our custom `SSH_PUBLIC_KEY` into `~/.ssh/authorized_keys`;
+- From the first boot, each VM will accept SSH connections only from our key;
+- This will give us tighter control over access and align the setup with real-world security practices.
+
+___
+
+###### Removing the default Multipass SSH key
+
+After provisioning each VM, we will remove the SSH key automatically added by Multipass:
+
+```
+# Remove the Multipass SSH Key and keep only your SSH_PUBLIC_KEY (multipass shell will NOT work after this)
+multipass exec "$DB_NAME" -- bash -s < multipassSSHKeyDel.sh
+```
+
+and
 
 ```
 # Remove the Multipass SSH Key and keep only your SSH_PUBLIC_KEY (multipass shell will NOT work after this)
 multipass exec "$APP_NAME" -- bash -s < multipassSSHKeyDel.sh
 ```
 
-The final echo we decided to **provide an easy access commands for both VMs** `ssh ubuntu@$DB_IP` and ssh `ubuntu@$APP_IP`:
+Explanation:
+- `multipass exec` runs a command inside the VM;
+- `bash -s < multipassSSHKeyDel.sh` executes a script passed via standard input;
+- The script removes the default Multipass SSH key from `authorized_keys`, we will create this script in just a second;
+- After this step, only our custom SSH key can be used to access the VM.
+
+All access to the VMs will be done explicitly using:
+
 ```
+ssh ubuntu@<vm-ip>
+```
+
+This is a deliberate trade-off to enforce a stricter security model.
+
+___
+
+###### Updated Success message with access instructions for developers
+
+In the final `echo` we decided to **provide access commands for both VMs** `ssh ubuntu@$DB_IP` and ssh `ubuntu@$APP_IP`:
+
+```bash
 echo "======================================================"
 echo "Setup complete!"
 echo "Spring Boot App → http://$APP_IP:8080/employees"
@@ -5315,9 +5385,13 @@ echo "Access $APP_NAME VM: ssh ubuntu@$APP_IP"
 echo "======================================================"
 ```
 
+Explanation:
+- Since multipass shell is disabled, developers need clear guidance;
+- This makes access explicit, predictable, and tool-independent.
 
 ___
-Your `up.sh` should look like this:
+
+Your final `up.sh` script should look like this:
 
 ```bash
 #!/usr/bin/env bash
@@ -5457,12 +5531,12 @@ echo "Access $APP_NAME VM: ssh ubuntu@$APP_IP"
 echo "======================================================"
 ```
 
-
-
 ___
-#### cloud-init-db.yaml script
 
-Defines the default user and injects the public SSH key.
+#### cloud-init configuration
+
+To control SSH access to VMs and avoid relying on Multipass generated keys, we explicitly define the SSH configuration for the default user inside our `cloud-init` scripts:
+
 ```
 users:
 - name: ubuntu
@@ -5470,18 +5544,19 @@ users:
   ssh-authorized-keys:
     - $SSH_PUBLIC_KEY
 ```
+
 Explanation:
 - `users:` defines one or more users that will exist inside the VM;
 - `- name: ubuntu` creates a user called ubuntu. This is the default user we log in as;
 - `sudo: ALL=(ALL) NOPASSWD:ALL` gives the ubuntu user passwordless sudo access, so scripts and commands that require elevated privileges can run without entering a password;
-- `ssh-authorized-keys:` lists SSH public keys that are allowed to log in as this user.
+- `ssh-authorized-keys:` lists SSH public keys that are allowed to log in as this user;
+- `$SSH_PUBLIC_KEY` is a placeholder that will be replaced at runtime when the file is rendered with `envsubst`.
 
+___
 
-como defenimos 
-$SSH_PUBLIC_KEY
+This is where you should add the code in `cloud-init-db.yaml` and `cloud-init-app.yaml`:
 
-
-```
+```bash
 #cloud-config
 
 package_update: true
@@ -5492,6 +5567,7 @@ packages:
   - net-tools
   - curl
 
+#Add after dependencies installation
 users:
   - name: ubuntu
     sudo: ALL=(ALL) NOPASSWD:ALL
@@ -5511,8 +5587,51 @@ write_files:
       ...
 ```
 
+___
+
+###### multipassSSHKeyDel.sh
+
+This script will replace the default Multipass generated SSH key with only our custom SSH key inside the VM:
+
+```bash
+#!/bin/env bash
+set -e
+
+SSH_FILE="/home/ubuntu/.ssh/authorized_keys"
+
+# Create a temporary file only with the added SSH key (it will be on top)
+head -n 1 "$SSH_FILE" > "${SSH_FILE}.tmp"
+
+# Substitute the authorized keys with the temporary file
+mv "${SSH_FILE}.tmp" "$SSH_FILE"
+
+# Ensure correct ownership
+chown ubuntu:ubuntu "$SSH_FILE"
+chmod 600 "$SSH_FILE"
+
+# Success message
+echo "Multipass ssh key removed!"
+```
+
+Explanation:
+- `SSH_FILE="/home/ubuntu/.ssh/authorized_keys"` sets the path to the file storing all authorized SSH keys for the ubuntu user;
+- `head -n 1 "$SSH_FILE" > "${SSH_FILE}.tmp"` keeps only the first line of the file, which corresponds to the custom SSH key we added via cloud-init. This discards the default Multipass key;
+- `mv "${SSH_FILE}.tmp" "$SSH_FILE"` replaces the original file with the new one containing only our key;
+- `chown ubuntu:ubuntu "$SSH_FILE"` ensures the ubuntu user owns the file;
+- `chmod 600 "$SSH_FILE"` restricts access so that only the owner can read/write the key.
+
+Before running the script, you need to make it executable so that it can actually be executed by the shell. You can do this with:
+
+```bash
+chmod +x multipassSSHKeyDel.sh
+```
+
+With this, we have successfully replaced the default Multipass SSH key with our custom key!
 
 ___
+
+Once the SSH setup is in place, the next step is to verify that everything works as expected.
+
 #### Last considerations
 
 majors disadvantages of using Multipass:
