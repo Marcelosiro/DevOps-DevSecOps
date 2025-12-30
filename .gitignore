@@ -196,4 +196,8 @@ buildNumber.properties
 # JDT-specific (Eclipse Java Development Tools)
 .classpath
 
+### Multipass files ###
+
+*.rendered.yaml
+
 # End of https://www.toptal.com/developers/gitignore/api/macos,java,intellij,maven
