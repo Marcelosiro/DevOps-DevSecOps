@@ -557,7 +557,7 @@ ___
 
 ___
 
-We don't require any initial setup, as everything we need will be automated from the Vagrantfile.
+We don't require any initial setup, as everything we need will be automated from the Vagrantfile and additional shell scripts.
 
 ___
 
@@ -1474,7 +1474,7 @@ With this setup, a single `vagrant up` command is enough to initialize the VM, i
 
 <hr style="height:2px; background-color:navajowhite;">
 
-## Using Vagrant to setup a virtual environment with two VMs
+## Using Vagrant to setup a virtualized development environment with two VMs
 
 Building on the first part, this section demonstrates how to create a more complex Vagrant setup with two virtual machines: one for the Spring Boot application and another for the H2 database.
 
@@ -1486,7 +1486,7 @@ ___
 
 #### Initial setup
 
-We don't require any initial setup, as everything we need will be automated from shell scripts and a .yaml configuration file.
+We don't require any initial setup, as everything we need will be automated from the Vagrantfile and additional shell scripts.
 
 ___
 
@@ -1496,7 +1496,7 @@ This part of the assignment focuses on setting up a virtual environment with Vag
 
 >Note: We did a deep analysis and work on Spring Boot and Rest service on our previous assignment, but just as a quick reminder:  Spring Boot is a framework that simplifies building and running Java applications by providing embedded servers, automatic configuration, and pre-packaged dependencies. In this project, it hosts a REST service, which exposes application functionality over HTTP endpoints, allowing clients to interact with resources without directly accessing the database.
 
-By default, Spring Boot connects to an in-memory database. To simulate a more realistic scenario, the H2 database runs in server mode, and the Spring application connects as a client via JDBC. The application VM only starts once the database is fully up and running, ensuring reliable connectivity.
+By default, Spring Boot connects to an in-memory database. To simulate a more realistic scenario, we will set up the H2 database to run in server mode, and the Spring application to connect as a client via JDBC. The application VM only starts once the database is fully up and running, ensuring reliable connectivity.
 
 Resource management is also important: each VM is allocated sufficient CPU, memory, and disk space to run smoothly without performance issues. These resources are configured in the Vagrantfile according to the provider.
 
@@ -1536,9 +1536,9 @@ For this section of the assignment, the issues will include:
       3. Clone or update the project repository, ensure correct environment configuration, and start the Spring Boot application only after the database is ready.
    
    4. Validation:
-      1. Run vagrant up to start both VMs and trigger provisioning; 
+      1. Run `vagrant up --no-paralell to start the VMs one after the other and trigger provisioning; 
       2. Confirm the database starts first and the application waits until the database is ready; 
-      3. Verify the Spring Boot app launches without errors and is accessible at http://localhost:8080.
+      3. Verify the Spring Boot app launches in second place, is without errors and is accessible at http://localhost:8080.
 
    5. Secure SSH access configuration with custom SSH keys:
       1. Generate a secure SSH key pair and store its path in an environment variable for easy reuse;
@@ -1557,7 +1557,7 @@ ___
 
 ##### Step 1: _Vagrantfile setup and VM definition_
 
-In this step, we create the virtual environment for Part 2 using Vagrant. This builds on Part 1, where we installed base software (Java, Git) and configured SSH access.
+In this step, we create the virtualized development environment for Part 2, using Vagrant. This step will be similar to the part 1 of this assignment.
 
 To begin, we need to create a project folder named CA3-part2 and initialize a Vagrant project inside it with:
 
@@ -1587,7 +1587,7 @@ Explanation:
 
 ___
 
-Since this project uses two VMs each requires specific settings for memory, CPU, hostname, networking, ports, and provisioning to ensure independent operation and reliable communication.
+Since this project uses two VMs, each will require specific settings for memory, CPU, hostname, networking, ports, and provisioning to ensure a smooth independent operation and reliable communication.
 
 ___
 
@@ -1619,7 +1619,7 @@ Explanation:
   - cpus are set to handle concurrent requests; 
   - displayName provides an easy-to-identify name in the virtualization interface.
 
-Since the database workload is more memory intensive than CPU-bound, the resource allocation is adjusted to prioritize memory over processing power, reflecting the actual needs of the database service. **In vagrant, we cant define the disk resource.**
+Since the database workload is more memory intensive than CPU-bound, the resource allocation is adjusted to prioritize memory over processing power, reflecting the actual needs of the database service. **In vagrant, we cant natively define the disk resource by using VMware as our provider.**
 
 ###### Port forwarding, shared storage, and provisioning
 
@@ -1633,7 +1633,7 @@ db.vm.network "forwarded_port", guest: 8082, host: 8082, auto_correct: true
 Explanation:
 - `forwarded_port` maps the H2 web console from the VM to the host machine so it can be accessed through the browser;
 - `synced_folder` shares files between the VM and host, keeping database files persistent across reboots;
-- `provision "shell"` automatically runs the database setup script when the VM is created or provisioned, **this script will created in step 2**.
+- `provision "shell"` automatically runs the database setup shell script when the VM is created or provisioned, **this script will created in step 2**.
 
 ___
 
@@ -1659,13 +1659,13 @@ app.vm.network "private_network", ip: "192.168.56.11"
 Explanation:
 - as before, `config.vm.define "app"` creates the VM, this time responsible for hosting the Spring Boot application;
 - `app.vm.network "private_network"` guarantees a static ip with a different host identifier within that network, `ip: "192.168.56.11"`;
--  resources are also configured specifically for this VM.
+-  resources are also tailored specifically for this VM.
 
-Since this VM runs the application, CPU resources are prioritized over memory to ensure it can efficiently handle incoming requests and process data. **In vagrant, we cant define the disk resource.**
+Since this VM runs the application, CPU resources are prioritized over memory to ensure it can efficiently handle incoming requests and process data. **In vagrant, we cant natively define the disk resource by using VMware as our provider.**
 
 ###### Port forwarding, shared storage, and provisioning
 
-This block exposes the REST service to the host and automates application setup and startup.
+This block exposes the REST service to the host machine and automates application setup and startup.
 
 ```ruby
 app.vm.network "forwarded_port", guest: 8080, host: 8080
@@ -1673,7 +1673,7 @@ app.vm.provision "shell", path: "provisioningAPP.sh", env: { "TOKEN" => ENV["TOK
 end
 ```
 Explanation:
-- `forwarded_port maps the Spring Boot service to the host machine;
+- `forwarded_port` maps the Spring Boot service to the host machine;
 - `provision "shell"` runs the application provisioning script, **this script will be created in step 3**;
 - `env` parameter securely injects environment variables without hardcoding sensitive values. This variable is the same used part1 of this assignment.
 
@@ -1682,14 +1682,6 @@ ___
 With all the configurations and VM definitions in place, the final Vagrantfile should look like this:
 
 ```bash
-# -*- mode: ruby -*-
-# vi: set ft=ruby :
-
-# All Vagrant configuration is done below. The "2" in Vagrant.configure
-# configures the configuration version (we support older styles for
-# backwards compatibility). Please don't change it unless you know what
-# you're doing.
-
 Vagrant.configure("2") do |config|
   # Base box
   config.vm.box = "bento/ubuntu-22.04"
@@ -1726,82 +1718,14 @@ Vagrant.configure("2") do |config|
     app.vm.network "forwarded_port", guest: 8080, host: 8080
     app.vm.provision "shell", path: "provisioningAPP.sh", env: { "TOKEN" => ENV["TOKEN"] }
   end
-
-  # The most common configuration options are documented and commented below.
-  # For a complete reference, please see the online documentation at
-  # https://docs.vagrantup.com.
-
-  # Every Vagrant development environment requires a box. You can search for
-  # boxes at https://vagrantcloud.com/search.
-  # config.vm.box = "base"
-
-  # Disable automatic box update checking. If you disable this, then
-  # boxes will only be checked for updates when the user runs
-  # `vagrant box outdated`. This is not recommended.
-  # config.vm.box_check_update = false
-
-  # Create a forwarded port mapping which allows access to a specific port
-  # within the machine from a port on the host machine. In the example below,
-  # accessing "localhost:8080" will access port 80 on the guest machine.
-  # NOTE: This will enable public access to the opened port
-  # config.vm.network "forwarded_port", guest: 80, host: 8080
-
-  # Create a forwarded port mapping which allows access to a specific port
-  # within the machine from a port on the host machine and only allow access
-  # via 127.0.0.1 to disable public access
-  # config.vm.network "forwarded_port", guest: 80, host: 8080, host_ip: "127.0.0.1"
-
-  # Create a private network, which allows host-only access to the machine
-  # using a specific IP.
-  # config.vm.network "private_network", ip: "192.168.33.10"
-
-  # Create a public network, which generally matched to bridged network.
-  # Bridged networks make the machine appear as another physical device on
-  # your network.
-  # config.vm.network "public_network"
-
-  # Share an additional folder to the guest VM. The first argument is
-  # the path on the host to the actual folder. The second argument is
-  # the path on the guest to mount the folder. And the optional third
-  # argument is a set of non-required options.
-  # config.vm.synced_folder "../data", "/vagrant_data"
-
-  # Disable the default share of the current code directory. Doing this
-  # provides improved isolation between the vagrant box and your host
-  # by making sure your Vagrantfile isn't accessible to the vagrant box.
-  # If you use this you may want to enable additional shared subfolders as
-  # shown above.
-  # config.vm.synced_folder ".", "/vagrant", disabled: true
-
-  # Provider-specific configuration so you can fine-tune various
-  # backing providers for Vagrant. These expose provider-specific options.
-  # Example for VirtualBox:
-  #
-  # config.vm.provider "virtualbox" do |vb|
-  #   # Display the VirtualBox GUI when booting the machine
-  #   vb.gui = true
-  #
-  #   # Customize the amount of memory on the VM:
-  #   vb.memory = "1024"
-  # end
-  #
-  # View the documentation for the provider you are using for more
-  # information on available options.
-
-  # Enable provisioning with a shell script. Additional provisioners such as
-  # Ansible, Chef, Docker, Puppet and Salt are also available. Please see the
-  # documentation for more information about their specific syntax and use.
-  # config.vm.provision "shell", inline: <<-SHELL
-  #   apt-get update
-  #   apt-get install -y apache2
-  # SHELL
+  
 end
 ```
 
 Summary of Vagrantfile:
 - Defines two VMs: db for H2 database and app for Spring Boot application;
 - Configures memory, CPU, hostnames, private networking, and port forwarding;
-- Sets up a shared folder and provisioning scripts for each VM;
+- Sets up a shared folder for the db VM and provisioning scripts for both VMs;
 - Reuses key setups from Part 1 for software installation and SSH;
 - Prepares both VMs to be ready and able to communicate reliably.
 
@@ -1862,7 +1786,6 @@ H2_JAR="/opt/h2-${H2_VERSION}.jar"
 #Download H2 if Not Present
 if [ ! -f "$H2_JAR" ]; then
   wget -q "https://repo1.maven.org/maven2/com/h2database/h2/${H2_VERSION}/h2-${H2_VERSION}.jar" -O "$H2_JAR"
-  #chown root:root "$H2_JAR"
 fi
 
 echo "Starting H2 TCP server + Web Console..."
@@ -1872,8 +1795,9 @@ Explanation:
 - `H2_VERSION` and `H2_JAR` define the version of H2 to install and the path where the JAR will reside;
 - The `if` block checks if the H2 JAR already exists, preventing unnecessary downloads; 
 - `wget -q` silently downloads the JAR if missing, keeping the installation automated and quiet; 
-- The commented `chown` line could be used to set file ownership if needed; 
 - lastly, `echo` outputs a message indicating that the database is about to start, helping track provisioning progress.
+
+___
 
 After setting up the H2 database, we need to configure the `application.proprieties`file in `app/src/resources` directory of our Spring Boot app.
 
@@ -1893,7 +1817,7 @@ Additionally, disable the H2 web console to avoid exposing it remotely:
 spring.h2.console.enabled=false
 ```
 
-Our `application.properties` file will look like this:
+Our `application.properties` file will look like this for this part of the assignment:
 
 ```properties
 #This is a property file to persistently save data to the disk.
@@ -1935,11 +1859,11 @@ Explanation:
 - `java -cp "$H2_JAR" org.h2.tools.Server` runs the H2 server using the downloaded JAR; 
 - `-tcp` starts the TCP server for client connections, and `-tcpAllowOthers` allows connections from other machines in the network; 
 - `-tcpPort 9092` sets the TCP port for database access, and `-ifNotExists` prevents overwriting on existing databases; 
-- `-web` enables the web console, and `-webAllowOthers` allows remote access to it on `-webPort 8082`(optional); 
+- `-web` enables the web console, and `-webAllowOthers` allows remote access to it on `-webPort 8082`(this is an optional step); 
 - `-baseDir /shared` stores database files in a shared folder accessible from the host;
 - `> /shared/h2.log 2>&1 &` redirects both standard output and errors to a log file and runs the process in the background, so provisioning can continue without waiting.
 
-Lastly, make sure that the `shared` folder exists in your project directory, if not create it. The shared folder ensures H2 database files and logs are stored persistently and accessible from both the VM and host. **Without it, data and logs would be lost**.
+Lastly, lets make sure that the `shared` folder exists in our project directory, if not, create it. The shared folder ensures H2 database files and logs are stored persistently and accessible from both the VM and host. **Without it, data and logs would be lost** and our app will not function the way we desire.
 
 ___
 
@@ -1947,7 +1871,7 @@ ___
 
 This section is crucial because it acts as a health check for the database VM. It repeatedly tests whether the H2 database has fully started and if it's ready to accept connections.
 
-This guarantees the correct startup order of the virtual machines: the application VM should only attempt to connect to the database after it’s ready. Without this step, the Spring Boot application could fail to start or encounter errors connecting to the database.
+This, together with the `--no-parallel` flag of the `vagrant up` or `vagrant reload` commands, guarantees the correct startup order of the virtual machines: the application VM should only attempt to connect to the database after it’s ready. Without this step, the Spring Boot application could fail to start or encounter errors connecting to the database.
 
 ```bash
 # Wait for H2 TCP port 
@@ -1995,7 +1919,6 @@ H2_JAR="/opt/h2-${H2_VERSION}.jar"
 
 if [ ! -f "$H2_JAR" ]; then
   wget -q "https://repo1.maven.org/maven2/com/h2database/h2/${H2_VERSION}/h2-${H2_VERSION}.jar" -O "$H2_JAR"
-  #chown root:root "$H2_JAR"
 fi
 
 echo "Starting H2 TCP server + Web Console..."
@@ -2031,7 +1954,7 @@ Summary of `provisioningDB.sh`:
 - installs required dependencies;
 - sets up the H2 database;
 - starts it in server mode with persistent storage;
-- and finally Waits for the database to be ready before starting the application.
+- and finally, waits for the database to be ready before starting the application.
 
 ___
 
@@ -2044,7 +1967,7 @@ db.vm.synced_folder "./shared", "/shared"
 db.vm.provision "shell", path: "provisioningDB.sh"
 ```
 
-Make sure that the `shared` folder exists in your project directory, if not **create it**. If this folder does not exist, the database will fail to store its data persistently, and logs may be **lost**.
+Make sure that the `shared` folder exists in your project directory, if not **create it**. If this folder does not exist, Vagrant will not be able to initialize the VM, the database will fail to store its data persistently, and logs may be **lost**.
 
 Finally, let's make the script executable with:
 
@@ -2056,7 +1979,7 @@ ___
 
 ##### Step 3: _Application VM provisioning_
 
-This step we will create the `provisioningAPP.sh` script that sets up the application VM: installs dependencies, configures the repository, waits for the database, and starts the Spring Boot app. The script is broken into sections to explain each part clearly.
+In this step we will create the `provisioningAPP.sh` script that sets up the application VM: installs dependencies, clones and configures the repository, waits for the database, starts the Spring Boot app and waits for it to be available. The script is broken into sections to explain each part clearly.
 
 ___
 
@@ -2070,13 +1993,13 @@ apt-get install -y git openjdk-17-jdk
 echo "App provisioning complete!"
 ```
 
-The main difference is that here, `apt-get install -y` installs Git for version control and Java JDK 17 for running Spring Boot;
+The main difference is that here, `apt-get install -y` installs Git for version control and Java JDK 17 to allow the Gradle wrapper to execute Spring Boot;
 
 ___
 
 ###### Repository access setup
 
-This section checks that the VM can access the project repository and prepares the necessary variables for cloning or updating it:
+This section checks that the VM can access the project repository and prepares the necessary environment variables for cloning or updating it:
 
 ```bash
 # Validate TOKEN
@@ -2093,7 +2016,7 @@ echo "=== Checking repo ==="
 ```
 
 Explanation:
-- the script first checks if the `TOKEN` variable is set for secure GitHub access, exiting if missing. This is the same variable created for part 1 of the assignment;
+- the script first checks if the `TOKEN` environemnt variable is set for secure GitHub access, exiting if missing. This is the same variable created for part 1 of the assignment;
 - `REPO` holds the repository URL with the token for authentication;
 - `REPO_DIR` sets the local path for cloning or updating;
 - `echo` signals the start of the repository validation step.
@@ -2117,20 +2040,18 @@ fi
 ```
 
 Explanation:
-- If the repository already exists, it enters the folder and updates it with the latest changes;
+- If the repository already exists, it enters the folder and updates it (`git pull`) with the latest changes;
 - If it’s missing, it clones the repository from GitHub using the token for access.
 
 Next, we set up the project workspace:
 
 ```bash
-# Ensure correct ownership
-#chown -R vagrant:vagrant "$REPO_DIR"
+# Move into the correct folder and branch
 cd "$REPO_DIR/CA2/CA2-part2"
 git switch CA3-part2
 ```
 
 Explanation:
-- `chown -R` is comment in case we need to recursively change file ownership within the repository directory;
 - Enters the project subdirectory where the Spring Boot application resides;
 - Switches to the correct branch (CA3-part2) to continue development.
 
@@ -2258,8 +2179,7 @@ else
   git clone "$REPO" "$REPO_DIR"
 fi
 
-# Ensure correct ownership
-#chown -R vagrant:vagrant "$REPO_DIR"
+# Move into the correct folder and branch
 cd "$REPO_DIR/CA2/CA2-part2"
 git switch CA3-part2
 
@@ -2333,7 +2253,7 @@ ___
 
 ###### Notes
 
-As configured in the Vagrantfile, the application provisioning script is executed automatically when the application VM starts:
+As configured in the Vagrantfile, the application provisioning script is executed automatically when the app VM starts:
 
 ```ruby
 app.vm.provision "shell", path: "provisioningAPP.sh", env: { "TOKEN" => ENV["TOKEN"] }
@@ -2343,7 +2263,7 @@ Make sure the `TOKEN` environment variable is set on the host machine. Otherwise
 
 Finally, let's make the script executable with:
 
-```
+```bash
 chmod +x provisioningAPP.sh
 ```
 
@@ -2369,13 +2289,14 @@ This validation will be performed by starting the environment and **analyzing th
 To start the environment, run:
 
 ```
-vagrant up
+vagrant up --no-parallel
 ```
 
 As the command executes, observe the output carefully. It will show:
-- the creation of both virtual machines;
+- the creation of the db;
 - the execution of the database provisioning script;
 - the startup and validation of the application VM;
+- the execution of the spring boot application provisioning script;
 - and the successful launch of the Spring Boot application.
 
 ```
@@ -2512,10 +2433,6 @@ _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _
     # http://localhost:8080
 
 _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _   _
-==> app: Running provisioner: file...
-    app: /Users/marcelosirocha/.ssh/my_vagrant_key.pub => /home/vagrant/.ssh/custom_vagrant_key.pub
-==> app: Running provisioner: shell...
-    app: Running: inline script
 ```
 
 These messages confirm that each step from the VM creation, network setup, software installation, database startup, and application configuration, has completed successfully.
@@ -2528,7 +2445,7 @@ ___
 
 ##### Step 5: _Secure SSH access configuration with custom SSH keys_
 
-In this step, we will configure Vagrant to use a custom SSH key instead of relying solely on the default insecure key.
+In this final step, we will configure Vagrant to use a custom SSH key instead of relying solely on the default insecure key.
 
 The process will involve several key tasks:
 - Generating a custom SSH key pair and storing its path in an environment variable;
@@ -2554,6 +2471,7 @@ Since Vagrant 1.7, this process has been enhanced for security:
 This mechanism ensures that each VM has automated initial access, unique authentication for all subsequent logins, seamless integration with provisioning workflows, and isolation of VM credentials. Even if someone knows the default insecure key, it cannot be used after the first boot.
 
 ###### Custom SSH keys
+
 While Vagrant’s built-in system works well for simple setups, in professional or multi-developer environments we often need more control over access. Custom SSH keys allow us to:
 - Precisely control who can log in to each VM;
 - Ensure consistency across multi-VM setups;
@@ -2658,14 +2576,6 @@ This guarantees that each VM handles its own SSH setup individually.
 Our `vagrantfile` should look like this:
 
 ```bash
-# -*- mode: ruby -*-
-# vi: set ft=ruby :
-
-# All Vagrant configuration is done below. The "2" in Vagrant.configure
-# configures the configuration version (we support older styles for
-# backwards compatibility). Please don't change it unless you know what
-# you're doing.
-
 Vagrant.configure("2") do |config|
   # Base box
   config.vm.box = "bento/ubuntu-22.04"
@@ -2715,75 +2625,7 @@ Vagrant.configure("2") do |config|
     # Setup custom SSH
     configure_ssh(app, "app", SSH_KEY)
   end
-
-  # The most common configuration options are documented and commented below.
-  # For a complete reference, please see the online documentation at
-  # https://docs.vagrantup.com.
-
-  # Every Vagrant development environment requires a box. You can search for
-  # boxes at https://vagrantcloud.com/search.
-  # config.vm.box = "base"
-
-  # Disable automatic box update checking. If you disable this, then
-  # boxes will only be checked for updates when the user runs
-  # `vagrant box outdated`. This is not recommended.
-  # config.vm.box_check_update = false
-
-  # Create a forwarded port mapping which allows access to a specific port
-  # within the machine from a port on the host machine. In the example below,
-  # accessing "localhost:8080" will access port 80 on the guest machine.
-  # NOTE: This will enable public access to the opened port
-  # config.vm.network "forwarded_port", guest: 80, host: 8080
-
-  # Create a forwarded port mapping which allows access to a specific port
-  # within the machine from a port on the host machine and only allow access
-  # via 127.0.0.1 to disable public access
-  # config.vm.network "forwarded_port", guest: 80, host: 8080, host_ip: "127.0.0.1"
-
-  # Create a private network, which allows host-only access to the machine
-  # using a specific IP.
-  # config.vm.network "private_network", ip: "192.168.33.10"
-
-  # Create a public network, which generally matched to bridged network.
-  # Bridged networks make the machine appear as another physical device on
-  # your network.
-  # config.vm.network "public_network"
-
-  # Share an additional folder to the guest VM. The first argument is
-  # the path on the host to the actual folder. The second argument is
-  # the path on the guest to mount the folder. And the optional third
-  # argument is a set of non-required options.
-  # config.vm.synced_folder "../data", "/vagrant_data"
-
-  # Disable the default share of the current code directory. Doing this
-  # provides improved isolation between the vagrant box and your host
-  # by making sure your Vagrantfile isn't accessible to the vagrant box.
-  # If you use this you may want to enable additional shared subfolders as
-  # shown above.
-  # config.vm.synced_folder ".", "/vagrant", disabled: true
-
-  # Provider-specific configuration so you can fine-tune various
-  # backing providers for Vagrant. These expose provider-specific options.
-  # Example for VirtualBox:
-  #
-  # config.vm.provider "virtualbox" do |vb|
-  #   # Display the VirtualBox GUI when booting the machine
-  #   vb.gui = true
-  #
-  #   # Customize the amount of memory on the VM:
-  #   vb.memory = "1024"
-  # end
-  #
-  # View the documentation for the provider you are using for more
-  # information on available options.
-
-  # Enable provisioning with a shell script. Additional provisioners such as
-  # Ansible, Chef, Docker, Puppet and Salt are also available. Please see the
-  # documentation for more information about their specific syntax and use.
-  # config.vm.provision "shell", inline: <<-SHELL
-  #   apt-get update
-  #   apt-get install -y apache2
-  # SHELL
+  
 end
 ```
 
@@ -2937,7 +2779,7 @@ Once the SSH setup is in place, the next step is to verify that everything works
 If your VMs are already running, apply the new SSH configuration and provisioning steps with:
 
 ```
-vagrant reload --provision
+vagrant reload --provision --no-parallel
 ```
 
 This command restarts the virtual machine and re-runs all provisioners, including the SSH setup.
@@ -2945,10 +2787,9 @@ This command restarts the virtual machine and re-runs all provisioners, includin
 If the VMs are not yet created, or if we want to ensure a clean first and second boot sequence, we should run:
 
 ```
-vagrant up
+vagrant up --no-parallel
 # after the VM is up and running
-vagrant halt
-vagrant up
+vagrant reload --provision --no-parallel
 ```
 
 This process is important because we are testing the second boot not the first.
@@ -2985,7 +2826,7 @@ If you see this error, it means that the VM started successfully, but Vagrant wa
 
 If the VM starts successfully, we can manually confirm that the custom SSH key is working by connecting directly to it:
 
-```
+```bash
 ssh -i ~/.ssh/my_vagrant_key -p <port> vagrant@<machine_ip>
 ```
 
@@ -3046,7 +2887,7 @@ With this Vagrant project tutorial we:
 
 # Chapter 2 - An overview of alternative virtualization tools
 
-In Chapter 1, we explored what a virtualization tool is and how it can simplify creating and managing development environments by using Vagrant as a case study.
+In Chapter 1, we explored what a virtualization manager is and how it can simplify creating and managing development environments by using Vagrant as a case study.
 
 Now, it’s time to look at other popular virtualization tools and see how they compare to Vagrant in terms of:
 - their VM creation and management features;
@@ -3061,7 +2902,7 @@ ___
 
 The success and simplicity of Vagrant sparked the development of alternative virtualization tools, as developers sought solutions tailored to different needs.
 
-These alternative virtualization tools can be grouped into a few types, each with different strengths:
+These alternative virtualization tools can be grouped into a few types, each with different strengths and limitations:
 - **Developer-focused VM tools**, like Multipass or Lume, prioritize speed and simplicity, letting developers quickly create isolated VMs with minimal setup;
 - **Desktop hypervisors**, such as VMware Workstation or VirtualBox, provide full virtualization and fine control over hardware, ideal for testing or personal development;
 - **Infrastructure-oriented tools**, like Terraform, enable automated, reproducible creation and orchestration of multiple VMs, locally or in the cloud;
@@ -3073,7 +2914,7 @@ ___
 
 ### Multipass
 
-Multipass is a command-line tool from Canonical for quickly creating and managing full Linux virtual machines on Windows, macOS, and Linux. It provides real, isolated VMs with CPU, memory, and disk allocation, basic networking, snapshots, and cloud-init provisioning, aiming for ready-to-use Linux environments with minimal setup.
+Multipass is a command-line tool from Canonical for quickly creating and managing full Linux virtual machines on Windows, macOS, and Linux. It provides real, isolated VMs with CPU, memory, and disk allocation, basic networking, snapshots, and cloud-init provisioning, aiming for ready-to-use Linux environments with minimal setup. It also comes bundled with a lightweight built-in provider for the creation of its VMs.
 
 Compared to Vagrant, Multipass is simpler and more direct. Vagrant uses a declarative Vagrantfile, supports multiple hypervisors, advanced provisioning, and multi-VM setups, while Multipass launches VMs procedurally for faster use, making it less suited for complex environments with many machines.
 Multipass and Vagrant differ mainly in system support, configuration, and how virtual machines are managed:
@@ -3090,19 +2931,21 @@ ___
 
 Terraform is an open-source infrastructure-as-code tool that lets users define and manage virtual machines declaratively. Instead of creating VMs manually, we describe the desired state in configuration files, and Terraform automatically creates or updates them.
 
-A crucial point is that Terraform requires a provider, which determines how VMs are created and managed. For example:
+Like Vagrant, Terraform requires a provider, which determines how VMs are created and managed. For example:
 - a local provider like libvirt (KVM) creates full virtual machines on your own computer, similar to Vagrant or Lume.
-- a cloud provider like AWS launches EC2 instances, which are virtual servers in the cloud. These instances run entirely on AWS hardware, can scale up or down as needed, and allow you to work with cloud-based environments instead of local machines. The choice of provider shapes the workflow, features, and setup.
+- a cloud provider like AWS launches EC2 instances, which are virtual servers in the cloud. These instances run entirely on AWS hardware, can scale up or down as needed, and allow you to work with cloud-based environments instead of local machines. 
+
+The choice of provider shapes the workflow, features, and setup.
 
 As an alternative to Vagrant, Terraform focuses on automation, reproducibility, and scalability, rather than rapid local VM creation, allows full declarative control and orchestration of multiple VMs, networks, and storage, either locally or in the cloud.
 
-Both tools use full virtualization with isolated VMs. Terraform offers full control but requires explicit setup, with stronger multi-VM orchestration. Its flexibility depends on the provider: local providers behave like Vagrant, while cloud providers enable scalable environments. Terraform is ideal for automated, reproducible, and cloud-ready VM workflows, though it involves more setup and learning.
+Both tools use full virtualization with isolated VMs. Terraform offers full control but requires explicit setup, with stronger multi-VM orchestration. Its flexibility depends on the provider: local providers behave more like Vagrant, while cloud providers enable scalable environments. Terraform is ideal for automated, reproducible, and cloud-ready VM workflows, though it involves more setup and learning.
 
 ___
 
 ### Lume CTL
 
-Lume is a lightweight, command-line interface (CLI) virtualization tool that offers a more direct way to work with full virtual machines, instead of relying on a single, high-level virtualization framework. It relies on the host system’s native virtualization capabilities and provides direct control over the VM lifecycle.
+Lume is a lightweight, command-line interface (CLI) virtualization tool for arm-based mac0S machines that offers a more direct way to work with full virtual machines, instead of relying on a single, high-level virtualization framework. It relies on the host system’s native virtualization capabilities (so, no need for an external provider) and provides direct control over the VM lifecycle.
 
 The main difference between Lume and Vagrant is how much abstraction it provides. Vagrant is designed to hide most of the complexity of virtualization. Using a declarative `Vagrantfile` and preconfigured boxes, it creates virtual machines that are immediately ready to use, which makes it very convenient for fast and reproducible development environments.
 
@@ -3171,9 +3014,9 @@ This section explores three types of virtualization tools, focusing on how they 
 ### Multipass
 
 - Part 1
-  - Initialization: VMs are created via multipass launch using the CLI;
-  - Provisioning & dependencies: Scripts are required to install Java, Git, and H2, as Multipass does not support declarative package installation.
-  - Host–VM interaction & persistence: Port forwarding and folder mounts (--mount) provide connectivity and persistence;
+  - Initialization: VMs are created via multipass launch using the CLI and it's built-in provider;
+  - Provisioning & dependencies: Scripts or YAML configuration files are required to install Java, Git, or H2.
+  - Host–VM interaction & persistence: NAT and folder mounts (--mount) provide connectivity and persistence;
   - Repository & build: Scripts clone the project repository and compile/run the Spring Boot application.
 
 - Part 2
@@ -3181,7 +3024,7 @@ This section explores three types of virtualization tools, focusing on how they 
   - DB & app provisioning: Scripts install H2 and other dependencies, clone the repository, and start services in order;
   - SSH configuration: Multipass provides a default key, custom keys must be transferred manually.
 
-Using Multipass, almost all provisioning and orchestration requires scripts, and persistence is limited to mounted host folders.
+Using Multipass, almost all provisioning and orchestration requires scripts, and persistence is guaranteed by mounted host folders.
 
 ___
 
@@ -4181,7 +4024,7 @@ We managed to access the chat server and confirm the success of our whole Vagran
 
 ___
 
-## Last considerations
+### Last considerations
 
 Even though Multipass has some limitations compared to Vagrant (mostly related with the power of the Vagrantfile vs shell scripts, port fowarding and the fact that we can only work with ubuntu machines), it still provides a very quick and lightweight way of configuring virtual machines. 
 
@@ -4195,7 +4038,7 @@ Again, with this setup, and similarly to Vagrant, we managed to create a simple,
 
 ___
 
-## Summary of part 1 of CA3 - Multipass with one VM
+### Summary of part 1 of CA3 - Multipass with one VM
 
 _Voilà_! With this Multipass project tutorial we:
 
