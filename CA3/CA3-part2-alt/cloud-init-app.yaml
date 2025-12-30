@@ -57,7 +57,7 @@ write_files:
       fi
       
       # Switch git branch
-      git switch CA3-part2-altVT
+      git switch CA3-part2-alt
 
       # Write application.properties dynamically with DB_IP_ADDR
       APP_PROPS="CA2/CA2-part2/app/src/main/resources/application.properties"

@@ -144,7 +144,6 @@ echo '
 echo "======================================================"
 echo "Setup complete!"
 echo "Spring Boot App → http://$APP_IP:8080/employees"
-echo "H2 Console → http://$APP_IP:8080/h2-console"
 echo "Access $DB_NAME VM: ssh ubuntu@$DB_IP"
 echo "Access $APP_NAME VM: ssh ubuntu@$APP_IP"
 echo "======================================================"
