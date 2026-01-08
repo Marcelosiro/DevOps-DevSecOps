@@ -2,11 +2,9 @@
 FROM alpine:3.20
 
 # install dependencies
-RUN apk update && apk add openjdk17-jre
+RUN apk update && apk add --no-cache openjdk17-jre
 
 COPY ./basic_demo-0.1.0.jar .
-
-WORKDIR .
 
 EXPOSE 59001
 
