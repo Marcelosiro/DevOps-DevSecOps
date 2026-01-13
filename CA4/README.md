@@ -78,7 +78,7 @@ This technical report is shaped like a tutorial. We invite the reader to only re
 
 Very succinctly, containers are isolated environments that package an application with everything it needs to run (code, libraries, dependencies, and configuration) so it behaves the same regardless of where it is executed. Because each container runs in isolation, one application cannot interfere with another, which makes development, testing, and deployment much more reliable and predictable.
 
-While containers share the host operating system kernel, they remain independent from one another. Unlike virtual machines, which emulate a full operating system on virtualized hardware, containers avoid this extra layer. As a result, they are significantly lighter, start much faster, and allow many applications to run on the same host without the additional resource cost of running multiple operating systems.
+While containers share the host operating system kernel, they remain independent of one another. Unlike virtual machines, which emulate a full operating system on virtualized hardware, containers avoid this extra layer. As a result, they are significantly lighter, start much faster, and allow many applications to run on the same host without the additional resource cost of running multiple operating systems.
 
 **So, why is this so important in software development?**
 
@@ -90,15 +90,35 @@ Containers were created to solve these problems. They provide lightweight, isola
 
 Despite their advantages, containers are not a universal solution. Because they share the host kernel, their isolation is generally weaker than that of virtual machines. Security and stability therefore depend heavily on correct configuration and host system management. For some workloads, traditional virtualization may still be more appropriate.
 
-### Containers vs Virtual Machines
+The diagram below visually compares the architecture of virtual machines and containers, showing how applications are isolated and how system resources are used in each approach:
 
+```
+┌───────────────┐  ┌───────────────┐  ┌───────────────┐             ┌───────────────┐  ┌───────────────┐  ┌───────────────┐  
+│     App 1     │  │     App 2     │  │     App 3     │             │     App 1     │  │     App 2     │  │     App 3     │
+└───────────────┘  └───────────────┘  └───────────────┘             └───────────────┘  └───────────────┘  └───────────────┘
+┌───────────────┐  ┌───────────────┐  ┌───────────────┐             ┌───────────────┐  ┌───────────────┐  ┌───────────────┐
+│    Bins/Lib   │  │    Bins/Lib   │  │    Bins/Lib   │             │    Bins/Lib   │  │    Bins/Lib   │  │    Bins/Lib   │
+└───────────────┘  └───────────────┘  └───────────────┘             └───────────────┘  └───────────────┘  └───────────────┘
+┌───────────────┐  ┌───────────────┐  ┌───────────────┐             ┌─────────────────────────────────────────────────────┐
+│               │  │               │  │               │             │                  Container Engine                   │
+│   Guest OS    │  │   Guest OS    │  │   Guest OS    │             └─────────────────────────────────────────────────────┘
+│               │  │               │  │               │             ┌─────────────────────────────────────────────────────┐
+└───────────────┘  └───────────────┘  └───────────────┘             │                   Operating System                  │
+┌─────────────────────────────────────────────────────┐             └─────────────────────────────────────────────────────┘
+│                      Hypervisor                     │             ┌─────────────────────────────────────────────────────┐     
+└─────────────────────────────────────────────────────┘             │                    Infrastructure                   │
+┌─────────────────────────────────────────────────────┐             └─────────────────────────────────────────────────────┘
+│                    Infrastructure                   │                   
+└─────────────────────────────────────────────────────┘                                    CONTAINERS
 
-add graph one for vitrual machines another for containers
+                    VIRTUAL MACHINES
+```
 
+___
 
+### Summary of Virtual Machine vs Containers
 
-
-
+To summarize, the table below compares the main benefits and characteristics of virtual machines and containers:
 
 | Feature                     | Virtual Machines                             | Containers                                  |
 |-----------------------------|----------------------------------------------|---------------------------------------------|
@@ -177,9 +197,6 @@ Now that are more familiar with what containers are, let's move on to our first 
 
 # Chapter 1 - Docker
 
-introduçao, algo tipo neste class assignemtn vamos trabalhar com o docker
-
-
 ## What is Docker?
 
 Docker (launched in 2013) brought containers into the mainstream by making them easy to **create, deploy, and manage**. Docker builds on the core ideas of Linux containerization, **namespaces, cgroups, and layered filesystems**, and adds a set of tools and standards that make containers accessible to developers and operations teams.
@@ -188,20 +205,36 @@ Docker allows developers to package an application together with all of its depe
 
 Together, these features make Docker a powerful platform for modern application development, enabling rapid deployment, environment consistency, and scalability while reducing the friction traditionally associated with virtual machines or manual setup.
 
-
-verificar se esta tudo correto, 
-BLABLABLABLA
-
 ___
 
 ## How does Docker work?
 
-BLA BLA BLA BLA introduçao da arquitetura? ou retiro o titulo
+In this section, we first dive deeper into Docker’s architecture ...  BLABLBALBLABLALLABLBALBA
 
 ### Docker architecture
 
-melhorar grapfico
 ```
+ ┌─────────────────────────────┐  
+ │  Client                     │  
+ │                             │  
+ │                             │  
+ │                             │  
+ │                             │  
+ │                             │  
+ │                             │  
+ │                             │  
+ │                             │  
+ │                             │  
+ │                             │  
+ │                             │  
+ │                             │  
+ │                             │
+ │                             │
+ │                             │  
+ │                             │  
+ └─────────────────────────────┘
+
+
 
 ┌─────────────────────────────┐    ┌─────────────────────────────┐    ┌─────────────────────────────┐
 │        Docker Client         │    │         Docker Host         │    │       Docker Registry        │
@@ -217,7 +250,6 @@ melhorar grapfico
                                    └─────────────────────────────────┘
                                    
 ```
-
 
 Docker follows a client–server architecture, separating the tools used to control containers from the components that actually run them. This design makes container management flexible, scalable, and easy to automate.
 
@@ -241,16 +273,82 @@ Docker images are read only templates that define an application and its runtime
 
 Docker registries store and distribute images. Public registries like Docker Hub (https://hub.docker.com) and private registries allow teams to share images and deploy the same application consistently across different environments.
 
+Together, these components work as a unified system: the client handles user interaction, the daemon performs the core container operations, and registries provide image storage and distribution. By clearly separating these responsibilities, Docker stays lightweight, flexible, and well suited for automation and modern development workflows.
 
-finalizaçao
 ___
 
-### Images
+### Docker Images
 
+With the foundational concepts of containers in place, we can now focus on Docker images, the building blocks that make containerized applications portable, consistent, and easy to manage.
+
+We must think of a Docker image as a **blueprint for a container**. When an image is executed, it becomes a running **container**, an isolated, in-memory, live instance that  that runs independently while maintaining the environment defined by the image.
+
+One of the most important aspects of Docker images is their **immutability**. Once an image is built, it cannot be changed. Any changes require creating a **new image from an updated Dockerfile**, which guarantees that the same image behaves consistently across development, testing, and production environments. This consistency is a core reason why containers have become so popular among developers and DevOps teams.
+
+Images are composed of **layers**, with each layer representing changes to the filesystem, such as adding application code, installing packages, or modifying configuration files. Layers are **stacked sequentially**, and multiple images can **share common layers**, reducing storage requirements and speeding up downloads. This layered design also allows efficient caching, smaller updates, and faster builds, which is particularly valuable in CI/CD pipelines.
+
+A Docker image is more than just our application code. It can package **binaries, libraries, system tools, configuration files, and even base OS components**, ensuring that containers run in a fully consistent environment, independent of the underlying host.
+
+Finally, images are **versioned using tags**, which allows developers to maintain multiple versions, roll back to previous builds, or create variants for different environments such as development, staging, and production. This combination of immutability, layers, and versioning makes Docker images a powerful tool for building portable, reproducible, and efficient containerized applications.
+
+In short, Docker images provide a reliable, standardized, and modular way to package and distribute applications. They form the foundation for reproducible environments, rapid deployment, and scalable containerized workflows.
+
+
+Here’s a detailed diagram showing multiple containers created from the same image and with shared layers:
+```
+                     ┌─────────────────────────┐
+                     │       Docker Image       │
+                     │  (Blueprint for App)    │
+                     └─────────────────────────┘
+                               │
+             ┌─────────────────┼─────────────────┐
+             │                 │                 │
+       ┌────────────┐    ┌────────────┐    ┌────────────┐
+       │  Base OS   │    │ Libraries  │    │ App Code & │
+       │  (Ubuntu)  │    │ & Binaries │    │ Config     │
+       └────────────┘    └────────────┘    └────────────┘
+             │                 │                 │
+             └───────────Layers (immutable)──────┘
+                               │
+                        Version Tags: v1.0, v1.1
+                               │
+      ┌────────────────────────┴─────────────────────────┐
+      │             Running Containers (Instances)       │
+      └────────────────────────┬─────────────────────────┘
+             ┌────────────────┴───────────────┐
+             │                                │
+    ┌─────────────────────┐          ┌─────────────────────┐
+    │   Container A        │          │   Container B        │
+    │   (App running)      │          │   (App running)      │
+    │  PID/Network/FS isolated │      │  PID/Network/FS isolated │
+    └─────────────────────┘          └─────────────────────┘
+             │                                │
+   Shares layers with image (Base OS, Libraries, App code)
+             │                                │
+     Independent runtime state (logs, runtime data)
+             │                                │
+             └───────── Same host OS kernel ─────────────┘
+```
+Containers A and B, run independently of the same image, sharing layers but maintaining separate runtime states. They share the host OS kernel but remain isolated in processes, network, and filesystem, combining efficiency, portability, and reliable isolation.
 
 #### Dockerfile
+A Dockerfile is a plain text file that contains a set of instructions to build a Docker image. Think of a Dockerfile as a **recipe** for Docker image!
 
-falar de docker images primeiro e desenvolver dockerfile
+Dockerfiles make **image creation repeatable, automated, and versionable**. Instead of manually installing software, copying files, or configuring environments every time we want a container, we write it once in a Dockerfile, and Docker handles the rest. This makes your builds repeatable, predictable, and easy to share.
+
+##### How a Dockerfile works
+
+When we run `docker build`, Docker reads our Dockerfile **line by line** and executes each instruction, creating a layer in the image for every step. These layers are stacked, cached, and reusable, which is why builds can be fast and efficient.
+
+Here are the most common type of instructions in a Dockerfile:
+
+
+
+
+
+
+
+
 
 dockerfile syntax
 
@@ -283,7 +381,7 @@ ___
 
 ___
 
-### A typical Vagrant project layout
+### A typical Docker project layout
 
 ___
 
@@ -307,6 +405,7 @@ ___
 
 #### Step 1: _Version1_
 
+falar do --no-cache
 ___
 
 #### Step 2: _Version2_
@@ -314,6 +413,8 @@ ___
 ___
 
 #### Step 3: _Version3_
+
+criar o jar com gradlew bootjar, para conseguirmos ter o executavel
 
 ___
 
