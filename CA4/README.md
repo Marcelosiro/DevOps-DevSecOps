@@ -435,12 +435,259 @@ ___
 
 <hr style="height:2px; background-color:navajowhite;">
 
-# Chapter 2 - An overview of alternative virtualization tools
+# Chapter 2 - An overview of alternative containerization tools
+
+In Chapter 1, we explored what a container manager is and how it can simplify creating and managing development environments by using Docker as a case study.
+
+Now, it’s time to look at other popular containerization tools and see how they compare to Docker in terms of:
+- their container creation and management features;
+- how they allow customization, automation, and orchestration;
+- how these alternative tools could be used to achieve similar development workflows and project goals as those presented with Docker.
+
+This chapter will provide a broader view of the options available, highlighting the trade-offs and strengths of each tool.
+
+___
+
+## Alternative containerization tools compared to Docker
+
+Containers were developed to run applications consistently across different environments while avoiding the overhead of virtual machines, which require a full operating system for each instance. By sharing the host OS kernel, containers are lightweight, start almost instantly, and use far fewer resources than VMs, making them easier to scale, more portable, and better suited for modern, distributed applications.
+
+Docker is a powerful, yet simple to use, container manager. But, as usual in software development, there are other tools that allow us to achieve the same goals.
+
+Let's explore some alternatives to docker and list their strengths and weaknesses!
+
+___
+
+### Podman (2018)
+
+Podman is a modern container management tool designed to be a daemonless, secure, and Docker-compatible container engine. It was developed to run OCI-compliant containers on Linux and, via lightweight virtual machines, on macOS and Windows.
+
+It uses standard container images (Docker/OCI - Open Container Initiative) and commands very similar to Docker (podman run, podman build, etc.).
+
+#### Podman features
+
+Podman provides:
+
+-	Creation, running, and stopping of containers;
+-	Building container images from a Containerfile (Dockerfile-compatible);
+-	Support for rootless containers (enhanced security);
+-	Pod management (grouping multiple containers into pods);
+-	Integration with systemd for service management;
+-	Image signing and verification.
+
+Podman does not:
+
+-	Provide orchestration (like Kubernetes does);
+-	Require a long-running daemon;
+-	Impose a central server for container management;
+-	Include a container volume manager beyond standard mounts (handled via the host).
+
+Podman essentially replaces Docker for building, running, and managing containers, while providing extra security options and rootless execution. So much so, that if we would create an ali
+
+#### Extended functionality
+
+Podman can be extended in several ways that increase its flexibility in DevOps workflows. 
+
+For example, Podman Compose allows multiple containers to be orchestrated similarly to Docker Compose, providing an easy transition for users familiar with Docker workflows. Because Podman is fully OCI-compliant, it can pull and run container images from Docker Hub and other OCI registries without modification.
+
+It can also generate systemd service units automatically, enabling seamless integration with Linux service management. 
+
+ Rootless mode and fine-grained security contexts make Podman safer to use in multi-user environments, while its daemonless architecture allows it to fit neatly into existing CI/CD pipelines or automated scripts without the overhead of a central container server. Basically, Podman has a much smaller attack surface than Docker, granting improved security.
+
+#### vs Docker
+
+Podman differs from Docker primarily in architecture and security. 
+
+Unlike Docker, which relies on a central daemon, Podman runs containers as child processes of the user and supports rootless operation by default, reducing security risks. 
+
+Its CLI is largely compatible with Docker, so most Dockerfiles and scripts work without changes. While Docker integrates tightly with Docker Compose for orchestration, Podman uses podman-compose or Kubernetes for multi-container setups. 
+
+Overall, Podman can replace Docker for container management while offering stronger security and a daemonless design.
+
+___
+
+### containerd + nerdctl (2017)
+
+containerd is a high-level container runtime that was originally developed as part of Docker but is now a standalone project under the Cloud Native Computing Foundation. 
+
+It focuses purely on managing the lifecycle of OCI-compliant containers, including image transfer, storage, and execution, without providing a daemon or full CLI experience like Docker. 
+
+nerdctl is a Docker-compatible CLI for containerd that allows developers to build, run, and manage containers using familiar commands such as nerdctl run or nerdctl build, bridging the gap between Docker workflows and the low-level container runtime. 
+
+Together, containerd and nerdctl provide a minimal, modular, and compliant container engine suitable for production and CI/CD pipelines.
+
+#### containerd + nerdctl features
+
+containerd with nerdctl provides the following container management features:
+
+-	Pull and manage OCI-compliant container images from registries;
+-	Build images from a Dockerfile or Containerfile;
+-	Create, start, stop, and remove containers;
+-	Run containers in isolated namespaces with configurable cgroups;
+-	Support for rootless container execution for increased security;
+-	Pod-like grouping of containers using nerdctl compose;
+-	Snapshotting and storage management for container layers.
+
+While containerd itself is a low-level runtime without a built-in CLI, nerdctl adds user-friendly Docker-compatible commands, allowing most Docker workflows to be executed directly on containerd.
+
+#### Extended functionality
+
+containerd + nerdctl is highly modular and can be extended in multiple ways. 
+
+nerdctl allows Dockerfile builds, Compose-style orchestration, and container image management without relying on a Docker daemon. 
+
+containerd also integrates directly with Kubernetes via the CRI (Container Runtime Interface), allowing production-grade orchestration and scaling. 
+
+Advanced users can script container lifecycle operations or integrate containerd directly into CI/CD pipelines for fully automated deployments. 
+
+Because containerd is focused purely on container execution and image management, it has less overhead than Docker but requires more knowledge of container concepts for advanced tasks.
+
+#### vs Docker
+
+Compared to Docker, containerd + nerdctl provides a lower-level, more modular approach to container management. 
+
+Docker uses containerd under the hood, but it adds a daemon, CLI, and integrated tools for image building, networking, and volume management. 
+
+nerdctl recreates most Docker CLI commands, making Docker workflows compatible, but advanced orchestration or network configuration may require additional setup. 
+
+Overall, containerd + nerdctl can replace Docker for building and running containers, offering reduced overhead and tighter integration with Kubernetes, though it may require more manual configuration for certain Docker features.
+
+___
+
+### CRI-O (2016)
+
+CRI-O is a lightweight container runtime designed specifically for Kubernetes. It implements the Kubernetes Container Runtime Interface (CRI), providing a minimal and secure way to run OCI-compliant containers directly from Kubernetes pods. CRI-O focuses exclusively on container execution and image management, leaving orchestration, networking, and storage to Kubernetes. 
+
+It cannot operate as a standalone container manager outside of Kubernetes and requires a Kubernetes cluster to be functional. Unlike Docker or Podman, CRI-O is not designed as a general-purpose container engine for development workflows, making it more suitable for production clusters rather than single containers.
+
+#### CRI-O features
+
+CRI-O provides the following container management features:
+
+-	Runs OCI-compliant containers and container images
+-	Pulls and manages container images from registries
+-	Creates, starts, stops, and deletes containers in Kubernetes pods
+-	Supports namespaces, cgroups, and container isolation
+-	Provides runtime hooks for advanced container lifecycle management
+-	Integrates seamlessly with Kubernetes’ CRI for scheduling, health checks, and scaling
+
+While CRI-O manages container execution efficiently, it does not include a general-purpose CLI for building or manually running containers outside Kubernetes. Its focus is on providing a stable runtime backend for Kubernetes clusters.
+
+#### Extended functionality
+
+CRI-O can be extended through Kubernetes configurations and runtime hooks. It allows advanced users to configure container security profiles, storage options, and network plugins via Kubernetes manifests. 
+
+Because it is modular and lightweight, CRI-O reduces overhead compared to running full Docker daemons inside each node. However, it is designed to be used in conjunction with Kubernetes; container management outside of Kubernetes requires additional tooling such as crictl or integration with other OCI-compatible runtimes.
+
+#### vs Docker
+
+Compared to Docker, CRI-O provides a minimal and Kubernetes-focused runtime rather than a general-purpose container engine. 
+
+Docker includes a daemon, CLI, image building, and orchestration tools, while CRI-O only manages container execution within Kubernetes pods. 
+
+It cannot be used easily as a standalone development container engine, and features like Docker Compose or CLI-driven image builds are absent. 
+
+In short, CRI-O replaces Docker only in the context of Kubernetes cluster workloads, offering lower overhead and tighter integration at the cost of general usability.
 
 
+### LXD (2008)
 
+LXD is a Linux-only container management tool that provides system containers rather than application-only containers. 
 
+Each container includes a full Linux userspace, allowing it to run almost any Linux distribution and behave like a lightweight virtual machine. LXD containers are managed with a command-line client or REST API, and they offer advanced features such as snapshots, live migration, and resource limits, making them suitable for both development and production environments. 
 
+Unlike Docker or Podman, LXD is designed to manage entire operating systems rather than single-application containers.
+
+#### Podman features
+
+LXD provides the following features for managing containers:
+
+-	Launch, stop, and delete Linux system containers;
+-	Fine-grained control over CPU, memory, and storage resources per container;
+-	Creation of containers from images, snapshots, or templates;
+-	Network configuration, including bridged networks and private networks;
+-	Mounting host directories or disk volumes into containers;
+-	Snapshots and live migration of containers between hosts;
+-	Environment variable injection at container launch;
+-	Running background processes inside containers, similar to lightweight VMs.
+
+While LXD provides all the tools to manage containers as full Linux systems, it does not directly use Dockerfiles or the OCI image format, so application-specific automation and orchestration workflows differ from Docker’s workflow.
+
+#### Extended functionality
+
+LXD supports advanced functionality that goes beyond application containers. 
+
+Users can attach disk volumes or directories from the host to containers, enabling persistent storage for databases or configuration files. Containers can be connected to virtual networks, allowing complex multi-container topologies. 
+
+LXD also integrates with external orchestration tools such as MAAS or Kubernetes to scale clusters of system containers. Scripts and configuration files can automate container creation, initialization, and deployment, but because each container includes a full Linux userspace, image sizes and startup times are larger compared to Docker or Podman containers.
+
+#### vs Docker
+
+Compared to Docker, LXD focuses on system containers rather than single-application containers, giving each container a full Linux userspace. 
+
+LXD does not use Dockerfiles or the OCI image format, so automation is less portable and images are typically larger. While Docker emphasizes lightweight application isolation, LXD prioritizes full OS environments with more flexible resource and networking management. 
+
+In short, LXD can replace Docker for containerized workflows, but it requires more configuration and produces heavier containers, making it less “drop-in” than tools like Podman.
+
+We can also affirm that LXD sits roughly half-way between a VM solution and a container solution, providing an interesting alternative when a full-fledged OS is needed, but still achieving a smaller computational overhead than a pure VM solution.
+
+### Singularity / Apptainer (2015/2021)
+
+Singularity, now maintained as Apptainer, is a container runtime designed primarily for high-performance computing (HPC) environments. In simple terms, HPC refers to using supercomputers or clusters of computers to perform very large, complex, or computation-intensive tasks that a normal desktop or server cannot handle efficiently (Scientific simulations, engineering tasks, data analysis, CGI rendering, etc.).
+
+It focuses on running scientific and compute-intensive workloads securely, allowing users to package applications and their dependencies into portable container images. 
+
+Unlike Docker or Podman, Singularity containers are typically run in user space without requiring root privileges, and they integrate tightly with host filesystems and shared storage common in HPC clusters. Singularity emphasizes reproducibility and mobility of compute workloads rather than general-purpose application development.
+
+#### Apptainer features
+
+Singularity / Apptainer provides the following container management features:
+
+-	Runs OCI-compliant or Singularity-specific container images
+-	Builds containers from definition files or converts Docker images into Singularity images
+-	Executes containers as unprivileged users by default
+-	Integrates seamlessly with host filesystems, including shared network storage
+-	Supports mounting directories, GPUs, and host resources inside containers
+-	Allows reproducible and portable execution of scientific workflows
+
+While Singularity supports image building and execution, it is not designed for microservice-style deployments and lacks advanced networking, daemon management, or multi-container orchestration features.
+
+#### Extended functionality
+
+Singularity / Apptainer can be extended through HPC-specific configuration and integration. It allows access to GPUs, MPI libraries, and shared storage environments, enabling complex scientific workflows across clusters. 
+
+Containers can be signed for provenance and reproducibility, and images can be converted from Docker images for compatibility. 
+
+However, because Singularity is optimized for HPC workloads, it does not provide general-purpose container orchestration, networking, or volume management typical of Docker, Podman, or LXD.
+
+#### vs Docker
+
+Compared to Docker, Singularity / Apptainer focuses on secure, reproducible, and user-space container execution for scientific computing rather than general-purpose application containers. 
+
+It does not run a central daemon, does not include Docker Compose-style orchestration, and provides minimal networking or volume management features. 
+
+While Docker is designed for microservices, CI/CD, and general software deployment, Singularity excels at portable HPC workflows. 
+
+In short, Singularity can replace Docker only in specialized compute or scientific environments, and it is not suitable as a general-purpose container manager.
+
+## Situations where containerization tools might be used
+
+| Tool                      | Type                     | Scope              | Automation Level          | OCI Compatible | Dockerfile Support | Best Use Case                                                      |
+|---------------------------|--------------------------|--------------------|---------------------------|----------------|--------------------|--------------------------------------------------------------------|
+| **Docker**                | Container engine         | Local / Cloud      | High                      | Yes            | Yes                | Standard container development and deployment                      |
+| **Podman**                | Container engine         | Local / Cloud      | High                      | Yes            | Yes                | Secure, daemonless Docker replacement                              |
+| **containerd + nerdctl**  | Container runtime + CLI  | Local / Cloud      | Medium–High               | Yes            | Yes                | Low-level container management and Kubernetes-aligned workflows    |
+| **LXD (containers)**      | System container manager | Linux hosts        | Medium                    | No             | No                 | Full Linux system containers with VM-like behavior                 |
+| **CRI-O**                 | Kubernetes runtime       | Kubernetes clusters| Low (outside Kubernetes)  | Yes            | No                 | Lightweight container runtime for Kubernetes nodes                 |
+| **Singularity / Apptainer** | HPC container runtime   | HPC / Linux systems| Low–Medium                | Partial        | No                 | Scientific and HPC workloads requiring secure user-space execution |
+
+## Design of solutions with alternative virtualization tools
+
+### Podman
+
+### LXD
+
+### containerd + nerdctl
 
 <hr style="height:2px; background-color:navajowhite;">
 
