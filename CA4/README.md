@@ -209,7 +209,12 @@ ___
 
 ## How does Docker work?
 
-In this section, we first dive deeper into Docker’s architecture ...  BLABLBALBLABLALLABLBALBA
+Docker can be understood by focusing on three key aspects, each highlighting a crucial part of its functionality:
+- **Docker Architecture** – Understanding how the client, daemon, and registries work together;
+- **Docker Images** – How applications are packaged, versioned, and reused;
+- **Docker Containers** – How containers are created, configured, run, and managed at runtime.
+
+Together, these areas reveal how Docker builds, distributes, and runs applications efficiently, a foundation to explore and master!
 
 ### Docker architecture
 
@@ -293,6 +298,7 @@ Finally, images are **versioned using tags**, which allows developers to maintai
 
 In short, Docker images provide a reliable, standardized, and modular way to package and distribute applications. They form the foundation for reproducible environments, rapid deployment, and scalable containerized workflows.
 
+___
 
 Here’s a detailed diagram showing multiple containers created from the same image and with shared layers:
 ```
@@ -329,55 +335,451 @@ Here’s a detailed diagram showing multiple containers created from the same im
              │                                │
              └───────── Same host OS kernel ─────────────┘
 ```
+
 Containers A and B, run independently of the same image, sharing layers but maintaining separate runtime states. They share the host OS kernel but remain isolated in processes, network, and filesystem, combining efficiency, portability, and reliable isolation.
 
+___
+
 #### Dockerfile
+
 A Dockerfile is a plain text file that contains a set of instructions to build a Docker image. Think of a Dockerfile as a **recipe** for Docker image!
 
 Dockerfiles make **image creation repeatable, automated, and versionable**. Instead of manually installing software, copying files, or configuring environments every time we want a container, we write it once in a Dockerfile, and Docker handles the rest. This makes your builds repeatable, predictable, and easy to share.
+
+___
 
 ##### How a Dockerfile works
 
 When we run `docker build`, Docker reads our Dockerfile **line by line** and executes each instruction, creating a layer in the image for every step. These layers are stacked, cached, and reusable, which is why builds can be fast and efficient.
 
+Dockerfiles can start very simple, with just a few instructions to run a basic application, and gradually evolve into more advanced setups. As projects grow, Dockerfiles can be extended into multi-stage builds, where intermediate images are used to compile or prepare artifacts while keeping the final image (last stage) small, clean, and optimized.
+
+By default, Docker expects the file to be named Dockerfile, **with no file extension**. Using this name we can to run `docker build` without extra flags, since Docker automatically detects it.
+
+In larger projects, it’s common to have multiple Dockerfiles for different use cases. These are usually named with clear conventions like Dockerfile.dev or development.Dockerfile. When using a non-default name, its necessary to specify the file with `-f` option in the `docker build` command.
+
+___
+
+##### Typical Dockerfile workflow
+
+A Dockerfile is not just a random list of commands. It follows a clear and logical workflow, where each instruction builds on top of the previous one to gradually assemble a complete image.
+
 Here are the most common type of instructions in a Dockerfile:
+- `FROM <image>` specifies the base image to build upon, providing an operating system or runtime environment;
+- `WORKDIR <path>` sets the working directory for subsequent commands, determining where files are copied and commands are executed;
+- `COPY / ADD <host-path> <image-path>` – copies files from the host into the image; ADD can also extract archives automatically;
+- `RUN <command>` executes commands during the build, such as installing dependencies, creating a new image layer for each execution;
+- `ARG <name>[=<default-value>]` declares build-time variables for flexible configuration;
+- `ENV <name> <value>` sets environment variables for build and runtime;
+- `EXPOSE <port-number>` documents which ports the container intends to use;
+- `CMD "<command>", "<arg1>"` specifies the default command to run when the container starts; this can be overridden at runtime;
+- `VOLUME <path>` defines mount points for persistent or shared data.
+
+This example shows a single stage workflow, setting a base image, copying the application, configuring environment variables, exposing ports, and defining the container’s default behavior to create a ready to run image:
+
+```yaml
+# base image
+FROM ubuntu:22.04
+
+#Environment setup
+RUN apt-get update && apt-get install -y openjdk-17-jdk
+
+# Sets working directory inside the container
+WORKDIR /app
+
+# Copies application file into the container
+COPY target/myapp.jar ./myapp.jar
+
+# Sets build-time argument
+ARG APP_ENV=production
+
+# Set environment variables
+ENV APP_ENV=${APP_ENV}
+
+# Expose the port the application listens on
+EXPOSE 8080
+
+# Default command to run the Java application
+CMD ["java", "-jar", "myapp.jar"]
+
+# Optional volume for persistent data
+VOLUME /app/data
+```
+
+___
+
+Now let’s explore the typical structure of a `Dockerfile`, breaking it down section by section.
+
+___
+
+Before starting, it’s recommended to add this line at the very top of the `Dockerfile`:
+
+```
+# syntax=docker/dockerfile:1
+```
+
+This directive tells Docker which parser to use, ensuring instructions are interpreted consistently and enabling access to newer features, such as advanced caching and build secrets.
+
+___
+
+###### Base Image
+
+The `FROM` instruction defines the starting point for a Docker image. It determines the operating system or runtime environment on which all subsequent commands in the Dockerfile are executed. Choosing the right base image is crucial because it influences the available tools, libraries, and overall size of the final image.
+
+Docker images use the name:tag format, where the tag specifies a version or variant to ensure consistent builds.
+
+Example:
+```yaml
+FROM ubuntu:22.04
+```
+
+A wide range of pre-built images is available on [Docker Hub](https://hub.docker.com/search), from OS distributions to language runtimes, allowing developers to start from a reliable environment instead of building from scratch.
+
+___
+
+###### Environment setup
+
+The `RUN` instruction is used to configure the container environment during the build process. This can include installing system packages, libraries, or tools required by the application.
+
+It’s usually best to combine related commands in a single `RUN` instruction using `&&`. This reduces the number of image layers, improves build efficiency, and ensures that if one command fails, the entire step stops, keeping the image clean.
+
+For example:
+```yaml
+RUN apt-get update && apt-get install -y openjdk-17-jdk
+```
+
+Considerations:
+- Commands run during the build are executed inside the container, not on the host;
+- Each instruction adds a new immutable layer, so changes cannot modify previous layers;
+- Combining multiple setup commands into a single `RUN` instruction can improve caching and reduce image size.
+
+___
+
+###### Coping files
+
+The next step is to bring the application code and necessary files into the container. Docker provides two main instructions for this:
+
+- `COPY` copies files or directories from the build context (local machine or project directory) into the image at the specified path;
+- `ADD` can also copy files, but it has extra features. It can extract compressed archives automatically and download remote files.
+
+Example:
+```yaml
+COPY target/myapp.jar ./myapp.jar
+```
+
+Considerations:
+- Copied files become part of an immutable layer, included in all containers from the image;
+- Docker only accesses files within the build context;
+- Copy only what’s necessary to keep the image small and efficient, use **.dockerignore** to exclude extras;
+- Avoid copying sensitive files, use environment variables or volumes instead.
+
+___
+
+###### Setting environment variables
+
+Environment variables in a `Dockerfile` allow configuring containers dynamically and consistently. They provide a way to pass information into the container that can influence how applications run without hardcoding values.
+
+**Build-time vs Runtime Variables**
+
+- `ARG` defines variables that exist only during the image build. These are useful for passing versions, paths, or other build-specific settings. Values are provided with the `--build-arg` flag when building the image.
+- `ENV` sets variables that persist in the final image and are available at runtime. Applications inside the container can use these variables to configure themselves.
+
+Example:
+```yaml
+ARG APP_VERSION=1.0
+ENV CONTAINER_VERSION=$APP_VERSION
+CMD ["sh", "-c", "echo Container version: $CONTAINER_VERSION"]
+```
+
+Considerations:
+- `ARG` provides values at build time and copy them into `ENV` if they are needed in the running container;
+- `RUN` instructions access `ARG` variables during build, but `ENV` variables are available in `CMD` or `ENTRYPOINT` at runtime;
+- `ARG` is for the builder, `ENV` is for the container.
+
+___
+
+###### Exposing ports
+
+Containers, instances of the image, run in isolation, but many applications need to communicate with the outside world, such as web servers or APIs. Docker uses ports to control and document this access.
+
+The `EXPOSE` instruction in a `Dockerfile` indicates which ports the container will listen on. This does not publish the ports automatically, it’s a way to document intended network access. Actual access is controlled at runtime using the `-p` or `--publish flag in docker run.
+
+Example:
+```
+EXPOSE 8080
+```
+
+___
+
+###### Starting the application
+
+The `CMD` instruction defines the default command that a container will execute when it starts. It determines what the container actually does once it’s running. Only the last `CMD` in a `Dockerfile` is considered, so it’s important to place it carefully at the end of the file.
+
+`CMD` specifies the default command and arguments for the container. It can be overridden at runtime when using `docker run`.
+
+Docker supports two forms of CMD:
+- `Exec form` uses a JSON array to specify the program and its arguments. It avoids using a shell, which makes it handle signals better and work more reliably;
+- `Shell form` runs the command through a shell. This allows using environment variables, but signal handling is less predictable.
+
+Example:
+```
+CMD ["java", "-jar", "myapp.jar"]
+```
+
+With this, when the container starts, the Java application runs immediately. Setting the CMD in the Dockerfile makes the image ready to run without extra commands.
+
+___
+
+###### Persisting Data
+
+The `VOLUME` instruction declares a mount point for persistent or shared data. Containers are ephemeral by design, meaning any changes inside the container are lost when it stops or is removed. Volumes allow data to persist independently of the container lifecycle.
+
+Example:
+```
+VOLUME /app/data
+```
+
+Considerations:
+- Data stored in volumes survives container restarts and deletions;
+- Multiple containers can share the same volume, enabling data sharing;
+- Volumes separate the application logic (image) from the data it uses.
+
+___
+
+A well structured Dockerfile combines:
+- A solid base image for consistency;
+- Environment setup and dependencies installed efficiently;
+- Copying only necessary files to keep images lean;
+- Environment variables for configurable, portable builds;
+- Ports, CMD, ENTRYPOINT, and VOLUME to define how containers run and interact with the outside world;
+___
+
+#### Multi-stage builds
+
+In many projects, a single Dockerfile can end up including all build tools, dependencies, and source code in the final image. While this works, it often produces large, bloated images that carry unnecessary weight and potential security risks. Multi-stage builds solve this problem by breaking the build into separate, focused stages.
+
+A multi-stage build allows different stages in a Dockerfile to serve distinct purposes. For example, one stage can handle compiling the application or preparing assets, while the final stage contains only what is necessary to run the application in production. This separation keeps images **lightweight, efficient, and secure**.
+
+Key advantages and techniques of multi-stage builds:
+
+- Each stage can be named using the AS keyword. Later stages can selectively copy only the required artifacts from previous stages, making the Dockerfile easier to read and maintain;
+- Only files needed for runtime are included in the final image. Build tools, caches, or test files are left behind;
+- Docker caches layers per stage. If only the application code changes, dependency layers from earlier stages don’t need to be rebuilt;
+- By leaving out compilers and unnecessary tools from the final image, only the essential runtime is included. This makes the container smaller, lighter, and safer to deploy in production;
+- Multi-stage builds allow a single Dockerfile to handle development, testing, and production workflows. Each stage produces only what’s needed for that environment, eliminating extra scripts or configurations and making  CI/CD automated pipelines faster;
+- Different base images can be used for each stage. For instance, a full image with all build tools can compile the application, while a minimal runtime image, such as alpine, runs the application. This ensures lightweight runtime containers while maintaining reliable builds.
+
+Here’s a simplified example of a multi-stage Docker build. This example shows a multi-stage Docker build, using multiple `FROM` statements with `AS <stage-name>` to define stages. Later stages can copy artifacts from earlier ones using `COPY --from=<stage-name>`, allowing separation of the build environment from the final runtime, and producing a smaller, optimized, and secure final image.
+
+```yaml
+# Stage 1: Build Environment 
+FROM maven:3.9.2-eclipse-temurin-17 AS builder
+  # Install any additional build tools if necessary
+RUN ...
+  # Set working directory
+WORKDIR /app
+  # Copy source code into the container
+COPY ./src ./src
+COPY ./pom.xml ./
+  # Build the application (compile, package, etc.)
+RUN mvn clean package -DskipTests
+
+# Stage 2: Runtime Environment
+FROM openjdk:17-jdk-slim AS runtime
+  # Set working directory for runtime
+WORKDIR /app
+  # Copy the built application artifact from the build stage
+COPY --from=builder /app/target/myapp.jar ./myapp.jar
+  # Set default command to run the application
+CMD ["java", "-jar", "myapp.jar"]
+```
+
+This Dockerfile has two stages:
+- **Build stage:** Uses a base image with the necessary build tools to compile the application. It installs dependencies, copies the source code, and runs the build commands.
+- **Final stage:** Uses a lightweight runtime base image to run the application. It copies the compiled artifacts from the build stage and sets the container’s startup configuration with `CMD` or `ENTRYPOINT`.
 
 
+adicionar esquema
 
 
+___
 
-
-
-
-
-dockerfile syntax
-
-
-multi-stage builds
+With this, the next step is to see how these images become running applications. This is where containers come into play!
 
 ___
 
 ### Containers 
 
+A container is a runtime, isolated **instance of a Docker image**. When an image is started with, Docker creates a container by adding writable layer on top of the image’s read only layers. This writable layer is where runtime data lives, such as logs, temporary files, and application state. When the container stops or is removed, this runtime layer is discarded unless data is explicitly stored in volumes.
 
-#### Commands
+Containers are isolated yet lightweight. Each container has its own process space, network stack, and filesystem view through Linux namespaces, while sharing the host operating system kernel.
 
-docker build
 
+in the privies chapter we talked about declarar as intruçoes no documento dockerfile, neste secçao iremos mostrar como algimas desta introçoes podem ser declaradas em runtime.
+___
+
+#### Runtime Configuration
+
+ These settings are applied when a container is started, allowing behavior to be changed without modifying or rebuilding the image.
+
+___
+
+##### Publishing Ports
+
+At runtime, ports can be published to expose services running inside a container. Applications listen on internal container ports, which remain inaccessible from the outside unless they are explicitly mapped when the container is started.
+
+This enables:
+- External access to applications such as web servers or APIs;
+- Running multiple containers exposing the same internal port on different host ports;
+- Controlled network exposure without changing the image.
+
+Example:
+```yaml
+docker run -p 8080:80 nginx
 ```
-docker build -t myapp:latest .
+___
+
+##### Volumes and Bind Mounts
+
+At runtime, containers can attach storage from the host or Docker managed volumes to persist data beyond the container’s lifecycle. Mounts allow containers to store, share, and access files without including them in the image.
+
+There are two main types, Bind mounts and Named volumes.
+
+**Bind mounts** link a directory or file from the host into the container. The container sees the host’s files directly, and changes made inside the container are reflected on the host.
+
+Example:
+```yaml
+docker run -v /host/data:/app/data my-app
 ```
 
+**Named volumes** store data independently of the host’s filesystem. They are useful for sharing data between containers or keeping it safe when containers are removed.
+
+Example:
+```yaml
+docker run -v app_data:/app/data my-app
+```
+
+___
+
+##### Environment variables
+
+Environment variables can be injected into a container at startup to configure its behavior dynamically.
+
+At runtime, environment variables are commonly used to:
+- Configure application behavior;
+- Define environment-specific values;
+- Pass secrets or connection details securely.
+
+Example:
+```yaml
+docker run -e APP_ENV=production my-app
+```
+
+___
+
+### Compose
 
 
 
 ___
 
-#### persisting data
+## Main Docker commands
+
+Now that we have a basic understanding of Docker, let’s explore what it can do.
+
+Docker provides a set of commands to manage images, containers, and multi-container applications. These commands can be grouped into three main areas:
+
+### Image Management
+
+Commands for building, inspecting, and sharing Docker images:
+
+- `docker build -t <image-name>:<tag> <path>` builds a Docker image from a `Dockerfile`;
+- `docker images` lists all images available locally on the host;
+- `docker rmi <image>` removes a local image from the host, fails if containers are using it;
+- `docker inspect <image>` shows detailed metadata about an image;
+- `docker pull <image>` downloads an image from a registry, like Docker Hub;
+- `docker push <image>` uploads a local image to a registry.
 
 ___
 
-### Installing and setting up Docker
+### Container Management
+
+#### Lifecycle 
+
+These commands control the creation, starting, stopping, and removal of containers:
+
+- `docker run <image>` creates a new container from the specified image and starts it immediately;
+- `docker run -d <image>` creates and starts a container in detached mode (runs it in the background);
+- `docker run -e <NAME>=<value> <image>` sets environment variables when starting a container;
+- `docker run -v <volume-name>:<container-path> <image>` mounts a volume into the container for persistent storage;
+- `docker volume create <volume-name>` creates a named volume on the host for use by containers;
+- `docker volume ls` lists all volumes on the host system;
+- `docker start <container>`  starts an existing, stopped container. Does not create a new container;
+- `docker stop <container>` sends a termination signal to the container’s main process;
+- `docker restart <container>` stops a container and then starts it again, preserving its configuration;
+- `docker pause <container>` freezes all processes inside the container using kernel mechanisms;
+- `docker unpause <container>` resumes execution of all processes in a paused container;
+- `docker container rm <container>` permanently deletes a container and its runtime state (volumes not attached are lost).
+
+___
+
+#### Runtime 
+
+These commands allow interaction with containers while they are running:
+
+- `docker ps` displays a list of containers that are currently running;
+- `docker ps -a` shows all containers on the system, including running, stopped, and exited containers;
+- `docker exec <container> <command>` runs a command inside a running container;
+- `docker attach <container>` shows real-time container output and allows interaction;
+- `docker inspect <container>` returns data about the container’s configuration;
+- `docker stats <container>` displays live statistics on CPU, memory, network, and disk usage;
+- `docker port <container>` shows the mapping of container ports to host ports.
+
+> Note: Some are explained in more detail in the [runtime configuration](#runtime-configuration) on Docker Containers.
+___
+
+### Multi-Container Orchestration (Docker Compose)
+
+Commands for defining, running, and managing multi-container applications:
+
+- `docker compose up` builds or rebuilds, starts, and attaches to containers defined in the `compose.yaml` file;
+- `docker compose up -d` starts containers in detached mode;
+- `docker compose down` stops and removes containers;
+- `docker compose stop` stops running containers without removing them;
+- `docker compose start` starts existing and stopped containers;
+- `docker compose restart` restarts running containers;
+- `docker compose build` builds or rebuilds images for services defined in the Compose file;
+- `docker compose logs` displays logs from running services. The flag `-f` allows to follow logs live;
+- `docker compose ps` lists the status of containers defined in the Compose file;
+- `docker compose exec <service> <command>` runs a command inside a running container of a specific service;
+- `docker compose config` validates and displays the effective configuration from the Compose file.
+
+___
+
+## Installing and setting up Docker
+
+Before we can start using Docker, we need to make sure it’s installed on our system. Docker Desktop is the easiest way to get started on macOS, Windows, or Linux.
+
+On macOS, the installation is straightforward using Homebrew:
+
+```
+brew install --cask docker
+```
+
+Alternatively, Docker can be installed by downloading it directly from the official website: https://www.docker.com/products/docker-desktop/.
+
+After installation, start Docker Desktop and verify it by running:
+
+```
+docker --version
+```
+
+To confirm everything is working, run a test container:
+
+```
+docker run hello-world
+```
+Docker will download the image from Docker Hub if it’s not already present and run a container that prints a welcome message.
 
 ___
 
@@ -405,6 +807,9 @@ ___
 
 #### Step 1: _Version1_
 
+In this section, we’ll walk through the typical structure of a Dockerfile and explain it section by section. We’ll look at what each instruction does, why it’s used, and how it contributes to the final image.
+
+
 falar do --no-cache
 ___
 
@@ -422,7 +827,7 @@ ___
 
 ___
 
-### Summary of part 1 of CA3 - Vagrant with one VM
+### Summary of part 1 of CA4 - Docker Images and Containers
 
 <hr style="height:2px; background-color:navajowhite;">
 
