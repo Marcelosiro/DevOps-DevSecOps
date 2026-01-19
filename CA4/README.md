@@ -794,8 +794,10 @@ Commands for defining, running, and managing multi-container applications:
   - restarts running containers;
 - `docker compose build` 
   - builds or rebuilds images for services defined in the Compose file;
+  
 - `docker compose logs` 
   - displays logs from running services. The flag `-f` allows to follow logs live;
+  
 - `docker compose ps` 
   - lists the status of containers defined in the Compose file;
 - `docker compose exec <service> <command>` 
@@ -1007,25 +1009,56 @@ Because of this choice, Docker commands must reference the Dockerfile name using
 
 The project structure looks like this:
 
-```
+```bash
 CA4-part1/
 │              
-├── chatServer.Dockerfile
-├── chatServerHostBuild.Dockerfile
-├── chatServerMultiStage.Dockerfile
-├── springBoot.Dockerfile
-├── springBootHostBuild.Dockerfile
-└── springBootMultiStage.Dockerfile
+├── chatServer.Dockerfile                # Version1      
+├── chatServerHostBuild.Dockerfile       # Version2     
+├── chatServerMultiStage.Dockerfile      # Version3    
+├── springBoot.Dockerfile                # Version1
+├── springBootHostBuild.Dockerfile       # Version2     
+└── springBootMultiStage.Dockerfile      # Version3
 ```
 
 This structure makes it easier to compare different build strategies while keeping all files organized in one place.
 
 ___
 
-#### Step 1: _Version1_
+#### Step 1: _Version1: Building the server inside the container_
 
+In this first approach, the entire build process happens inside the Docker image. The container is responsible for fetching the source code, installing all required tools, and compiling and running the application.
 
+This method guarantees that the build environment is fully self-contained and reproducible, since everything needed to build and run the server is defined in the Dockerfile.
 
+```yaml
+# syntax=docker/dockerfile:1
+FROM ubuntu:22.04
+
+# install dependencies
+RUN apt-get update && apt-get install -y git openjdk-17-jdk
+
+# set env variable
+ARG TOKEN
+ENV TOKEN=$TOKEN
+
+# clone repo
+RUN git clone "https://x-access-token:${TOKEN}@github.com/devops2526-1251995-1252009/devops2526-1251995-1252009.git"
+
+WORKDIR /devops2526-1251995-1252009/CA2/CA2-part1/gradle_basic_demo
+
+EXPOSE 59001
+
+CMD ["./gradlew", "runServer"]
+```
+
+Explanation:
+
+**FROM**
+    - Uses Ubuntu 22.04 as the base image. This provides a minimal Linux operating system on which all other Dockerfile instructions will run.
+
+`RUN apt-get update && apt-get install -y git openjdk-17-jdk`
+    - Updates the package list and installs the required software.
+    - git is required to clone the project repository, and openjdk-17-jdk provides the Java compiler and runtime needed to build and run the server. Both commands are combined to reduce the number of image layers.
 
 
 
