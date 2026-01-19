@@ -301,6 +301,7 @@ In short, Docker images provide a reliable, standardized, and modular way to pac
 ___
 
 Here’s a detailed diagram showing multiple containers created from the same image and with shared layers:
+
 ```
                      ┌─────────────────────────┐
                      │       Docker Image       │
@@ -429,6 +430,7 @@ The `FROM` instruction defines the starting point for a Docker image. It determi
 Docker images use the name:tag format, where the tag specifies a version or variant to ensure consistent builds.
 
 Example:
+
 ```yaml
 FROM ubuntu:22.04
 ```
@@ -444,6 +446,7 @@ The `RUN` instruction is used to configure the container environment during the 
 It’s usually best to combine related commands in a single `RUN` instruction using `&&`. This reduces the number of image layers, improves build efficiency, and ensures that if one command fails, the entire step stops, keeping the image clean.
 
 For example:
+
 ```yaml
 RUN apt-get update && apt-get install -y openjdk-17-jdk
 ```
@@ -463,6 +466,7 @@ The next step is to bring the application code and necessary files into the cont
 - `ADD` can also copy files, but it has extra features. It can extract compressed archives automatically and download remote files.
 
 Example:
+
 ```yaml
 COPY target/myapp.jar ./myapp.jar
 ```
@@ -485,6 +489,7 @@ Environment variables in a `Dockerfile` allow configuring containers dynamically
 - `ENV` sets variables that persist in the final image and are available at runtime. Applications inside the container can use these variables to configure themselves.
 
 Example:
+
 ```yaml
 ARG APP_VERSION=1.0
 ENV CONTAINER_VERSION=$APP_VERSION
@@ -522,6 +527,7 @@ Docker supports two forms of CMD:
 - `Shell form` runs the command through a shell. This allows using environment variables, but signal handling is less predictable.
 
 Example:
+
 ```
 CMD ["java", "-jar", "myapp.jar"]
 ```
@@ -535,6 +541,7 @@ ___
 The `VOLUME` instruction declares a mount point for persistent or shared data. Containers are ephemeral by design, meaning any changes inside the container are lost when it stops or is removed. Volumes allow data to persist independently of the container lifecycle.
 
 Example:
+
 ```
 VOLUME /app/data
 ```
@@ -552,6 +559,7 @@ A well structured Dockerfile combines:
 - Copying only necessary files to keep images lean;
 - Environment variables for configurable, portable builds;
 - Ports, CMD, ENTRYPOINT, and VOLUME to define how containers run and interact with the outside world;
+
 ___
 
 #### Multi-stage builds
@@ -615,7 +623,8 @@ A container is a runtime, isolated **instance of a Docker image**. When an image
 Containers are isolated yet lightweight. Each container has its own process space, network stack, and filesystem view through Linux namespaces, while sharing the host operating system kernel.
 
 
-in the privies chapter we talked about declarar as intruçoes no documento dockerfile, neste secçao iremos mostrar como algimas desta introçoes podem ser declaradas em runtime.
+BLALABLABLABLBALA the privies chapter we talked about declarar as intruçoes no documento dockerfile, neste secçao iremos mostrar como algimas desta introçoes podem ser declaradas em runtime.
+
 ___
 
 #### Runtime Configuration
@@ -634,6 +643,7 @@ This enables:
 - Controlled network exposure without changing the image.
 
 Example:
+
 ```yaml
 docker run -p 8080:80 nginx
 ```
@@ -648,6 +658,7 @@ There are two main types, Bind mounts and Named volumes.
 **Bind mounts** link a directory or file from the host into the container. The container sees the host’s files directly, and changes made inside the container are reflected on the host.
 
 Example:
+
 ```yaml
 docker run -v /host/data:/app/data my-app
 ```
@@ -655,6 +666,7 @@ docker run -v /host/data:/app/data my-app
 **Named volumes** store data independently of the host’s filesystem. They are useful for sharing data between containers or keeping it safe when containers are removed.
 
 Example:
+
 ```yaml
 docker run -v app_data:/app/data my-app
 ```
@@ -671,6 +683,7 @@ At runtime, environment variables are commonly used to:
 - Pass secrets or connection details securely.
 
 Example:
+
 ```yaml
 docker run -e APP_ENV=production my-app
 ```
@@ -693,12 +706,18 @@ Docker provides a set of commands to manage images, containers, and multi-contai
 
 Commands for building, inspecting, and sharing Docker images:
 
-- `docker build -t <image-name>:<tag> <path>` builds a Docker image from a `Dockerfile`;
-- `docker images` lists all images available locally on the host;
-- `docker rmi <image>` removes a local image from the host, fails if containers are using it;
-- `docker inspect <image>` shows detailed metadata about an image;
-- `docker pull <image>` downloads an image from a registry, like Docker Hub;
-- `docker push <image>` uploads a local image to a registry.
+- `docker build -t <image-name>:<tag> <path>` 
+  - builds a Docker image from a `Dockerfile`;
+- `docker images` 
+  - lists all images available locally on the host;
+- `docker rmi <image>` 
+  - removes a local image from the host, fails if containers are using it;
+- `docker inspect <image>` 
+  - shows detailed metadata about an image;
+- `docker pull <image>` 
+  - downloads an image from a registry, like Docker Hub;
+- `docker push <image>` 
+  - uploads a local image to a registry.
 
 ___
 
@@ -708,18 +727,30 @@ ___
 
 These commands control the creation, starting, stopping, and removal of containers:
 
-- `docker run <image>` creates a new container from the specified image and starts it immediately;
-- `docker run -d <image>` creates and starts a container in detached mode (runs it in the background);
-- `docker run -e <NAME>=<value> <image>` sets environment variables when starting a container;
-- `docker run -v <volume-name>:<container-path> <image>` mounts a volume into the container for persistent storage;
-- `docker volume create <volume-name>` creates a named volume on the host for use by containers;
-- `docker volume ls` lists all volumes on the host system;
-- `docker start <container>`  starts an existing, stopped container. Does not create a new container;
-- `docker stop <container>` sends a termination signal to the container’s main process;
-- `docker restart <container>` stops a container and then starts it again, preserving its configuration;
-- `docker pause <container>` freezes all processes inside the container using kernel mechanisms;
-- `docker unpause <container>` resumes execution of all processes in a paused container;
-- `docker container rm <container>` permanently deletes a container and its runtime state (volumes not attached are lost).
+- `docker run <image>` 
+  - creates a new container from the specified image and starts it immediately;
+- `docker run -d <image>` 
+  - creates and starts a container in detached mode (runs it in the background);
+- `docker run -e <NAME>=<value> <image>` 
+  - sets environment variables when starting a container;
+- `docker run -v <volume-name>:<container-path> <image>` 
+  - mounts a volume into the container for persistent storage;
+- `docker volume create <volume-name>` 
+  - creates a named volume on the host for use by containers;
+- `docker volume ls`
+  - lists all volumes on the host system;
+- `docker start <container>`  
+  - starts an existing, stopped container. Does not create a new container;
+- `docker stop <container>` 
+  - sends a termination signal to the container’s main process;
+- `docker restart <container>` 
+  - stops a container and then starts it again, preserving its configuration;
+- `docker pause <container>` 
+  - freezes all processes inside the container using kernel mechanisms;
+- `docker unpause <container>` 
+  - resumes execution of all processes in a paused container;
+- `docker container rm <container>` 
+  - permanently deletes a container and its runtime state (volumes not attached are lost).
 
 ___
 
@@ -727,13 +758,20 @@ ___
 
 These commands allow interaction with containers while they are running:
 
-- `docker ps` displays a list of containers that are currently running;
-- `docker ps -a` shows all containers on the system, including running, stopped, and exited containers;
-- `docker exec <container> <command>` runs a command inside a running container;
-- `docker attach <container>` shows real-time container output and allows interaction;
-- `docker inspect <container>` returns data about the container’s configuration;
-- `docker stats <container>` displays live statistics on CPU, memory, network, and disk usage;
-- `docker port <container>` shows the mapping of container ports to host ports.
+- `docker ps` 
+  - displays a list of containers that are currently running;
+- `docker ps -a` 
+  - shows all containers on the system, including running, stopped, and exited containers;
+- `docker exec <container> <command>` 
+  - runs a command inside a running container;
+- `docker attach <container>` 
+  - shows real-time container output and allows interaction;
+- `docker inspect <container>` 
+  - returns data about the container’s configuration;
+- `docker stats <container>` 
+  - displays live statistics on CPU, memory, network, and disk usage;
+- `docker port <container>` 
+  - shows the mapping of container ports to host ports.
 
 > Note: Some are explained in more detail in the [runtime configuration](#runtime-configuration) on Docker Containers.
 ___
@@ -742,17 +780,28 @@ ___
 
 Commands for defining, running, and managing multi-container applications:
 
-- `docker compose up` builds or rebuilds, starts, and attaches to containers defined in the `compose.yaml` file;
-- `docker compose up -d` starts containers in detached mode;
-- `docker compose down` stops and removes containers;
-- `docker compose stop` stops running containers without removing them;
-- `docker compose start` starts existing and stopped containers;
-- `docker compose restart` restarts running containers;
-- `docker compose build` builds or rebuilds images for services defined in the Compose file;
-- `docker compose logs` displays logs from running services. The flag `-f` allows to follow logs live;
-- `docker compose ps` lists the status of containers defined in the Compose file;
-- `docker compose exec <service> <command>` runs a command inside a running container of a specific service;
-- `docker compose config` validates and displays the effective configuration from the Compose file.
+- `docker compose up` 
+  - builds or rebuilds, starts, and attaches to containers defined in the `compose.yaml` file;
+- `docker compose up -d` 
+  - starts containers in detached mode;
+- `docker compose down` 
+  - stops and removes containers;
+- `docker compose stop` 
+  - stops running containers without removing them;
+- `docker compose start` 
+  - starts existing and stopped containers;
+- `docker compose restart` 
+  - restarts running containers;
+- `docker compose build` 
+  - builds or rebuilds images for services defined in the Compose file;
+- `docker compose logs` 
+  - displays logs from running services. The flag `-f` allows to follow logs live;
+- `docker compose ps` 
+  - lists the status of containers defined in the Compose file;
+- `docker compose exec <service> <command>` 
+  - runs a command inside a running container of a specific service;
+- `docker compose config` 
+  - validates and displays the effective configuration from the Compose file.
 
 ___
 
@@ -779,33 +828,210 @@ To confirm everything is working, run a test container:
 ```
 docker run hello-world
 ```
+
 Docker will download the image from Docker Hub if it’s not already present and run a container that prints a welcome message.
 
 ___
 
 ### A typical Docker project layout
 
+A typical Docker project is centered around a `Dockerfile`, which defines how an image is built and how containers based on that image run. 
+
+Depending on the application’s complexity, the project structure can range from very simple to more organized and modular.
+
+#### Single container project (one Dockerfile)
+
+For small apps, one container is enough, and everything can live in a single folder:
+
+```
+my-docker-project/
+│
+├── Dockerfile              # Image build instructions
+├── .dockerignore           # Files to exclude from the build
+├── src/                    # Application source code
+└── README.md               # Project notes
+```
+
+Alternatively, for projects with different environments, multiple `Dockerfiles` can coexist in the same folder, each with a unique name to build the desired version easily:
+
+```
+my-docker-project/
+│
+├── Dockerfile.dev          # Dockerfile for development
+├── Dockerfile.test         # Dockerfile for testing
+├── Dockerfile.prod         # Dockerfile for production
+├── .dockerignore           # Files to exclude from builds
+├── src/                    # Application source code
+└── README.md               # Project notes
+```
+
+This setup keeps the project organized and makes it easy to build images for different environments with commands like:
+```
+docker build -f Dockerfile.dev -t myapp:dev .
+```
+It’s necessary to specify the `Dockerfile` name.
+
+___
+
+#### Multi-container project (multiple services)
+
+For more complex apps with multiple services (like a web server and a database), each service gets its own folder and Dockerfile. Docker Compose ties everything together:
+
+```
+my-docker-project/
+│
+├── compose.yml      # Starts and connects all containers
+│
+├── app/
+│   ├── Dockerfile           # Builds the application container
+│   └── src/
+│
+├── db/
+│   └── Dockerfile          # Builds the database container
+│
+└── README.md
+```
+
+Each service has its own `Dockerfile`, and `Docker Compose` is used to run everything together with a single command. This keeps the project clean and makes it easier to manage, update, and scale.
+
+No matter the size, the idea is the same: define the setup once and run it the same way everywhere.
+
 ___
 
 ## Using Docker to create separate images and containers
+
+With a basic understanding of Docker, we can now apply it to a practical exercise. The goal of Part 1 of this assignment is to gain hands-on experience by building and running separate Docker images and containers for each CA2 application.
+
+For this case study, the assignment will be developed in two parts, both should be developed using branches in Git. For a more comprehensive Git explanation, please refer back to CA1.
 
 ___
 
 ### Initial setup
 
+Before we start building Docker images and running containers, we need to prepare our workspace. First, we create a dedicated folder `CA4/CA4-part1` in your repository to keep the assignment organized.
+
+The next step is to initialize Docker for our project. Docker provides a convenient `docker init` command that generates all the necessary configuration files with sensible defaults.
+
+The output should look like this:
+```
+docker init
+
+Welcome to the Docker Init CLI!
+
+This utility will walk you through creating the following files with sensible defaults for your project:
+- .dockerignore
+- Dockerfile
+- compose.yaml
+- README.Docker.md
+
+Let's get started!
+```
+
+First, Docker explains what it will create a ready-to-use set of files for your project.
+
+___
+
+Then, it asks a few questions about our project setup:
+
+```
+? What application platform does your project use? Java
+? What's the relative directory (with a leading .) for your app? .
+? What version of Java do you want to use? 17
+? What port does your server listen on? 8080
+```
+>Note: For this assignment, it’s recommended to follow these same answers.
+
+___
+
+After the confirmation, Docker generates the files:
+```
+✔ Created → .dockerignore
+✔ Created → Dockerfile
+✔ Created → compose.yaml
+✔ Created → README.Docker.md
+
+→ Your Docker files are ready!
+Review your Docker files and tailor them to your application.
+Consult README.Docker.md for information about using the generated files.
+
+! Warning → No build tools were found in the current directory. Maven (with the Maven Wrapper) is required to build your Java application with Docker Init. Set up Maven before running your application: https://maven.apache.org.
+
+What's next?
+Start your application by running → docker compose up --build
+Your application will be available at http://localhost:8080
+```
+
+At this stage, Docker automatically generated `.dockerignore`, `Dockerfile`, `compose.yaml`, and `README.Docker.md`. 
+
+>Note: For the assignment, we will **only need** the `Dockerfile` and `compose.yaml`, **remove the other files**.
+
+If any required build tools are missing, Docker issues a warning, indicating that the tools must be installed before building the application.
+
 ___
 
 ### Analysis of the problem
+
+For this assignment, the goal is to gain practical experience with Docker by containerizing the applications developed in CA2, ensuring that the setup is consistent, automated, and reproducible. Specifically, the tasks include:
+
+- Building separate Docker images for each application:
+  - The chat application;
+  - The Spring Boot REST service application.
+  
+- The assignment explores different approaches to building Docker images:
+  1. Build inside the container: The server is cloned and compiled entirely within the Docker image using a single Dockerfile;
+  2. Build on the host: The server is built on the host machine first, and the resulting artifact (JAR file) is copied into the Docker image;
+  3. Multi-stage builds: The build and runtime stages are separated to produce a smaller and more efficient final image;
+  
+- Additional tasks include:
+  - Inspecting the images with docker history to understand how each command affects the image layers and overall size;
+  - Monitoring container resource usage in real time (CPU, memory, network, and disk I/O) to evaluate performance and efficiency.
+
+>Note: We did a deep analysis and work on Spring Boot and Rest service on our previous assignment, but just as a quick reminder: Spring Boot is a framework that simplifies building and running Java applications by providing embedded servers, automatic configuration, and pre-packaged dependencies. In this project, it hosts a REST service, which exposes application functionality over HTTP endpoints, allowing clients to interact with resources without directly accessing the database. 
 
 ___
 
 ### Design of the solution
 
+
+
+
+
+
 ___
 
 ### Implementation
 
+In this implementation, all Dockerfiles are kept in a single directory and are given descriptive names that reflect their purpose.
+
+Because of this choice, Docker commands must reference the Dockerfile name using the appropriate flags. This is important to keep in mind when following this tutorial.
+
+The project structure looks like this:
+
+```
+CA4-part1/
+│              
+├── chatServer.Dockerfile
+├── chatServerHostBuild.Dockerfile
+├── chatServerMultiStage.Dockerfile
+├── springBoot.Dockerfile
+├── springBootHostBuild.Dockerfile
+└── springBootMultiStage.Dockerfile
+```
+
+This structure makes it easier to compare different build strategies while keeping all files organized in one place.
+
+___
+
 #### Step 1: _Version1_
+
+
+
+
+
+
+
+
+
 
 In this section, we’ll walk through the typical structure of a Dockerfile and explain it section by section. We’ll look at what each instruction does, why it’s used, and how it contributes to the final image.
 
