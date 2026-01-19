@@ -1585,6 +1585,8 @@ The output should be simple, indicating the server is running:
 The chat server is running...
 ```
 
+
+
 ___
 
 #### Step 4: _Version 2: Spring Boot built on the host_
@@ -1692,51 +1694,9 @@ Now, to run the container, map the container port to the host and start it:
 docker run -p 8080:8080 springboot:2.0               
 ```
 
-The server starts, and the output should show Spring Boot initializing:
+The server starts, and the output should show Spring Boot initializing. 
 
-```bash
-
-  .   ____          _            __ _ _
- /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
-( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
- \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
-  '  |____| .__|_| |_|_| |_\__, | / / / /
- =========|_|==============|___/=/_/_/_/
- :: Spring Boot ::                (v3.2.5)
-
-2026-01-19T04:34:46.851Z  INFO 1 --- [           main] payroll.PayrollApplication               : Starting PayrollApplication v1.0.0 using Java 17.0.16 with PID 1 (/app-1.0.0.jar started by root in /)
-2026-01-19T04:34:46.854Z  INFO 1 --- [           main] payroll.PayrollApplication               : No active profile set, falling back to 1 default profile: "default"
-2026-01-19T04:34:47.354Z  INFO 1 --- [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
-2026-01-19T04:34:47.406Z  INFO 1 --- [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 47 ms. Found 2 JPA repository interfaces.
-2026-01-19T04:34:47.707Z  INFO 1 --- [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 8080 (http)
-2026-01-19T04:34:47.718Z  INFO 1 --- [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
-2026-01-19T04:34:47.718Z  INFO 1 --- [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.20]
-2026-01-19T04:34:47.750Z  INFO 1 --- [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
-2026-01-19T04:34:47.751Z  INFO 1 --- [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 819 ms
-2026-01-19T04:34:47.772Z  INFO 1 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
-2026-01-19T04:34:47.925Z  INFO 1 --- [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection conn0: url=jdbc:h2:file:./data/payrolldb user=SA
-2026-01-19T04:34:47.927Z  INFO 1 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
-2026-01-19T04:34:47.940Z  INFO 1 --- [           main] o.s.b.a.h2.H2ConsoleAutoConfiguration    : H2 console available at '/h2-console'. Database available at 'jdbc:h2:file:./data/payrolldb'
-2026-01-19T04:34:48.068Z  INFO 1 --- [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
-2026-01-19T04:34:48.122Z  INFO 1 --- [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.4.4.Final
-2026-01-19T04:34:48.179Z  INFO 1 --- [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
-2026-01-19T04:34:48.354Z  INFO 1 --- [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
-2026-01-19T04:34:48.894Z  INFO 1 --- [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
-2026-01-19T04:34:48.920Z  INFO 1 --- [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
-2026-01-19T04:34:49.125Z  WARN 1 --- [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
-2026-01-19T04:34:49.405Z  INFO 1 --- [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 8080 (http) with context path ''
-2026-01-19T04:34:49.416Z  INFO 1 --- [           main] payroll.PayrollApplication               : Started PayrollApplication in 2.872 seconds (process running for 3.331)
-2026-01-19T04:34:49.605Z  INFO 1 --- [           main] payroll.LoadDatabase                     : Preloaded Employee{id=1, firstName='Bilbo', lastName='Baggins', role='burglar'}
-2026-01-19T04:34:49.606Z  INFO 1 --- [           main] payroll.LoadDatabase                     : Preloaded Employee{id=2, firstName='Frodo', lastName='Baggins', role='thief'}
-2026-01-19T04:34:49.611Z  INFO 1 --- [           main] payroll.LoadDatabase                     : Preloaded Order{id=1, description='MacBook Pro', status=COMPLETED}
-2026-01-19T04:34:49.611Z  INFO 1 --- [           main] payroll.LoadDatabase                     : Preloaded Order{id=2, description='iPhone', status=IN_PROGRESS}
-2026-01-19T04:34:58.230Z  INFO 1 --- [nio-8080-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
-2026-01-19T04:34:58.230Z  INFO 1 --- [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
-2026-01-19T04:34:58.241Z  INFO 1 --- [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 10 ms
-
-```
-
-Another success! The Spring Boot REST service is running inside the container and is accessible at http://localhost:8080.
+The Spring Boot REST service is running inside the container and is accessible at http://localhost:8080.
 
 ___
 
@@ -1750,11 +1710,16 @@ ___
 
 #### Step 6: _Version 3: Multi-stage build for Chat Server_
 
-This approach uses a multi-stage Dockerfile to clearly separate build-time responsibilities from runtime responsibilities.
+This approach uses a multi-stage Dockerfile to separate **build-time tasks** from **runtime tasks**.
 
 Instead of producing a single image that both builds and runs the application, the process is split into **two distinct stages**: builder and runtime.
 
-In this step, we focus on why the stages are separated, how instructions are organized, and what each stage produces or exposes.
+This separation ensures that:
+- build tools and credentials are not included in the final image;
+- the runtime image remains minimal and secure;
+- and each instruction appears only in the stage where it is logically required.
+
+In this step, we focus on why the stages are separated, how instructions are organized, and what each stage consists.
 
 ___
 
@@ -1781,15 +1746,18 @@ WORKDIR /devops2526-1251995-1252009/CA2/CA2-part1/gradle_basic_demo
 RUN ./gradlew jar
 ```
 
-The builder stage is responsible only for compilation, later is discarted. only the runtime comunicates with the exteriror
+The builder stage exists **exclusively to produce the application artifact**. It uses a JDK image because compilation, Gradle execution, and Git access are required.
 
-Uses eclipse-temurin:17-jdk (full JDK) because we need compilation, Gradle, and Git.
-•	All build instructions live here: clone the repo, set arguments, define the working directory, and run ./gradlew jar.
-•	Purpose: generate the executable JAR. Nothing here is meant to run the server.
-•	EXPOSE is not used—this stage does not communicate with the outside world.
+Every instruction in this stage is related to building the application, getting the source code, setting up what is needed for the build.
 
-Nothing produced here is meant to be executed directly, its only purpose is to generate the JAR file.
+This stage is **never intended** to run the chat server and **does not interact with the outside world**. For this reason:
+- no ports are exposed;
+- no startup command is defined, the container doesn’t start the server, it only produces the JAR;
+- nothing produced here is executed, the app is compiled but not run;
+- build tools and credentials are temporary;
+- intermediate files are discarded, source code, caches, and build artifacts stay in this stage.
 
+Once the JAR is created, the entire builder stage is discarded. Only the compiled artifact is passed to the next stage.
 
 ___
 
@@ -1808,33 +1776,19 @@ EXPOSE 59001
 CMD ["java", "-cp", "./basic_demo-0.1.0.jar", "basic_demo.ChatServerApp", "59001"]
 ```
 
-Explain better the image
+The runtime stage creates the **final container image** that will actually run the chat server. It uses a minimal Alpine Linux image with only the Java Runtime Environment (JRE), **since the application is already built**.
 
+All instructions in this stage are runtime-specific and focus on running the server and exposing it to external clients:
+- `COPY` copies the compiled JAR from the builder stage;
+- `EXPOSE 59001` opens the port so the chat server can communicate with the outside world;
+- `CMD` starts the application and runs the chat server.
 
-It uses a tiny Alpine image with just the Java runtime (JRE), because the app is already built. Here we:
-•	install the JRE,
-•	copy the JAR from the builder stage,
-•	open the port for the server,
-•	and tell the container how to start the chat server.
-
-Only the runtime instructions appear here because this stage is for running the app, not building it.
-
-be more specific about the this stage thing taht you think are necessary
-
-this is the stage taht communitcste with the exteroior so we had the expose, things taht are specific in this projet and in this stage
-
-
-
-
-
-
-
-
-
+Unlike the builder stage, this stage interacts with the exterior and includes only what is needed to run the application efficiently and securely. The resulting image is small, lightweight, and ready for deployment.
 
 ___
 
 The final `chatServerMultiStage.Dockerfile` file:
+
 ```yaml
 # syntax=docker/dockerfile:1
 
@@ -1879,6 +1833,7 @@ ___
 
 #### Step 7: _Version 3: Multi-stage build for Spring boot_
 
+fazer a desciçao dos stages
 
 The final `springBootMultiStage.Dockerfile` file:
 ```yaml
