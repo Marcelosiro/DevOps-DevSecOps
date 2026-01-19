@@ -510,7 +510,8 @@ Containers, instances of the image, run in isolation, but many applications need
 The `EXPOSE` instruction in a `Dockerfile` indicates which ports the container will listen on. This does not publish the ports automatically, it’s a way to document intended network access. Actual access is controlled at runtime using the `-p` or `--publish flag in docker run.
 
 Example:
-```
+
+```yaml
 EXPOSE 8080
 ```
 
@@ -528,7 +529,7 @@ Docker supports two forms of CMD:
 
 Example:
 
-```
+```yaml
 CMD ["java", "-jar", "myapp.jar"]
 ```
 
@@ -542,7 +543,7 @@ The `VOLUME` instruction declares a mount point for persistent or shared data. C
 
 Example:
 
-```
+```yaml
 VOLUME /app/data
 ```
 
@@ -604,10 +605,10 @@ CMD ["java", "-jar", "myapp.jar"]
 
 This Dockerfile has two stages:
 - **Build stage:** Uses a base image with the necessary build tools to compile the application. It installs dependencies, copies the source code, and runs the build commands.
-- **Final stage:** Uses a lightweight runtime base image to run the application. It copies the compiled artifacts from the build stage and sets the container’s startup configuration with `CMD` or `ENTRYPOINT`.
+- **Runtime stage:** Uses a lightweight runtime base image to run the application. It copies the compiled artifacts from the build stage and sets the container’s startup configuration with `CMD` or `ENTRYPOINT`.
 
 
-adicionar esquema
+adicionar esquema !!!!!!!!!!!!!!!!!!!!!!!!!!!!!! SE HOUVER TEMPO
 
 
 ___
@@ -622,14 +623,13 @@ A container is a runtime, isolated **instance of a Docker image**. When an image
 
 Containers are isolated yet lightweight. Each container has its own process space, network stack, and filesystem view through Linux namespaces, while sharing the host operating system kernel.
 
-
-BLALABLABLABLBALA the privies chapter we talked about declarar as intruçoes no documento dockerfile, neste secçao iremos mostrar como algimas desta introçoes podem ser declaradas em runtime.
+In the previous chapter, we focused on defining instructions inside the Dockerfile. In this section, we will show how some of these settings can be configured at runtime, when starting the container, without changing the image itself.
 
 ___
 
 #### Runtime Configuration
 
- These settings are applied when a container is started, allowing behavior to be changed without modifying or rebuilding the image.
+These settings are applied when a container is started, allowing behavior to be changed without modifying or rebuilding the image.
 
 ___
 
@@ -644,7 +644,7 @@ This enables:
 
 Example:
 
-```yaml
+```bash
 docker run -p 8080:80 nginx
 ```
 ___
@@ -659,7 +659,7 @@ There are two main types, Bind mounts and Named volumes.
 
 Example:
 
-```yaml
+```bash
 docker run -v /host/data:/app/data my-app
 ```
 
@@ -667,7 +667,7 @@ docker run -v /host/data:/app/data my-app
 
 Example:
 
-```yaml
+```bash
 docker run -v app_data:/app/data my-app
 ```
 
@@ -684,7 +684,7 @@ At runtime, environment variables are commonly used to:
 
 Example:
 
-```yaml
+```bash
 docker run -e APP_ENV=production my-app
 ```
 
@@ -794,10 +794,8 @@ Commands for defining, running, and managing multi-container applications:
   - restarts running containers;
 - `docker compose build` 
   - builds or rebuilds images for services defined in the Compose file;
-  
 - `docker compose logs` 
   - displays logs from running services. The flag `-f` allows to follow logs live;
-  
 - `docker compose ps` 
   - lists the status of containers defined in the Compose file;
 - `docker compose exec <service> <command>` 
@@ -943,6 +941,7 @@ Then, it asks a few questions about our project setup:
 ```
 >Note: For this assignment, it’s recommended to follow these same answers.
 
+The port is now important we can change it later.
 ___
 
 After the confirmation, Docker generates the files:
@@ -965,7 +964,7 @@ Your application will be available at http://localhost:8080
 
 At this stage, Docker automatically generated `.dockerignore`, `Dockerfile`, `compose.yaml`, and `README.Docker.md`. 
 
->Note: For the assignment, we will **only need** the `Dockerfile` and `compose.yaml`, **remove the other files**.
+>Note: For the assignment, we will **only need** the `Dockerfile`, **remove the other files**.
 
 If any required build tools are missing, Docker issues a warning, indicating that the tools must be installed before building the application.
 
@@ -1024,11 +1023,75 @@ This structure makes it easier to compare different build strategies while keepi
 
 ___
 
-#### Step 1: _Version1: Building the server inside the container_
+#### Step 1: _Version1: Building the chat application inside the container_
 
 In this first approach, the entire build process happens inside the Docker image. The container is responsible for fetching the source code, installing all required tools, and compiling and running the application.
 
 This method guarantees that the build environment is fully self-contained and reproducible, since everything needed to build and run the server is defined in the Dockerfile.
+
+Below is a section-by-section explanation of the `chatServer.Dockerfile`.
+
+___
+
+```
+# syntax=docker/dockerfile:1
+FROM ubuntu:22.04
+```
+Defines the Dockerfile syntax and sets Ubuntu 22.04 as the base image. This provides a minimal Linux operating system on which all other `Dockerfile` instructions will run.
+
+___
+
+```
+RUN apt-get update && apt-get install -y git openjdk-17-jdk
+```
+
+First updates the package list and installs the required software.  
+Git is required to clone the project repository, and `openjdk-17-jdk` provides the Java compiler and runtime needed to build and run the server. Both commands are combined to reduce the number of image layers.
+
+___
+
+```
+ARG TOKEN
+ENV TOKEN=$TOKEN
+```
+Declares a build-time variable named `TOKEN`. This value is passed when building the image and is not hardcoded into the `Dockerfile`;  
+Converts the build argument into an environment variable so it can be used by later commands during the image build process.
+
+> Note: This is the same environment variable used in the others class assignments. 
+___
+
+```
+RUN git clone "https://x-access-token:${TOKEN}@github.com/devops2526-1251995-1252009/devops2526-1251995-1252009.git"
+```
+
+The repository is downloaded directly into the container during the build, which means the application is compiled and executed entirely inside the image.
+
+___
+
+```
+WORKDIR /devops2526-1251995-1252009/CA2/CA2-part1/gradle_basic_demo
+```  
+
+Sets the working directory inside the container to the folder that contains the Gradle project. All following commands (including CMD) are executed from this location.
+
+___
+```
+Expose 59001
+```
+ 
+The application listens on port 59001. This does not publish the port by itself but signals which port should be mapped when the container is run.
+
+___
+
+```
+CMD ["./gradlew", "runServer"]
+```
+
+Executed the command when the container starts. It uses the Gradle wrapper included in the project to build and run the server automatically.
+
+___
+
+After combining all the steps described above, the final `chatServer.Dockerfile` is as follows:
 
 ```yaml
 # syntax=docker/dockerfile:1
@@ -1051,42 +1114,838 @@ EXPOSE 59001
 CMD ["./gradlew", "runServer"]
 ```
 
+___
+
+With the `hatServer.Dockerfile` completed, the next step is to build the image and run a container to verify that the server starts correctly and can be accessed from the host.
+
+___
+
+##### Validation
+
+First we need to build the Docker image. Since the `Dockerfile` has a custom name, it must be specified explicitly with `-f`:
+
+```
+docker build -f chatServer.Dockerfile --build-arg TOKEN=<GITHUB_TOKEN> -t chatserver:1.0 .
+```
+
 Explanation:
+- `--build-arg TOKEN=<GITHUB_TOKEN>` passes the Git access token as a build-time argument;
+- `-t chat-server:v1` tags the resulting image as chat-server:v1;
+- `.` uses the current directory as the build context.
 
-**FROM**
-    - Uses Ubuntu 22.04 as the base image. This provides a minimal Linux operating system on which all other Dockerfile instructions will run.
+The output should look like this:
 
-`RUN apt-get update && apt-get install -y git openjdk-17-jdk`
-    - Updates the package list and installs the required software.
-    - git is required to clone the project repository, and openjdk-17-jdk provides the Java compiler and runtime needed to build and run the server. Both commands are combined to reduce the number of image layers.
+```
+[+] Building 66.1s (12/12) FINISHED                                                        docker:desktop-linux
+ => [internal] load build definition from chatServer.Dockerfile                                            0.0s
+ => => transferring dockerfile: 475B                                                                       0.0s
+ => resolve image config for docker-image://docker.io/docker/dockerfile:1                                  1.2s
+ => [auth] docker/dockerfile:pull token for registry-1.docker.io                                           0.0s
+ => CACHED docker-image://docker.io/docker/dockerfile:1@sha256:b6afd42430b15f2d2a4c5a02b919e98a525b785b1a  0.0s
+ => => resolve docker.io/docker/dockerfile:1@sha256:b6afd42430b15f2d2a4c5a02b919e98a525b785b1aaff16747d2f  0.0s
+ => [internal] load metadata for docker.io/library/ubuntu:22.04                                            1.5s
+ => [auth] library/ubuntu:pull token for registry-1.docker.io                                              0.0s
+ => [internal] load .dockerignore                                                                          0.0s
+ => => transferring context: 2B                                                                            0.0s
+ => [1/4] FROM docker.io/library/ubuntu:22.04@sha256:c7eb020043d8fc2ae0793fb35a37bff1cf33f156d4d4b12ccc7f  2.5s
+ => => resolve docker.io/library/ubuntu:22.04@sha256:c7eb020043d8fc2ae0793fb35a37bff1cf33f156d4d4b12ccc7f  0.0s
+ => => sha256:517f43312bfe3b4db0f0f031d8b6deb1aa5616b07fae71fa0d349f9ce451564f 27.38MB / 27.38MB           1.2s
+ => => extracting sha256:517f43312bfe3b4db0f0f031d8b6deb1aa5616b07fae71fa0d349f9ce451564f                  1.2s
+ => [2/4] RUN apt-get update && apt-get install -y git openjdk-17-jdk                                     30.1s
+ => [3/4] RUN git clone "https://x-access-token:$TOKEN@github.com/devop  3.4s 
+ => [4/4] WORKDIR /devops2526-1251995-1252009/CA2/CA2-part1/gradle_basic_demo                              0.0s 
+ => exporting to image                                                                                    26.8s 
+ => => exporting layers                                                                                   17.6s 
+ => => exporting manifest sha256:00885bea0fac73c328eccd1212228bd1df6890e694d6f5b7f80ae30699d30909          0.0s 
+ => => exporting config sha256:5ac26a3162e324a6810d7414b610ad608ff2d646505289fb09bb5e57dc9de1df            0.0s 
+ => => exporting attestation manifest sha256:03229bfd69c79c236d3f698e508a69c0d74cce5ad72be7ad308dd86c83fb  0.0s
+ => => exporting manifest list sha256:df087d230cfc26eb250bb5ec5fc794f01231f2e5b2eff7ce0ac1c2b4fd0cde54     0.0s
+ => => naming to docker.io/library/chatserver:v1.0                                                         0.0s
+ => => unpacking to docker.io/library/chatserver:1.0                                                       9.0s
+```
 
+>Note: Do not copy this output directly, the token is hardcoded here.
 
-
-
-
-
-
-In this section, we’ll walk through the typical structure of a Dockerfile and explain it section by section. We’ll look at what each instruction does, why it’s used, and how it contributes to the final image.
-
-
-falar do --no-cache
 ___
 
-#### Step 2: _Version2_
+If a failure occurs, verify that the `Dockerfile` exists, the token is correct, and all necessary files are in place.
+
+To remove an image and start fresh, the following command can be used:
+
+```bash
+docker rmi <image-name>
+# or
+docker rmi <ID/hash>
+```
 
 ___
 
-#### Step 3: _Version3_
+Docker caches each layer to **avoid rebuilding unchanged steps**. That explains the `CACHED` we see in the output.
 
-criar o jar com gradlew bootjar, para conseguirmos ter o executavel
+A cached layer will be reused if:
+- The Dockerfile instruction is the same;
+- The files it depends on haven’t changed (build context).
+
+**Important:** For example, if a previous layer contains an error from the repository, Docker might reuse that cached layer even after fixing the source. This could make the build fail or run the old code.
+
+To avoid this, use the `--no-cache` flag when building, which forces Docker to rebuild all layers from scratch:
+
+```
+docker build --no-cache -f chatServer.Dockerfile --build-arg TOKEN=<GITHUB_TOKEN> -t chatserver:1.0 .
+```
+
+___
+
+After the build completes, we can verify that the image exists by running:
+```bash
+docker images
+                                                                                            i Info →   U  In Use
+IMAGE                  ID             DISK USAGE   CONTENT SIZE   EXTRA
+chatserver:1.0         df087d230cfc       1.31GB          403MB        
+```
+
+This shows the image ID, total disk usage, and the size of the content, verifying that the image is ready to run containers.
+
+___
+
+Next, run a container from this image and map the container port to the host:
+
+```bash
+docker run -p 59001:59001 chatserver:1.0
+```
+
+This starts the server and makes it accessible on port 59001 of the host machine.
+
+The output should look like this:
+```
+Downloading https://services.gradle.org/distributions/gradle-8.9-bin.zip
+............10%.............20%.............30%.............40%.............50%.............60%.............70%.............80%.............90%.............100%
+
+Welcome to Gradle 8.9!
+
+Here are the highlights of this release:
+ - Enhanced Error and Warning Messages
+ - IDE Integration Improvements
+ - Daemon JVM Information
+
+For more details see https://docs.gradle.org/8.9/release-notes.html
+
+Starting a Gradle Daemon (subsequent builds will be faster)
+
+> Task :compileJava
+> Task :processResources
+> Task :classes
+
+> Task :runServer
+The chat server is running...
+```
+
+To connect to the chat server, open another terminal and run:
+```
+nc localhost 59001
+```
+or equivalently:
+```
+nc 127.0.0.1 59001
+```
+
+Then, the server will then ask for a name:
+```
+SUBMITNAME
+Marcelo
+NAMEACCEPTED Marcelo
+ola
+MESSAGE Marcelo: ola
+```
+
+The chat server is running correctly in Docker and client connections work as expected. Great job!
+
+___
+
+#### Step 2: _Version1: Building the Spring application inside the container_
+
+As this `Dockerfile` follows the same approach of step1, some instructions are similar to the `chatServer.Dockerfile` (base image, installing dependencies, setting the token). Those will not be repeated here.
+
+We will focus on the instructions that differ or are specific to building and running the Spring Boot REST service.
+
+___
+
+```
+RUN git clone "https://x-access-token:${TOKEN}@github.com/devops2526-1251995-1252009/devops2526-1251995-1252009.git" && \
+    cd devops2526-1251995-1252009 && \
+    git switch CA2-part2
+```
+Clones the repository and switches to the branch containing the Spring Boot project.
+
+___
+
+```
+WORKDIR /devops2526-1251995-1252009/CA2/CA2-part2
+```
+
+Sets the working directory to the Spring Boot project folder. 
+
+___
+
+```
+RUN ./gradlew build
+```
+Compiles the project and generates the Spring Boot JAR file inside the container.
+
+___
+
+```
+EXPOSE 8080
+```
+Signals that the application listens on port 8080. 
+
+___
+
+```
+CMD ["java", "-jar", "build/libs/springBootDemo-0.1.0.jar"]
+```
+Runs the Spring Boot application using the generated JAR file when the container starts.
+
+___
+
+The final `springBoot.Dockerfile` is as follows:
+
+```yaml
+# syntax=docker/dockerfile:1
+FROM ubuntu:22.04
+
+# install dependencies
+RUN apt-get update && apt-get install -y git openjdk-17-jdk
+
+# set env variable
+ARG TOKEN
+ENV TOKEN=$TOKEN
+
+# clone repo
+RUN git clone "https://x-access-token:${TOKEN}@github.com/devops2526-1251995-1252009/devops2526-1251995-1252009.git" && \
+    cd devops2526-1251995-1252009 && \
+    git switch CA2-part2
+
+WORKDIR /devops2526-1251995-1252009/CA2/CA2-part2
+
+EXPOSE 8080
+
+CMD ["./gradlew", "bootRun"]
+```
+
+___
+
+##### Validation
+
+
+First, build the image by specifying the `Dockerfile` and the Git token variable:
+```
+docker build -f springBoot.Dockerfile --build-arg TOKEN=<GITHUB_TOKEN> -t springboot:1.0 .
+```
+
+The output should look like this:
+```
+[+] Building 2.2s (12/12) FINISHED                                                         docker:desktop-linux
+ => [internal] load build definition from chatServer.Dockerfile                                            0.0s
+ => => transferring dockerfile: 475B                                                                       0.0s
+ => resolve image config for docker-image://docker.io/docker/dockerfile:1                                  1.2s
+ => [auth] docker/dockerfile:pull token for registry-1.docker.io                                           0.0s
+ => CACHED docker-image://docker.io/docker/dockerfile:1@sha256:b6afd42430b15f2d2a4c5a02b919e98a525b785b1a  0.0s
+ => => resolve docker.io/docker/dockerfile:1@sha256:b6afd42430b15f2d2a4c5a02b919e98a525b785b1aaff16747d2f  0.0s
+ => [internal] load metadata for docker.io/library/ubuntu:22.04                                            0.6s
+ => [auth] library/ubuntu:pull token for registry-1.docker.io                                              0.0s
+ => [internal] load .dockerignore                                                                          0.0s
+ => => transferring context: 2B                                                                            0.0s
+ => [1/4] FROM docker.io/library/ubuntu:22.04@sha256:c7eb020043d8fc2ae0793fb35a37bff1cf33f156d4d4b12ccc7f  0.0s
+ => => resolve docker.io/library/ubuntu:22.04@sha256:c7eb020043d8fc2ae0793fb35a37bff1cf33f156d4d4b12ccc7f  0.0s
+ => CACHED [2/4] RUN apt-get update && apt-get install -y git openjdk-17-jdk                               0.0s
+ => CACHED [3/4] RUN git clone "https://x-access-token:$TOKEN@github.co  0.0s
+ => CACHED [4/4] WORKDIR /devops2526-1251995-1252009/CA2/CA2-part1/gradle_basic_demo                       0.0s
+ => exporting to image                                                                                     0.1s
+ => => exporting layers                                                                                    0.0s
+ => => exporting manifest sha256:00885bea0fac73c328eccd1212228bd1df6890e694d6f5b7f80ae30699d30909          0.0s
+ => => exporting config sha256:5ac26a3162e324a6810d7414b610ad608ff2d646505289fb09bb5e57dc9de1df            0.0s
+ => => exporting attestation manifest sha256:dd1521e73e55f5317eef3b6cbd5af79d0d69d23a1a35f1853c0189a47bbc  0.0s
+ => => exporting manifest list sha256:569700ad350dc5e1f8612e9597ee59ace1bc38b2c87505d1eb62e3dc1bda1546     0.0s
+ => => naming to docker.io/library/springboot:1.0                                                          0.0s
+ => => unpacking to docker.io/library/springboot:1.0                                                       0.0s
+```
+
+___
+
+After the build completes, we can run a container and map the container port to the host:
+
+```
+docker run -p 8080:8080 springboot:1.0
+```
+
+The output should look like this:
+
+```
+Downloading https://services.gradle.org/distributions/gradle-8.3-bin.zip
+............10%............20%.............30%............40%.............50%............60%.............70%............80%.............90%............100%
+
+Welcome to Gradle 8.3!
+
+Here are the highlights of this release:
+ - Faster Java compilation
+ - Reduced memory usage
+ - Support for running on Java 20
+
+For more details see https://docs.gradle.org/8.3/release-notes.html
+
+Starting a Gradle Daemon (subsequent builds will be faster)
+Calculating task graph as no configuration cache is available for tasks: bootRun
+Path for java installation '/usr/lib/jvm/openjdk-17' (Common Linux Locations) does not contain a java executable
+> Task :app:processResources
+> Task :app:compileJava
+> Task :app:classes
+> Task :app:resolveMainClassName
+
+> Task :app:bootRun
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+ :: Spring Boot ::                (v3.2.5)
+
+2026-01-19T05:43:15.227Z  INFO 218 --- [           main] payroll.PayrollApplication               : Starting PayrollApplication using Java 17.0.17 with PID 218 (/devops2526-1251995-1252009/CA2/CA2-part2/app/build/classes/java/main started by root in /devops2526-1251995-1252009/CA2/CA2-part2/app)
+2026-01-19T05:43:15.228Z  INFO 218 --- [           main] payroll.PayrollApplication               : No active profile set, falling back to 1 default profile: "default"
+2026-01-19T05:43:15.504Z  INFO 218 --- [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-01-19T05:43:15.522Z  INFO 218 --- [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 15 ms. Found 2 JPA repository interfaces.
+2026-01-19T05:43:15.729Z  INFO 218 --- [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 8080 (http)
+2026-01-19T05:43:15.735Z  INFO 218 --- [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-01-19T05:43:15.735Z  INFO 218 --- [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.20]
+2026-01-19T05:43:15.757Z  INFO 218 --- [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-01-19T05:43:15.757Z  INFO 218 --- [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 512 ms
+2026-01-19T05:43:15.770Z  INFO 218 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-01-19T05:43:15.907Z  INFO 218 --- [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection conn0: url=jdbc:h2:file:./data/payrolldb user=SA
+2026-01-19T05:43:15.908Z  INFO 218 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-01-19T05:43:15.913Z  INFO 218 --- [           main] o.s.b.a.h2.H2ConsoleAutoConfiguration    : H2 console available at '/h2-console'. Database available at 'jdbc:h2:file:./data/payrolldb'
+2026-01-19T05:43:15.970Z  INFO 218 --- [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-01-19T05:43:16.001Z  INFO 218 --- [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.4.4.Final
+2026-01-19T05:43:16.022Z  INFO 218 --- [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-01-19T05:43:16.186Z  INFO 218 --- [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-01-19T05:43:16.887Z  INFO 218 --- [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-01-19T05:43:16.909Z  INFO 218 --- [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-01-19T05:43:17.047Z  WARN 218 --- [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2026-01-19T05:43:17.269Z  INFO 218 --- [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 8080 (http) with context path ''
+2026-01-19T05:43:17.274Z  INFO 218 --- [           main] payroll.PayrollApplication               : Started PayrollApplication in 2.218 seconds (process running for 2.424)
+2026-01-19T05:43:17.532Z  INFO 218 --- [           main] payroll.LoadDatabase                     : Preloaded Employee{id=1, firstName='Bilbo', lastName='Baggins', role='burglar'}
+2026-01-19T05:43:17.532Z  INFO 218 --- [           main] payroll.LoadDatabase                     : Preloaded Employee{id=2, firstName='Frodo', lastName='Baggins', role='thief'}
+2026-01-19T05:43:17.537Z  INFO 218 --- [           main] payroll.LoadDatabase                     : Preloaded Order{id=1, description='MacBook Pro', status=COMPLETED}
+2026-01-19T05:43:17.537Z  INFO 218 --- [           main] payroll.LoadDatabase                     : Preloaded Order{id=2, description='iPhone', status=IN_PROGRESS}
+2026-01-19T05:43:32.468Z  INFO 218 --- [nio-8080-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-01-19T05:43:32.469Z  INFO 218 --- [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-01-19T05:43:32.473Z  INFO 218 --- [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 4 ms
+```
+
+Success! 
+
+The Spring Boot REST service is now running and can be accessed at http://localhost:8080. Everything is up and ready to interact with!
+
+___
+
+#### Step 3: _Version 2: chat server built on the host_
+
+In this approach, the server is **compiled on the host**, and only the resulting JAR is copied into the container. The container **does not need build tools**, which makes the image smaller and faster.
+
+Main advantages of this approach:
+- **Separation of build and runtime**: The host machine handles compilation, and the container only runs the application.
+- **Faster builds**: Since there’s no need to install dependencies or compile inside the container, building the image is quicker.
+- **Smaller image**: The container includes only the Java runtime and the pre-built JAR, keeping it lightweight.
+- **Consistent results**: Using a pre-built JAR ensures that every container behaves the same way.
+- **Best suited for production**: This approach is ideal for production or quick testing, while Version 1 is more suitable for development or CI environments where building inside the container is preferred.
+
+Below is a section-by-section explanation of the `chatServerHostBuild.Dockerfile`.
+
+___
+
+```
+# syntax=docker/dockerfile:1
+FROM alpine:3.20
+```
+
+Uses Alpine Linux 3.20 as the base image.  
+Alpine is extremely lightweight (around 5 MB), which makes the final Docker image smaller and faster to download. Since this version only needs a Java runtime to run the pre-built JAR, a minimal base is sufficient.
+
+___
+
+```
+RUN apk update && apk add --no-cache openjdk17-jre
+```
+Installs OpenJDK 17 runtime only, **no compiler needed**:
+- the JRE (Java Runtime Environment) is enough because the application has already been compiled into a JAR on the host;
+- `--no-cache` ensures package indexes are not saved in the image, reducing its size.
+
+___
+
+```
+COPY ./basic_demo-0.1.0.jar .
+```
+
+Copies the pre-built JAR file into the container:
+- The JAR must include all compiled classes and dependencies needed to run the server;
+- By copying a ready-to-run JAR, the container doesn’t need to compile code or fetch dependencies.
+
+___
+
+```
+EXPOSE 59001
+```
+
+Declares that the server listens on port 59001. It **doesn’t publish the port** by itself,  the mapping happens with the `-p flag during docker run.
+
+___
+
+```
+CMD ["java", "-cp", "./basic_demo-0.1.0.jar", "basic_demo.ChatServerApp", "59001"]
+```
+
+Specifies the command to run the server inside the container:
+- java invokes the Java runtime;
+- `-cp ./basic_demo-0.1.0.jar` sets the classpath to the JAR file;
+- `basic_demo.ChatServerApp` is the main class with the method that starts the server;
+- `59001` is passed as a command-line argument to configure the server’s listening port.
+
+___
+
+Final `chatServerHostBuild.Dockerfile`:
+
+```yaml
+# syntax=docker/dockerfile:1
+FROM alpine:3.20
+
+# install dependencies
+RUN apk update && apk add --no-cache openjdk17-jre
+
+COPY ./basic_demo-0.1.0.jar .
+
+EXPOSE 59001
+
+CMD ["java", "-cp", "./basic_demo-0.1.0.jar", "basic_demo.ChatServerApp", "59001"]
+```
+
+This approach works well by separating build and runtime, using a small Alpine + JRE image, producing reproducible containers from the same JAR, simplifying the runtime, and suiting production or quick testing.
+
+___
+
+##### Validation
+
+First, build the Docker image from the pre-built JAR:
+
+```
+docker build -f chatServerHostBuild.Dockerfile -t chatserver:2.0 .
+```
+
+Expected output:
+```
+
+[+] Building 3.6s (12/12) FINISHED                                                         docker:desktop-linux
+ => [internal] load build definition from chatServerHostBuild.Dockerfile                                   0.0s
+ => => transferring dockerfile: 310B                                                                       0.0s
+ => resolve image config for docker-image://docker.io/docker/dockerfile:1                                  1.2s
+ => [auth] docker/dockerfile:pull token for registry-1.docker.io                                           0.0s
+ => CACHED docker-image://docker.io/docker/dockerfile:1@sha256:b6afd42430b15f2d2a4c5a02b919e98a525b785b1a  0.0s
+ => => resolve docker.io/docker/dockerfile:1@sha256:b6afd42430b15f2d2a4c5a02b919e98a525b785b1aaff16747d2f  0.0s
+ => [internal] load metadata for docker.io/library/alpine:3.20                                             0.6s
+ => [auth] library/alpine:pull token for registry-1.docker.io                                              0.0s
+ => [internal] load .dockerignore                                                                          0.0s
+ => => transferring context: 2B                                                                            0.0s
+ => [1/3] FROM docker.io/library/alpine:3.20@sha256:765942a4039992336de8dd5db680586e1a206607dd06170ff0a37  0.0s
+ => => resolve docker.io/library/alpine:3.20@sha256:765942a4039992336de8dd5db680586e1a206607dd06170ff0a37  0.0s
+ => [internal] load build context                                                                          0.0s
+ => => transferring context: 1.88MB                                                                        0.0s
+ => CACHED [2/3] RUN apk update && apk add --no-cache openjdk17-jre                                        0.0s
+ => [3/3] COPY ./basic_demo-0.1.0.jar .                                                                    0.0s
+ => exporting to image                                                                                     1.4s
+ => => exporting layers                                                                                    0.1s
+ => => exporting manifest sha256:1f34f744aafe694d60de315346d6a49c006a723cf6bd0d005f9cf344587a48c6          0.0s
+ => => exporting config sha256:b7eb4365eb962c0354dc4dff877a655caa9511b5df7674922a1aa72783b2d95f            0.0s
+ => => exporting attestation manifest sha256:aa53545aa2462a6387e89cea30693975a20bd38b4521f349ee1f3fcc4d4f  0.0s
+ => => exporting manifest list sha256:eee8d43f350df00ac53adcb3763eff72b6a284df9dc4a1ea888a57b7454fc8d0     0.0s
+ => => naming to docker.io/library/chatserver:2.0                                                          0.0s
+ => => unpacking to docker.io/library/chatserver:2.0                                                       1.3s
+ ```
+
+Compared with Version 1, this build output is much shorter and cleaner, there are no Gradle downloads or compilation steps, and only the JAR copy step runs, making the build faster.
+
+___
+
+To run the container, map the container port to the host and start it:
+```
+docker run -p 59001:59001 chatserver:2.0
+```
+
+The output should be simple, indicating the server is running:
+```
+The chat server is running...
+```
+
+___
+
+#### Step 4: _Version 2: Spring Boot built on the host_
+
+This approach is similar to step 3, it is compiled on the host machine, producing a JAR file that is copied into a lightweight container. 
+
+Since most sections are similar to the `chatServerHostBuild.Dockerfile`, so only the key differences will be explained.
+
+Below is a section-by-section explanation of the `springBootHostBuild.Dockerfile`.
+
+___
+
+```
+COPY ./app-1.0.0.jar .
+```
+
+Copies the pre-built Spring Boot JAR into the container.
+
+Note: Before building this image, the JAR must be created on the host using:
+
+```
+./gradlew bootJar
+```
+
+This creates a fully **executable JAR**: it includes all compiled classes, bundles all dependencies.
+
+___
+
+```
+EXPOSE 8080
+```
+
+Update the port 8080  the application listens on.
+
+___
+
+```
+CMD ["java", "-jar", "./app-1.0.0.jar"]
+```
+
+The `-jar` tells the JVM that the next argument is a JAR file to run as an executable application.
+
+___
+
+The final `springBootHostBuild.Dockerfile` file:
+
+```yaml
+# syntax=docker/dockerfile:1
+FROM alpine:3.20
+
+# install dependencies
+RUN apk update && apk add --no-cache openjdk17-jre
+
+COPY ./app-1.0.0.jar .
+
+EXPOSE 8080
+
+CMD ["java", "-jar", "./app-1.0.0.jar"]
+```
+
+___
+
+##### Validation
+
+First, build the Docker image using the host-built JAR:
+```
+docker build -f springBootHostBuild.Dockerfile -t springboot:2.0 .
+```
+
+The output should look like this:
+
+```
+[+] Building 3.0s (12/12) FINISHED                                                         docker:desktop-linux
+ => [internal] load build definition from springBootHostBuild.Dockerfile                                   0.0s
+ => => transferring dockerfile: 259B                                                                       0.0s
+ => resolve image config for docker-image://docker.io/docker/dockerfile:1                                  1.1s
+ => [auth] docker/dockerfile:pull token for registry-1.docker.io                                           0.0s
+ => CACHED docker-image://docker.io/docker/dockerfile:1@sha256:b6afd42430b15f2d2a4c5a02b919e98a525b785b1a  0.0s
+ => => resolve docker.io/docker/dockerfile:1@sha256:b6afd42430b15f2d2a4c5a02b919e98a525b785b1aaff16747d2f  0.0s
+ => [internal] load metadata for docker.io/library/alpine:3.20                                             0.7s
+ => [auth] library/alpine:pull token for registry-1.docker.io                                              0.0s
+ => [internal] load .dockerignore                                                                          0.0s
+ => => transferring context: 2B                                                                            0.0s
+ => [1/3] FROM docker.io/library/alpine:3.20@sha256:765942a4039992336de8dd5db680586e1a206607dd06170ff0a37  0.1s
+ => => resolve docker.io/library/alpine:3.20@sha256:765942a4039992336de8dd5db680586e1a206607dd06170ff0a37  0.0s
+ => [internal] load build context                                                                          0.5s
+ => => transferring context: 51.31MB                                                                       0.5s
+ => CACHED [2/3] RUN apk update && apk add --no-cache openjdk17-jre                                        0.0s
+ => CACHED [3/3] COPY ./app-1.0.0.jar .                                                                    0.0s
+ => exporting to image                                                                                     0.3s
+ => => exporting layers                                                                                    0.0s
+ => => exporting manifest sha256:b231c07cbfef3015986fdf3bcf5027634634d0fd75f5bd4408db7a6090a4dc67          0.0s
+ => => exporting config sha256:46274c68f7e26c9429fa6d9baae3f3aeefaf9b5f4b7632f3fa127c00cbd821c0            0.0s
+ => => exporting attestation manifest sha256:50837e2139918ac58deab7beafe2d6f17a3afa46814d6b7512dabe6faed3  0.0s
+ => => exporting manifest list sha256:20850298797b10cbab9af2269d86050bb01b707f3b76f6acc37cc0ec1596e2c9     0.0s
+ => => naming to docker.io/library/springboot:2.0                                                          0.0s
+ => => unpacking to docker.io/library/springboot:2.0                                                       0.3s
+```
+
+___
+
+Now, to run the container, map the container port to the host and start it:
+
+```bash
+docker run -p 8080:8080 springboot:2.0               
+```
+
+The server starts, and the output should show Spring Boot initializing:
+
+```bash
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+ :: Spring Boot ::                (v3.2.5)
+
+2026-01-19T04:34:46.851Z  INFO 1 --- [           main] payroll.PayrollApplication               : Starting PayrollApplication v1.0.0 using Java 17.0.16 with PID 1 (/app-1.0.0.jar started by root in /)
+2026-01-19T04:34:46.854Z  INFO 1 --- [           main] payroll.PayrollApplication               : No active profile set, falling back to 1 default profile: "default"
+2026-01-19T04:34:47.354Z  INFO 1 --- [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-01-19T04:34:47.406Z  INFO 1 --- [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 47 ms. Found 2 JPA repository interfaces.
+2026-01-19T04:34:47.707Z  INFO 1 --- [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat initialized with port 8080 (http)
+2026-01-19T04:34:47.718Z  INFO 1 --- [           main] o.apache.catalina.core.StandardService   : Starting service [Tomcat]
+2026-01-19T04:34:47.718Z  INFO 1 --- [           main] o.apache.catalina.core.StandardEngine    : Starting Servlet engine: [Apache Tomcat/10.1.20]
+2026-01-19T04:34:47.750Z  INFO 1 --- [           main] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring embedded WebApplicationContext
+2026-01-19T04:34:47.751Z  INFO 1 --- [           main] w.s.c.ServletWebServerApplicationContext : Root WebApplicationContext: initialization completed in 819 ms
+2026-01-19T04:34:47.772Z  INFO 1 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-01-19T04:34:47.925Z  INFO 1 --- [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection conn0: url=jdbc:h2:file:./data/payrolldb user=SA
+2026-01-19T04:34:47.927Z  INFO 1 --- [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-01-19T04:34:47.940Z  INFO 1 --- [           main] o.s.b.a.h2.H2ConsoleAutoConfiguration    : H2 console available at '/h2-console'. Database available at 'jdbc:h2:file:./data/payrolldb'
+2026-01-19T04:34:48.068Z  INFO 1 --- [           main] o.hibernate.jpa.internal.util.LogHelper  : HHH000204: Processing PersistenceUnitInfo [name: default]
+2026-01-19T04:34:48.122Z  INFO 1 --- [           main] org.hibernate.Version                    : HHH000412: Hibernate ORM core version 6.4.4.Final
+2026-01-19T04:34:48.179Z  INFO 1 --- [           main] o.h.c.internal.RegionFactoryInitiator    : HHH000026: Second-level cache disabled
+2026-01-19T04:34:48.354Z  INFO 1 --- [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-01-19T04:34:48.894Z  INFO 1 --- [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-01-19T04:34:48.920Z  INFO 1 --- [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-01-19T04:34:49.125Z  WARN 1 --- [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2026-01-19T04:34:49.405Z  INFO 1 --- [           main] o.s.b.w.embedded.tomcat.TomcatWebServer  : Tomcat started on port 8080 (http) with context path ''
+2026-01-19T04:34:49.416Z  INFO 1 --- [           main] payroll.PayrollApplication               : Started PayrollApplication in 2.872 seconds (process running for 3.331)
+2026-01-19T04:34:49.605Z  INFO 1 --- [           main] payroll.LoadDatabase                     : Preloaded Employee{id=1, firstName='Bilbo', lastName='Baggins', role='burglar'}
+2026-01-19T04:34:49.606Z  INFO 1 --- [           main] payroll.LoadDatabase                     : Preloaded Employee{id=2, firstName='Frodo', lastName='Baggins', role='thief'}
+2026-01-19T04:34:49.611Z  INFO 1 --- [           main] payroll.LoadDatabase                     : Preloaded Order{id=1, description='MacBook Pro', status=COMPLETED}
+2026-01-19T04:34:49.611Z  INFO 1 --- [           main] payroll.LoadDatabase                     : Preloaded Order{id=2, description='iPhone', status=IN_PROGRESS}
+2026-01-19T04:34:58.230Z  INFO 1 --- [nio-8080-exec-1] o.a.c.c.C.[Tomcat].[localhost].[/]       : Initializing Spring DispatcherServlet 'dispatcherServlet'
+2026-01-19T04:34:58.230Z  INFO 1 --- [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Initializing Servlet 'dispatcherServlet'
+2026-01-19T04:34:58.241Z  INFO 1 --- [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 10 ms
+
+```
+
+Another success! The Spring Boot REST service is running inside the container and is accessible at http://localhost:8080.
+
+___
+
+#### Step 5: _Analyzing Image Layers and Efficiency_
+
+
+
+
+
+___
+
+#### Step 6: _Version 3: Multi-stage build for Chat Server_
+
+This approach uses a multi-stage Dockerfile to clearly separate build-time responsibilities from runtime responsibilities.
+
+Instead of producing a single image that both builds and runs the application, the process is split into **two distinct stages**: builder and runtime.
+
+In this step, we focus on why the stages are separated, how instructions are organized, and what each stage produces or exposes.
+
+___
+
+##### Builder stage
+
+```yaml
+# syntax=docker/dockerfile:1
+
+# stage 1 - build
+FROM eclipse-temurin:17-jdk AS builder
+
+# install git
+RUN apt-get update && apt-get install -y git
+
+# set env variable
+ARG TOKEN
+ENV TOKEN=$TOKEN
+
+# clone repo
+RUN git clone "https://x-access-token:${TOKEN}@github.com/devops2526-1251995-1252009/devops2526-1251995-1252009.git"
+
+WORKDIR /devops2526-1251995-1252009/CA2/CA2-part1/gradle_basic_demo
+
+RUN ./gradlew jar
+```
+
+The builder stage is responsible only for compilation, later is discarted. only the runtime comunicates with the exteriror
+
+Uses eclipse-temurin:17-jdk (full JDK) because we need compilation, Gradle, and Git.
+•	All build instructions live here: clone the repo, set arguments, define the working directory, and run ./gradlew jar.
+•	Purpose: generate the executable JAR. Nothing here is meant to run the server.
+•	EXPOSE is not used—this stage does not communicate with the outside world.
+
+Nothing produced here is meant to be executed directly, its only purpose is to generate the JAR file.
+
+
+___
+
+##### Runtime stage
+
+```yaml
+# stage 2 - Runtime
+FROM alpine:3.20
+
+RUN apk add --no-cache openjdk17-jre
+
+COPY --from=builder /devops2526-1251995-1252009/CA2/CA2-part1/gradle_basic_demo/build/libs/basic_demo-0.1.0.jar .
+
+EXPOSE 59001
+
+CMD ["java", "-cp", "./basic_demo-0.1.0.jar", "basic_demo.ChatServerApp", "59001"]
+```
+
+Explain better the image
+
+
+It uses a tiny Alpine image with just the Java runtime (JRE), because the app is already built. Here we:
+•	install the JRE,
+•	copy the JAR from the builder stage,
+•	open the port for the server,
+•	and tell the container how to start the chat server.
+
+Only the runtime instructions appear here because this stage is for running the app, not building it.
+
+be more specific about the this stage thing taht you think are necessary
+
+this is the stage taht communitcste with the exteroior so we had the expose, things taht are specific in this projet and in this stage
+
+
+
+
+
+
+
+
+
+
+___
+
+The final `chatServerMultiStage.Dockerfile` file:
+```yaml
+# syntax=docker/dockerfile:1
+
+# stage 1 - build
+FROM eclipse-temurin:17-jdk AS builder
+
+# install git
+RUN apt-get update && apt-get install -y git
+
+# set env variable
+ARG TOKEN
+ENV TOKEN=$TOKEN
+
+# clone repo
+RUN git clone "https://x-access-token:${TOKEN}@github.com/devops2526-1251995-1252009/devops2526-1251995-1252009.git"
+
+WORKDIR /devops2526-1251995-1252009/CA2/CA2-part1/gradle_basic_demo
+
+RUN ./gradlew jar
+
+# stage 2 - Runtime
+FROM alpine:3.20
+
+RUN apk add --no-cache openjdk17-jre
+
+COPY --from=builder /devops2526-1251995-1252009/CA2/CA2-part1/gradle_basic_demo/build/libs/basic_demo-0.1.0.jar .
+
+EXPOSE 59001
+
+CMD ["java", "-cp", "./basic_demo-0.1.0.jar", "basic_demo.ChatServerApp", "59001"]
+```
+
+___
+
+##### Validation
+
+
+
+
+
+___
+
+#### Step 7: _Version 3: Multi-stage build for Spring boot_
+
+
+The final `springBootMultiStage.Dockerfile` file:
+```yaml
+# syntax=docker/dockerfile:1
+
+# stage 1 - build
+FROM eclipse-temurin:17-jdk AS builder
+
+# install git
+RUN apt-get update && apt-get install -y git
+
+# set env variable
+ARG TOKEN
+ENV TOKEN=$TOKEN
+
+# clone repo
+RUN git clone "https://x-access-token:${TOKEN}@github.com/devops2526-1251995-1252009/devops2526-1251995-1252009.git"  && \
+    cd devops2526-1251995-1252009 && \
+    git switch CA2-part2
+
+WORKDIR /devops2526-1251995-1252009/CA2/CA2-part2/app
+
+RUN ../gradlew bootJar
+
+# stage 2 - Runtime
+FROM alpine:3.20
+
+RUN apk add --no-cache openjdk17-jre
+
+COPY --from=builder /devops2526-1251995-1252009/CA2/CA2-part2/app/build/libs/app-1.0.0.jar .
+
+EXPOSE 8080
+
+CMD ["java", "-jar", "./app-1.0.0.jar"]
+```
+
+___
+
+##### Validation
+
+
+
+
+
+
 
 ___
 
 ### Last considerations
 
+Use docker history to inspect each image’s layers and the commands that created them  
+    - Observe how build choices affect image size and layer composition, and briefly explain the differences
+
+
+
+Monitor your container’s resource usage in real time  
+    - Observe CPU, memory, network, and disk I/O activity while the container runs
+
+
+
 ___
 
 ### Summary of part 1 of CA4 - Docker Images and Containers
+
+
+
+
 
 <hr style="height:2px; background-color:navajowhite;">
 
