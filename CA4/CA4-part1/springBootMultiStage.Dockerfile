@@ -22,7 +22,7 @@ RUN ../gradlew bootJar
 # stage 2 - Runtime
 FROM alpine:3.20
 
-RUN apk add --no-cache openjdk17-jre
+RUN apk update && apk add --no-cache openjdk17-jre
 
 COPY --from=builder /devops2526-1251995-1252009/CA2/CA2-part2/app/build/libs/app-1.0.0.jar .
 
