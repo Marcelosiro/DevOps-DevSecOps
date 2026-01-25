@@ -22,55 +22,205 @@ This technical report is shaped like a tutorial. We invite the reader to only re
 
 # Table of contents
 
-- [Overview](#overview)
-- [Table of contents](#table-of-contents)
-- [Before everything - What are containers?]()
-    - []()
-    - []()
-    - []()
-- [Chapter 1 - Docker]()
-    - [What is Docker?]()
-    - [How does Docker work?]()
-        - [Dockerfile]()
-        - [Docker Vagrant commands]()
-        - [Installing and setting up Docker]()
-        - [A typical Docker project layout]()
-    - [Using Docker to create separate images and containers]()
-        - [Initial setup](#initial-setup)
-        - [Analysis of the problem]()
-        - [Design of the solution]()
-        - [Implementation](#implementation)
-            - [#Step 1: ]()
-            - [#Step 2: ]()
-            - [#Step 3: ]()
-          - [Last considerations](#last-considerations)
-        - [Summary of part 1 of CA4 - Docker Images and Containers]()
-    - [Using Docker to create a containerized environment]()
-        - [Initial setup]()
-        - [Analysis of the problem]()
-        - [Design of the solution]()
-        - [Implementation](#implementation-1)
-            - [#Step 1: ]()
-            - [#Step 2: ]()
-            - [#Step 3: ]()
-            - [Last considerations](#last-considerations-1)
-        - [Summary of part 2 of CA4 - Docker Containerized Environment]()
-- [Chapter 2 - An overview of alternative Containerization tools]()
-    - [Alternative containerization tools compared to Docker]()
-        - []()
-        - []()
-        - []()
-        - []()
-        - []()
-      - [Situations where containerization tools might be used]()
-    - [Design of solutions with alternative containerization tools]()
-        - []()
-        - []()
-        - []()
-- [Chapter 3 - Podman]()
-    - [How does Podman work?]()
-
-- [Conclusion and self-evaluation](#)
+* [Class Assignment 4 - Containers](#class-assignment-4---containers)
+      * [Devops2526-1251995-1252009](#devops2526-1251995-1252009)
+* [Overview](#overview)
+* [Table of contents](#table-of-contents)
+* [Before everything - What are containers?](#before-everything---what-are-containers)
+    * [Summary of Virtual Machine vs Containers](#summary-of-virtual-machine-vs-containers)
+    * [Origins of Containers](#origins-of-containers)
+    * [The Core of Containers](#the-core-of-containers)
+      * [Namespaces](#namespaces)
+      * [Control Groups (cgroups)](#control-groups-cgroups)
+    * [Container Images and Environment Consistency](#container-images-and-environment-consistency)
+* [Chapter 1 - Docker](#chapter-1---docker)
+  * [What is Docker?](#what-is-docker)
+  * [How does Docker work?](#how-does-docker-work)
+    * [Docker architecture](#docker-architecture)
+      * [Docker Engine](#docker-engine)
+      * [Docker Client](#docker-client)
+      * [Docker Images](#docker-images)
+      * [Docker Registries](#docker-registries)
+    * [Docker Images](#docker-images-1)
+      * [Dockerfile](#dockerfile)
+        * [How a Dockerfile works](#how-a-dockerfile-works)
+        * [Typical Dockerfile workflow](#typical-dockerfile-workflow)
+          * [Base Image](#base-image)
+          * [Environment setup](#environment-setup)
+          * [Coping files](#coping-files)
+          * [Setting environment variables](#setting-environment-variables)
+          * [Exposing ports](#exposing-ports)
+          * [Starting the application](#starting-the-application)
+          * [Persisting Data](#persisting-data)
+      * [Multi-stage builds](#multi-stage-builds)
+    * [Containers](#containers-)
+      * [Runtime Configuration](#runtime-configuration)
+        * [Publishing Ports](#publishing-ports)
+        * [Volumes and Bind Mounts](#volumes-and-bind-mounts)
+        * [Environment variables](#environment-variables)
+    * [Docker Compose](#docker-compose)
+      * [Compose vs Dockerfile](#compose-vs-dockerfile)
+      * [Lists and Maps](#lists-and-maps)
+      * [Main Sections of a Compose File](#main-sections-of-a-compose-file)
+        * [Services](#services)
+        * [Networks](#networks)
+        * [Volumes](#volumes)
+          * [Volumes vs Bind Mounts](#volumes-vs-bind-mounts)
+  * [Main Docker commands](#main-docker-commands)
+    * [Image Management](#image-management)
+    * [Container Management](#container-management)
+      * [Lifecycle](#lifecycle-)
+      * [Runtime](#runtime-)
+    * [Multi-Container Orchestration (Docker Compose)](#multi-container-orchestration-docker-compose)
+  * [Installing and setting up Docker](#installing-and-setting-up-docker)
+    * [A typical Docker project layout](#a-typical-docker-project-layout)
+      * [Single container project (one Dockerfile)](#single-container-project-one-dockerfile)
+      * [Multi-container project (multiple services)](#multi-container-project-multiple-services)
+  * [Using Docker to create separate images and containers](#using-docker-to-create-separate-images-and-containers)
+    * [Initial setup](#initial-setup)
+    * [Analysis of the problem](#analysis-of-the-problem)
+    * [Design of the solution](#design-of-the-solution)
+    * [Implementation](#implementation)
+      * [Step 1: _Version1: Building the chat application inside the container_](#step-1-_version1-building-the-chat-application-inside-the-container_)
+        * [Validation](#validation)
+      * [Step 2: _Version1: Building the Spring application inside the container_](#step-2-_version1-building-the-spring-application-inside-the-container_)
+        * [Validation](#validation-1)
+      * [Step 3: _Version 2: chat server built on the host_](#step-3-_version-2-chat-server-built-on-the-host_)
+        * [Validation](#validation-2)
+      * [Step 4: _Version 2: Spring Boot built on the host_](#step-4-_version-2-spring-boot-built-on-the-host_)
+        * [Validation](#validation-3)
+      * [Step 5: _Version 3: Multi-stage build for Chat Server_](#step-5-_version-3-multi-stage-build-for-chat-server_)
+        * [Builder stage](#builder-stage)
+        * [Runtime stage](#runtime-stage)
+        * [Validation](#validation-4)
+      * [Step 6: _Version 3: Multi-stage build for Spring boot_](#step-6-_version-3-multi-stage-build-for-spring-boot_)
+        * [Builder stage](#builder-stage-1)
+        * [Runtime stage](#runtime-stage-1)
+        * [Validation](#validation-5)
+    * [Last considerations](#last-considerations)
+      * [Observe how build choices affect image size and layer composition: Version 1 and 2](#observe-how-build-choices-affect-image-size-and-layer-composition-version-1-and-2)
+        * [Version 1: Build inside the container](#version-1-build-inside-the-container)
+          * [Chat server](#chat-server)
+          * [Springboot application](#springboot-application)
+        * [Version 2: Build on the host](#version-2-build-on-the-host)
+          * [Chat server](#chat-server-1)
+          * [Springboot application](#springboot-application-1)
+        * [Comparison: Version 1 vs Version 2](#comparison-version-1-vs-version-2)
+      * [Monitoring Container Resource Usage in real time](#monitoring-container-resource-usage-in-real-time)
+        * [Running the Containers](#running-the-containers)
+    * [Summary of part 1 of CA4 - Docker Images and Containers](#summary-of-part-1-of-ca4---docker-images-and-containers)
+  * [Using Docker to create a two-container development environment for running Building REST Services with Spring app](#using-docker-to-create-a-two-container-development-environment-for-running-building-rest-services-with-spring-app)
+    * [Initial Setup](#initial-setup-1)
+    * [Analysis of the problem](#analysis-of-the-problem-1)
+    * [Design of the solution](#design-of-the-solution-1)
+    * [Implementation](#implementation-1)
+      * [Step 1: _Docker Compose configuration_](#step-1-_docker-compose-configuration_)
+        * [Configuring networks and volumes](#configuring-networks-and-volumes)
+        * [Services](#services-1)
+          * [db](#db)
+          * [web](#web)
+          * [Health checks](#health-checks)
+          * [Final compose.yaml file](#final-composeyaml-file)
+      * [Step 2: _Database container setup_](#step-2-_database-container-setup_)
+      * [Step 3: _Application container setup_](#step-3-_application-container-setup_)
+      * [Step 4: _Validation and testing_](#step-4-_validation-and-testing_)
+      * [Step 5: _Image publication_](#step-5-_image-publication_)
+    * [Summary of part 2 of CA4 - Using Docker to create a two-container development environment for running Building REST Services with Spring app](#summary-of-part-2-of-ca4---using-docker-to-create-a-two-container-development-environment-for-running-building-rest-services-with-spring-app)
+* [Chapter 2 - An overview of alternative containerization tools](#chapter-2---an-overview-of-alternative-containerization-tools)
+  * [Alternative containerization tools compared to Docker](#alternative-containerization-tools-compared-to-docker)
+    * [Podman (2018)](#podman-2018)
+      * [Podman features](#podman-features)
+      * [Extended functionality](#extended-functionality)
+      * [vs Docker](#vs-docker)
+    * [containerd + nerdctl (2017)](#containerd--nerdctl-2017)
+      * [containerd + nerdctl features](#containerd--nerdctl-features)
+      * [Extended functionality](#extended-functionality-1)
+      * [vs Docker](#vs-docker-1)
+    * [CRI-O (2016)](#cri-o-2016)
+      * [CRI-O features](#cri-o-features)
+      * [Extended functionality](#extended-functionality-2)
+      * [vs Docker](#vs-docker-2)
+    * [LXD (2008)](#lxd-2008)
+      * [Podman features](#podman-features-1)
+      * [Extended functionality](#extended-functionality-3)
+      * [vs Docker](#vs-docker-3)
+    * [Singularity / Apptainer (2015/2021)](#singularity--apptainer-20152021)
+      * [Apptainer features](#apptainer-features)
+      * [Extended functionality](#extended-functionality-4)
+      * [vs Docker](#vs-docker-4)
+  * [Situations where containerization tools might be used](#situations-where-containerization-tools-might-be-used)
+  * [Design of solutions with alternative virtualization tools](#design-of-solutions-with-alternative-virtualization-tools)
+    * [Podman](#podman)
+      * [Using Podman to create separate images and containers](#using-podman-to-create-separate-images-and-containers)
+      * [Using Podman to create a containerized environment for running Building REST Services with Spring app](#using-podman-to-create-a-containerized-environment-for-running-building-rest-services-with-spring-app)
+    * [containerd + nerdctl](#containerd--nerdctl)
+      * [Using containerd to create separate images and containers](#using-containerd-to-create-separate-images-and-containers)
+      * [Using containerd to create a containerized environment for running Building REST Services with Spring app](#using-containerd-to-create-a-containerized-environment-for-running-building-rest-services-with-spring-app)
+    * [LXD](#lxd)
+      * [Using LXD to create separate images and containers](#using-lxd-to-create-separate-images-and-containers)
+      * [Using LXD to create a containerized environment for running Building REST Services with Spring app](#using-lxd-to-create-a-containerized-environment-for-running-building-rest-services-with-spring-app)
+    * [Summary](#summary)
+* [Chapter 3 - Podman](#chapter-3---podman)
+  * [What is Podman?](#what-is-podman)
+    * [Architecture](#architecture)
+    * [Security model](#security-model)
+    * [Integration, process and lifecycle management](#integration-process-and-lifecycle-management)
+    * [Networking](#networking)
+    * [Volumes and bind mounts](#volumes-and-bind-mounts-1)
+      * [Drivers](#drivers)
+      * [Named volumes](#named-volumes)
+      * [Bind mounts](#bind-mounts)
+    * [Systemd](#systemd)
+    * [Performance differences](#performance-differences)
+    * [Quick comparison: Docker vs Podman](#quick-comparison-docker-vs-podman)
+  * [How does Podman Work?](#how-does-podman-work)
+    * [Step 1: Image handling](#step-1-image-handling)
+    * [Step 2: Container setup](#step-2-container-setup)
+    * [Step 3: Runtime execution](#step-3-runtime-execution)
+      * [Restart policy](#restart-policy)
+  * [Main Podman Commands](#main-podman-commands)
+      * [Podman machine initialization](#podman-machine-initialization)
+      * [Container lifecycle](#container-lifecycle)
+      * [Access and interaction](#access-and-interaction)
+      * [Image management](#image-management-1)
+      * [Podman Compose](#podman-compose)
+      * [Pod and Kubernetes-related commands](#pod-and-kubernetes-related-commands)
+      * [Resource and system management](#resource-and-system-management)
+      * [Version and help](#version-and-help)
+  * [Installing and setting up Podman and Podman Compose](#installing-and-setting-up-podman-and-podman-compose)
+  * [A Typical Podman project layout](#a-typical-podman-project-layout)
+  * [Images, build and run containers](#images-build-and-run-containers)
+    * [Podman machine](#podman-machine)
+  * [Using Podman to create separate images and containers](#using-podman-to-create-separate-images-and-containers-1)
+    * [Initial Setup](#initial-setup-2)
+    * [Analysis of the problem](#analysis-of-the-problem-2)
+    * [Design of the Solution](#design-of-the-solution-2)
+    * [Implementation](#implementation-2)
+      * [Identifying differences between Podman and Docker](#identifying-differences-between-podman-and-docker)
+        * [Identified difference #1: Build stage](#identified-difference-1-build-stage)
+        * [Identified difference #2: Architecture and security](#identified-difference-2-architecture-and-security)
+        * [Identified difference #3: Networking](#identified-difference-3-networking)
+        * [Identified difference #4: Integration](#identified-difference-4-integration)
+          * [Inside podman's VM](#inside-podmans-vm)
+  * [Summary of part1-alt of CA4](#summary-of-part1-alt-of-ca4)
+  * [Using Podman to create a two-container development environment for running Building REST Services with Spring app](#using-podman-to-create-a-two-container-development-environment-for-running-building-rest-services-with-spring-app)
+    * [Initial setup](#initial-setup-3)
+    * [Analysis of the problem](#analysis-of-the-problem-3)
+    * [Design of the Solution](#design-of-the-solution-3)
+    * [Implementation](#implementation-3)
+      * [Identifying differences between Podman and Docker](#identifying-differences-between-podman-and-docker-1)
+        * [Identified difference #4: compose](#identified-difference-4-compose)
+          * [podman-compose](#podman-compose-1)
+          * [podman compose](#podman-compose-2)
+          * [Comparison](#comparison-)
+        * [Identified difference #5: Bind mounts and volumes](#identified-difference-5-bind-mounts-and-volumes)
+          * [Running containers with mounts](#running-containers-with-mounts)
+          * [Inspecting mounts](#inspecting-mounts)
+          * [Testing persistence](#testing-persistence)
+          * [Removing containers](#removing-containers)
+        * [Analysing network implementation](#analysing-network-implementation)
+  * [Summary of part2-alt of CA4](#summary-of-part2-alt-of-ca4)
+* [Conclusion and self-evaluation](#conclusion-and-self-evaluation)
 
 <hr style="height:2px; background-color:navajowhite;">
 
@@ -242,7 +392,7 @@ Together, these areas reveal how Docker builds, distributes, and runs applicatio
  │                    │    │                                               │    │   │  Extensions │   │                
  │                    │    │                                               │    │   └─────────────┘   │                
  │                    │    │                                               │    │   ┌─────────────┐   │
- │                    │    │                                               │    │   │   Pulgins   │   │
+ │                    │    │                                               │    │   │   Plugins   │   │
  │                    │    │                                               │    │   └─────────────┘   │
  └────────────────────┘    └───────────────────────────────────────────────┘    └─────────────────────┘                                                 
 ```
@@ -1019,9 +1169,9 @@ ___
 
 ### Initial setup
 
-Before we start building Docker images and running containers, we need to prepare our workspace. First, we create a dedicated folder `CA4/CA4-part1` in your repository to keep the assignment organized.
+Before we start building Docker images and running containers, we need to prepare our workspace. First, we create a dedicated folder `CA4/CA4-part1` in our repository to keep the assignment organized.
 
-The next step is to initialize Docker for our project, by starting our Docker Desktop app and consequently the the docker daemon (`dockerd`). Docker provides a convenient `docker init` command that generates all the necessary configuration files with sensible defaults.
+The next step is to initialize Docker for our project, by starting our Docker Desktop app and consequently the docker daemon (`dockerd`). Docker provides a convenient `docker init` command that generates all the necessary configuration files with sensible defaults.
 
 The output should look like this:
 
@@ -1054,7 +1204,7 @@ Then, it asks a few questions about our project setup:
 
 >Note: For this assignment, it’s recommended to follow these same answers.
 
-The port is now important we can change it later.
+The port is not important right now and we can change it later.
 
 ___
 
@@ -1229,7 +1379,7 @@ ___
 CMD ["./gradlew", "runServer"]
 ```
 
-Executed the command when the container starts. It uses the Gradle wrapper included in the project to build and run the server automatically.
+Executes the command when the container starts. It uses the Gradle wrapper included in the project to build and run the server automatically.
 
 ___
 
@@ -1267,11 +1417,11 @@ ___
 First we need to build the Docker image. Since the `Dockerfile` has a custom name, it must be specified explicitly with `-f`:
 
 ```bash
-docker build -f chatServer.Dockerfile --build-arg TOKEN=<GITHUB_TOKEN> -t chatserver:1.0 .
+docker build -f chatServer.Dockerfile --build-arg TOKEN=$TOKEN -t chatserver:1.0 .
 ```
 
 Explanation:
-- `--build-arg TOKEN=<GITHUB_TOKEN>` passes the Git access token as a build-time argument;
+- `--build-arg TOKEN=$TOKEN` passes the Git access token as a build-time argument;
 - `-t chat-server:v1` tags the resulting image as chat-server:v1;
 - `.` uses the current directory as the build context.
 
@@ -1333,7 +1483,7 @@ A cached layer will be reused if:
 To avoid this, use the `--no-cache` flag when building, which forces Docker to rebuild all layers from scratch:
 
 ```bash
-docker build --no-cache -f chatServer.Dockerfile --build-arg TOKEN=<GITHUB_TOKEN> -t chatserver:1.0 .
+docker build --no-cache -f chatServer.Dockerfile --build-arg TOKEN=$TOKEN -t chatserver:1.0 .
 ```
 
 ___
@@ -1477,7 +1627,7 @@ ___
 First, let’s build the image by specifying the `Dockerfile` and the Git token variable:
 
 ```bash
-docker build -f springBoot.Dockerfile --build-arg TOKEN=<GITHUB_TOKEN> -t springboot:1.0 .
+docker build -f springBoot.Dockerfile --build-arg TOKEN=$TOKEN -t springboot:1.0 .
 ```
 
 We should see output indicating that all steps completed successfully, ending with something like:
@@ -1605,7 +1755,7 @@ ___
 FROM alpine:3.20
 ```
 
-Uses Alpine Linux 3.20 as the base image.  
+Uses Alpine Linux 3.20 as the base image. Since Alpine is not based on Debian, some of its commands will be slightly different(`apt` vs `apk for ex.). This is something to always be aware of when we are constructing our dockerfiles.
 Alpine is extremely lightweight (around 5 MB), which makes the final Docker image smaller and faster to download. Since this version only needs a Java runtime to run the pre-built JAR, a minimal base is sufficient.
 
 ___
@@ -1857,7 +2007,9 @@ ___
 
 #### Step 5: _Version 3: Multi-stage build for Chat Server_
 
-This approach uses a multi-stage Dockerfile to separate **build-time tasks** from **runtime tasks**.
+This approach uses a multi-stage Dockerfile to separate **build-time tasks** from **runtime tasks**. 
+
+This is the preferable approach in many productions environments because it brings predictability on how we build our .jar files and simultaneously keeps our containers size small!
 
 Instead of producing a single image that both builds and runs the application, the process is split into **two distinct stages**: builder and runtime.
 
@@ -1977,7 +2129,7 @@ Let’s bring our Chat Server to life!
 We start by creating the Docker image from our multi-stage Dockerfile:
 
 ```bash
-docker build -f chatServerMultiStage.Dockerfile --build-arg TOKEN=<GITHUB_TOKEN> -t chatserver:3.0 .
+docker build -f chatServerMultiStage.Dockerfile --build-arg TOKEN=$TOKEN -t chatserver:3.0 .
 ```
 What’s happening here:
 - the builder stage compiles the application and produces the JAR;
@@ -2122,7 +2274,7 @@ Now comes the rewarding part, seeing everything come together!
 First, the Docker image is built using the `springBootMultiStage.Dockerfile` file:
 
 ```bash
-docker build -f springBootMultiStage.Dockerfile --build-arg TOKEN=<GITHUB_TOKEN> -t springboot:3.0 .
+docker build -f springBootMultiStage.Dockerfile --build-arg TOKEN=$TOKEN -t springboot:3.0 .
 ```
 
 With the image ready, the container can now be launched:
@@ -2153,6 +2305,8 @@ Let’s get into it!
 The way we structure a Docker build has a direct impact on both image size and the number and nature of layers. Every instruction in a `Dockerfile` for example: `RUN`, `COPY`, `ADD`, `ENV`, etc, creates a new layer.
 
 The contents of that layer are stored permanently in the image, which means that anything added, even temporarily, contributes to the final image size unless it is explicitly removed in the same layer.
+
+We chose just to analyse the differences between version 1 and 2. Version 3 (the multistage build), should be very similar to version 2 (the host build), with the only difference being the origin of the copy of the .jar file (which, in version 3's case would come from the intermediary build image). In fact, assuming that we manually correctly built our .jar files, the image size should be exactly the same between version 2 and 3, since those dockerfiles parts are in every way similar.
 
 Here’s a look at our current images:
 
