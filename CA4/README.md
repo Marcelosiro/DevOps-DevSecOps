@@ -4581,81 +4581,228 @@ In this part, we will focus on exploring the differences between Docker Compose 
 #### Identifying differences between Podman and Docker
 
 
-##### Multi-container setups
+##### Identified difference #4: compose
 
 There are two ways to run multi-container setups with Podman: podman-compose (hyphenated) and the newer integrated podman compose (no hyphen). 
 
-While both read Docker Compose files and spawn containers, the former is a separate Python wrapper with legacy quirks, whereas the latter is officially maintained, fully integrated, and designed for rootless, user-scoped operation. 
+Both can read standard `compose.yaml` files, but they differ significantly in architecture, integration, and handling of volumes and networks.
 
+We’ll observe container creation, networking, volume handling, and any errors.
 ___
 
 ###### podman-compose
 
-this is a separate Python project, historically developed to mimic docker-compose functionality.
+The legacy podman-compose is a standalone Python tool that translates Compose files into Podman commands.
 
+Run the command:
 ```
 podman-compose up
 ```
 
-Behavior:
-•	Reads a docker-compose.yml file.
-•	Launches multi-container setups using Podman under the hood.
-•	Uses the old “Podman v2 style” approach with a Python wrapper.
-•	Rootless by default, but historically had more quirks with networking, volume mounts, and cleanup.
-•	CLI arguments are slightly different from docker-compose in edge cases.
-•	Pros: Compatible with legacy docker-compose.yml files.
-•	Cons: Development is slower, less actively maintained, occasional issues with named volumes and network handling.
+Observed output:
+```
+podman-compose up
+7998f853560373242d5f9f4588446e6d47db867bd70392b7fb8ac7dbbd6ec254
+96d36345cdc485e76fe18fbf35f65ad3327f60acf5f40fcd19cdafee43d8f914
+[db]  | TCP server running at tcp://10.89.0.10:9092 (others can connect)
+[db]  | Web Console server running at http://10.89.0.10:8082 (others can connect)
+```
+What this shows:
+- containers start correctly and services are reachable;
+- container IDs are printed directly, reflecting manual orchestration;
+- networking is created indirectly and may persist across runs;
+- cleanup and reuse of names or networks can require manual intervention.
+
+This confirms that `podman-compose works for existing Compose files, but behavior depends on the external wrapper rather than Podman itself.
 
 ###### podman compose
 
-Introduced in Podman 3.x and later, this is the official built-in Podman Compose implementation.
+Introduced in Podman 3.x and later, is the official Compose implementation, built directly into Podman.
+run:
+```
+podman compose up
+```
 
-Behavior:
-Fully integrated into the Podman CLI.
-Reads docker-compose.yml files as well.
-Uses modern Podman features like:
-Rootless networking (slirp4netns, netavark)
-User-scoped volumes
-Systemd integration if desired
-CLI flags and behavior are closer to Docker Compose v2.
-Pros: Officially maintained, more reliable, fully integrated with Podman architecture, better for rootless operation.
-Cons: Requires Podman 3.x+.
+output:
+```
+podman compose up
+>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
 
+[+] Running 2/2
+ ✔ Container db   Created                                                                    0.1s 
+ ✔ Container web  Created                                                                    0.0s 
+Attaching to db, web
+db  | TCP server running at tcp://10.89.0.12:9092 (others can connect)
+db  | Web Console server running at http://10.89.0.12:8082 (others can connect)
+```
 
-Comparison:
+What this output shows:
+- containers are created and tracked cleanly by Podman;
+- status output is structured and similar to Docker Compose;
+- networking is created automatically and reliably.
+- volumes and bind mounts are user-scoped, matching Podman’s rootless model.
+- fewer edge-case errors related to container naming or stale networks.
 
+This demonstrates that podman compose is more predictable, maintainable, and closely aligned with Podman’s internal architecture.
 
+___
 
-Tkae way
-Docker Compose relies on a central daemon, creates implicit networks, and uses privileged helpers for networking and volume management.
-2.	Podman Compose runs containers rootless by default, and networks are created on-demand. Its volumes and bind mounts are user-scoped, which changes the way file permissions are handled.
-3.	Podman-Compose (hyphenated) is a legacy Python wrapper that mimics Docker Compose behavior but may have quirks in networking and volume handling.
-4.	The modern podman compose command is fully integrated, actively maintained, and recommended for multi-container setups when using Podman.
-
-So in our projet we msut use podman-compose up to be able to utilize the files of ou docker...
-
-##### Bind mounts and volumes
-
-
-gerar o json
-
-mostrar comandos que justifiquei o que nos estivemos a fazer
-
-
-##### Network 
-
-utilizar comandos para demostar o que falamos
+###### Comparison 
 
 
+| Feature | Docker Compose | podman-compose (legacy) | podman compose (modern) |
+|--------|----------------|--------------------------|--------------------------|
+| How it works | Uses a central Docker service (daemon) | Python tool that calls Podman | Built directly into Podman |
+| Runs as root? | Yes (daemon runs as root) | No, runs as your user | No, runs as your user |
+| Compose file support | Native Docker Compose files | Works with older Docker files | Works like Docker Compose v2 |
+| Networking | Automatically created by Docker | Created when needed, sometimes tricky | Automatically created and reliable |
+| Volumes | Managed globally by Docker | Stored in user space | Stored in user space, predictable |
+| SELinux support | Mostly hidden from user | Often needs `:z` or `:Z` flags | Clear and consistent behavior |
+| Container control | Docker daemon manages everything | Python wrapper manages containers | Podman manages containers directly |
+| Maintenance | Actively maintained | Mostly legacy | Actively maintained |
+| Stability | Very stable | Can have small issues | Most stable option in Podman |
+| When to use | Standard Docker environments | Keeping old Docker workflows | Recommended for Podman users |
+
+- docker Compose: Central daemon with privileged helpers for networking and volumes; simple and predictable but requires root-level components;
+- podman-compose: Useful for maintaining existing Docker Compose workflows;
+- podman compose: Preferred for reliable, fully rootless multi-container setups with tight integration into Podman’s networking, volumes, and lifecycle.
+
+In our project, we use `podman-compose up` to maintain compatibility with the existing Docker Compose files while taking advantage of Podman’s rootless architecture.
+
+___
+
+##### Identified difference #5: Bind mounts and volumes
+
+Let’s explore how Docker and Podman handle volumes and bind mounts. We’ll run containers with the same setup and inspect the differences.
+
+
+###### Running containers with mounts
+
+We start by running the same Spring Boot container with a volume and a bind mount:
+```
+# Docker
+docker run -d --name sb_docker \
+  -v springboot_data:/app/data \
+  -v /Users/marcelosirocha/springboot_bind:/app/bind \
+  -p 8080:8080 springboot:1.0
+
+# Podman
+podman run -d --name sb_podman \
+  -v springboot_data:/app/data \
+  -v /Users/marcelosirocha/springboot_bind:/app/bind \
+  -p 8081:8080 springboot:1.0
+```
+Here we mapped:
+- `springboot_data:/app/data` volume for engine-managed persistent storage that survives container removal;
+- `/Users/...:/app/bind` bind mount for direct access to host files (live updates from host to container and back).
+- ports (8080 Docker, 8081 Podman) avoids conflicts when running both containers simultaneously.
+___
+
+###### Inspecting mounts
+
+Let’s see what Docker and Podman report for our mounts:
+```
+# Docker
+docker inspect sb_docker --format '{{json .Mounts}}'
+
+# Podman
+podman inspect sb_podman --format '{{json .Mounts}}'
+```
+
+Docker output snippet:
+```
+[
+  {"Type":"volume","Source":"/var/lib/docker/volumes/springboot_data/_data","Destination":"/app/data","RW":true},
+  {"Type":"bind","Source":"/host_mnt/Users/marcelosirocha/springboot_bind","Destination":"/app/bind","RW":true}
+]
+```
+
+Podman output snippet:
+```
+[
+  {"Type":"volume","Source":"/home/core/.local/share/containers/storage/volumes/springboot_data/_data","Destination":"/app/data","RW":true},
+  {"Type":"bind","Source":"/Users/marcelosirocha/springboot_bind","Destination":"/app/bind","RW":true}
+]
+```
+
+Looking at the outputs, we notice a key difference:
+- docker volumes are stored under `/var/lib/docker/volumes/...`, managed by the Docker daemon. Docker handles persistence, permissions, and storage isolation. Volumes survive container removal;
+- podman volumes are stored under `~/.local/share/containers/storage/volumes/...` because Podman is rootless by default. Behavior is similar, but the user owns the files directly, improving security.
+
+Bind mounts are identical in both engines, the host path is mapped directly into the container (/Users/...:/app/bind). Changes inside the container immediately reflect on the host, making them ideal for development.
+
+___
+
+###### Testing persistence
+
+Now we’ll test how volumes and bind mounts behave by creating files inside each container:
+```
+# Podman
+podman exec sb_podman sh -c "echo 'Podman Volume' > /app/data/test.txt"
+podman exec sb_podman sh -c "echo 'Podman Bind' > /app/bind/test.txt"
+
+# Docker
+docker exec sb_docker sh -c "echo 'Docker Volume' > /app/data/test.txt"
+docker exec sb_docker sh -c "echo 'Docker Bind' > /app/bind/test.txt"
+```
+Here we wrote to both the volume `/app/data` and the bind mount `/app/bind` in each container.
+
+___
+
+Now, let’s check the files on the host to see where the data actually lives:
+```
+# Docker volume
+ls /var/lib/docker/volumes/springboot_data/_data
+# Podman volume
+ls ~/.local/share/containers/storage/volumes/springboot_data/_data
+# Bind mounts
+ls /Users/marcelosirocha/springboot_bind
+```
+
+We can see:
+- volume files persist even after container removal;
+- bind mount files are directly visible and editable on the host;
+- the only real difference is the storage path of volumes.
+
+###### Removing containers
+
+Now let’s test persistence by stopping and removing the containers. This will show us whether the data in volumes and bind mounts survives container removal:
+
+```
+docker stop -f sb_docker
+docker rm -f sb_docker
+
+podman stop -f sb_podman
+podman rm -f sb_podman
+```
+
+Next, let’s check the host directories again:
+```
+ls /var/lib/docker/volumes/springboot_data/_data
+ls ~/.local/share/containers/storage/volumes/springboot_data/_data
+ls /Users/marcelosirocha/springboot_bind
+```
+
+We can see that:
+- volume files remain intact, proving they persist independently of the container;
+- bind mount files are still visible on the host, showing direct host access;
+- the main difference remains the volume storage path;
+
+This shows the main difference between the two mount types: volumes are managed by Docker or Podman and keep their data even if the container is deleted, while bind mounts directly use files from the host.
+
+Both types keep the data after removing the container, but ownership behaves differently: Docker volumes are owned by root inside the container, whereas Podman volumes usually keep the same user as the host, because Podman runs rootless by default. Bind mounts always keep the host’s file ownership, so changes are immediately reflected on the host.
+
+
+___
+
+## Summary of part2-alt of CA4
 
 
 
 
 
 
-
-
-
+___
 
 # Conclusion and self-evaluation
 
