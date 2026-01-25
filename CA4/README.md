@@ -4792,6 +4792,86 @@ This shows the main difference between the two mount types: volumes are managed 
 
 Both types keep the data after removing the container, but ownership behaves differently: Docker volumes are owned by root inside the container, whereas Podman volumes usually keep the same user as the host, because Podman runs rootless by default. Bind mounts always keep the host’s file ownership, so changes are immediately reflected on the host.
 
+##### Analysing network implementation
+
+Even though it's not exactly an identified difference, but to really just to really top it off, let's analyse Podman's network status now, via `podman network ls`:
+
+```
+NETWORK ID    NAME                   DRIVER
+92422348bcfb  ca4-part2_app_network  bridge
+2f259bab93aa  podman                 bridge
+```
+
+As we can see, this time podman created a new network specifically for our orchestration (that was defined in our compose file), called "ca4-part2_app_network". This will be the network our created containers will share to communicate with each other (the app with the database).
+
+Let's now inspect the network itself, via `podman network inspect ca4-part2_app_network`:
+
+```json
+[
+     {
+          "name": "ca4-part2_app_network",
+          "id": "92422348bcfb839f9ccd701d73cbce6cc1427354c7a1190ab963b6bcb67b43ab",
+          "driver": "bridge",
+          "network_interface": "podman1",
+          "created": "2026-01-25T20:56:41.276110166Z",
+          "subnets": [
+               {
+                    "subnet": "10.89.0.0/24",
+                    "gateway": "10.89.0.1"
+               }
+          ],
+          "ipv6_enabled": false,
+          "internal": false,
+          "dns_enabled": true,
+          "labels": {
+               "com.docker.compose.config-hash": "7e25ab8675557a284d733dc185748e51f14b3c0604dc48dacf418759e730e03e",
+               "com.docker.compose.network": "app_network",
+               "com.docker.compose.project": "ca4-part2",
+               "com.docker.compose.version": "2.40.3"
+          },
+          "options": {
+               "isolate": "true"
+          },
+          "ipam_options": {
+               "driver": "host-local"
+          },
+          "containers": {
+               "0551f7a64c33b147db28eaf824f6481f42f17ddde485424c7659153eb6ff6495": {
+                    "name": "web",
+                    "interfaces": {
+                         "eth0": {
+                              "subnets": [
+                                   {
+                                        "ipnet": "10.89.0.3/24",
+                                        "gateway": "10.89.0.1"
+                                   }
+                              ],
+                              "mac_address": "da:fc:51:6a:19:2a"
+                         }
+                    }
+               },
+               "14fc5612ba2af15cbe85c3b28674db78420a08815777bc41578d79d49954bd51": {
+                    "name": "db",
+                    "interfaces": {
+                         "eth0": {
+                              "subnets": [
+                                   {
+                                        "ipnet": "10.89.0.2/24",
+                                        "gateway": "10.89.0.1"
+                                   }
+                              ],
+                              "mac_address": "06:94:cf:79:54:d3"
+                         }
+                    }
+               }
+          }
+     }
+]
+```
+
+Great! So, we have a new "podman1" network interface, using the `bridge` driver (which is a strong rootless indicator) created specifically for our web and db containers!
+
+So, all of this is expected from what we have seen before from the theory and the implementation of part 1 of Podman.
 
 ___
 
