@@ -4549,25 +4549,28 @@ ___
 
 ## Using Podman to create a two-container development environment for running Building REST Services with Spring app
 
+In this part 2, we will continue the implementation phase of the chosen alternative technology for this class assignment - Podman.
 
-
-
+Much of the implementation will mirror what we did in Docker￼. Therefore, we’ll move quickly through the directly translatable steps and focus our attention on analyzing the key differences and nuances that Podman introduces.
 
 ___
 
 ### Initial setup
 
 No additional setup is required for this part, as the Podman VM and all necessary system configurations were already completed in Chapter 3 Part.
+
 ___
 
 ### Analysis of the problem
 
 Since Podman and Docker share highly compatible workflows, the problem analysis from Docker still applies. We can use the same reasoning to define container interactions and dependencies, now adapting it for multi-container orchestration with Podman Compose.
+
 ___
 
 ### Design of the Solution
 
 The same principle applies for the design. If we replace `docker compose` with `podman-compose` in our commands, we will essentially have the exact same [design solution as in the Docker part](#design-of-the-solution)￼, now running under our Podman environment.
+
 ___
 
 ### Implementation
@@ -4580,7 +4583,6 @@ In this part, we will focus on exploring the differences between Docker Compose 
 
 #### Identifying differences between Podman and Docker
 
-
 ##### Identified difference #4: compose
 
 There are two ways to run multi-container setups with Podman: podman-compose (hyphenated) and the newer integrated podman compose (no hyphen). 
@@ -4588,6 +4590,7 @@ There are two ways to run multi-container setups with Podman: podman-compose (hy
 Both can read standard `compose.yaml` files, but they differ significantly in architecture, integration, and handling of volumes and networks.
 
 We’ll observe container creation, networking, volume handling, and any errors.
+
 ___
 
 ###### podman-compose
@@ -4595,18 +4598,21 @@ ___
 The legacy podman-compose is a standalone Python tool that translates Compose files into Podman commands.
 
 Run the command:
-```
+
+```bash
 podman-compose up
 ```
 
 Observed output:
-```
+
+```bash
 podman-compose up
 7998f853560373242d5f9f4588446e6d47db867bd70392b7fb8ac7dbbd6ec254
 96d36345cdc485e76fe18fbf35f65ad3327f60acf5f40fcd19cdafee43d8f914
 [db]  | TCP server running at tcp://10.89.0.10:9092 (others can connect)
 [db]  | Web Console server running at http://10.89.0.10:8082 (others can connect)
 ```
+
 What this shows:
 - containers start correctly and services are reachable;
 - container IDs are printed directly, reflecting manual orchestration;
@@ -4617,14 +4623,15 @@ This confirms that `podman-compose works for existing Compose files, but behavio
 
 ###### podman compose
 
-Introduced in Podman 3.x and later, is the official Compose implementation, built directly into Podman.
-run:
-```
+Introduced in Podman 3.x and later, is the official Compose implementation, built directly into Podman. Run:
+
+```bash
 podman compose up
 ```
 
-output:
-```
+Expected output:
+
+```bash
 podman compose up
 >>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
 
@@ -4679,7 +4686,8 @@ Let’s explore how Docker and Podman handle volumes and bind mounts. We’ll ru
 ###### Running containers with mounts
 
 We start by running the same Spring Boot container with a volume and a bind mount:
-```
+
+```bash
 # Docker
 docker run -d --name sb_docker \
   -v springboot_data:/app/data \
@@ -4692,16 +4700,19 @@ podman run -d --name sb_podman \
   -v /Users/marcelosirocha/springboot_bind:/app/bind \
   -p 8081:8080 springboot:1.0
 ```
+
 Here we mapped:
 - `springboot_data:/app/data` volume for engine-managed persistent storage that survives container removal;
 - `/Users/...:/app/bind` bind mount for direct access to host files (live updates from host to container and back).
 - ports (8080 Docker, 8081 Podman) avoids conflicts when running both containers simultaneously.
+
 ___
 
 ###### Inspecting mounts
 
 Let’s see what Docker and Podman report for our mounts:
-```
+
+```bash
 # Docker
 docker inspect sb_docker --format '{{json .Mounts}}'
 
@@ -4710,7 +4721,8 @@ podman inspect sb_podman --format '{{json .Mounts}}'
 ```
 
 Docker output snippet:
-```
+
+```json
 [
   {"Type":"volume","Source":"/var/lib/docker/volumes/springboot_data/_data","Destination":"/app/data","RW":true},
   {"Type":"bind","Source":"/host_mnt/Users/marcelosirocha/springboot_bind","Destination":"/app/bind","RW":true}
@@ -4718,7 +4730,8 @@ Docker output snippet:
 ```
 
 Podman output snippet:
-```
+
+```json
 [
   {"Type":"volume","Source":"/home/core/.local/share/containers/storage/volumes/springboot_data/_data","Destination":"/app/data","RW":true},
   {"Type":"bind","Source":"/Users/marcelosirocha/springboot_bind","Destination":"/app/bind","RW":true}
@@ -4736,7 +4749,8 @@ ___
 ###### Testing persistence
 
 Now we’ll test how volumes and bind mounts behave by creating files inside each container:
-```
+
+```bash
 # Podman
 podman exec sb_podman sh -c "echo 'Podman Volume' > /app/data/test.txt"
 podman exec sb_podman sh -c "echo 'Podman Bind' > /app/bind/test.txt"
@@ -4745,12 +4759,14 @@ podman exec sb_podman sh -c "echo 'Podman Bind' > /app/bind/test.txt"
 docker exec sb_docker sh -c "echo 'Docker Volume' > /app/data/test.txt"
 docker exec sb_docker sh -c "echo 'Docker Bind' > /app/bind/test.txt"
 ```
+
 Here we wrote to both the volume `/app/data` and the bind mount `/app/bind` in each container.
 
 ___
 
 Now, let’s check the files on the host to see where the data actually lives:
-```
+
+```bash
 # Docker volume
 ls /var/lib/docker/volumes/springboot_data/_data
 # Podman volume
@@ -4768,7 +4784,7 @@ We can see:
 
 Now let’s test persistence by stopping and removing the containers. This will show us whether the data in volumes and bind mounts survives container removal:
 
-```
+```bash
 docker stop -f sb_docker
 docker rm -f sb_docker
 
@@ -4777,7 +4793,8 @@ podman rm -f sb_podman
 ```
 
 Next, let’s check the host directories again:
-```
+
+```bash
 ls /var/lib/docker/volumes/springboot_data/_data
 ls ~/.local/share/containers/storage/volumes/springboot_data/_data
 ls /Users/marcelosirocha/springboot_bind
@@ -4877,10 +4894,12 @@ ___
 
 ## Summary of part2-alt of CA4
 
-
-
-
-
+In this Podman tutorial we:
+- Ran a multi-container Spring Boot + H2 setup using podman-compose (legacy) and podman compose (modern), highlighting reliability and integration differences;
+- Compared Docker vs Podman mounts: volumes persist after container removal, bind mounts reflect host files live, and ownership differs;
+- Verified data persistence, container communication, and port mapping (8080 Docker, 8081 Podman);
+- Demonstrated Podman’s rootless, daemonless model, fully compatible with standard Compose files;
+- Verified Podman networking: a dedicated bridge enables container communication with isolated, predictable IPs.
 
 ___
 
