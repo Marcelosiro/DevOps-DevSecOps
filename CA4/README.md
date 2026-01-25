@@ -218,42 +218,33 @@ Together, these areas reveal how Docker builds, distributes, and runs applicatio
 
 ### Docker architecture
 
-```
- ┌─────────────────────────────┐  
- │  Client                     │  
- │                             │  
- │                             │  
- │                             │  
- │                             │  
- │                             │  
- │                             │  
- │                             │  
- │                             │  
- │                             │  
- │                             │  
- │                             │  
- │                             │  
- │                             │
- │                             │
- │                             │  
- │                             │  
- └─────────────────────────────┘
-
-
-
-┌─────────────────────────────┐    ┌─────────────────────────────┐    ┌─────────────────────────────┐
-│        Docker Client         │    │         Docker Host         │    │       Docker Registry        │
-│                             │    │                             │    │                             │
-│   docker build             │    │     ┌─────────────────┐     │    │       [Ubuntu]             │
-│     docker pull  ⬇           │────▶│     │ Docker Daemon   │     │◀───│       [Docker]             │
-│  ▶ docker run                │────▶│     └─────────────────┘     │    │       [Images]             │
-│                             │    │          │           │          │    │                             │
-└─────────────────────────────┘    │          v           v          │    └─────────────────────────────┘
-                                   │   ┌─────────────┐ ┌─────────────┐ │
-                                   │   │ Containers  │ │   Images    │ │
-                                   │   └─────────────┘ └─────────────┘ │
-                                   └─────────────────────────────────┘
-                                   
+```                                                            
+ ┌────────────────────┐    ┌───────────────────────────────────────────────┐    ┌─────────────────────┐
+ │  Client            │    │   Docker Host                                 │    │   Registry          │
+ │                    │    │                                               │    │                     │
+ │  ┌──────────────┐  │    │   ┌───────────────┐        ┌───────────────┐  │    │   ┌─────────────┐   │
+ │  │  Docker run  │--│----│-->│ Docker daemon │------->│    Images     │  │    │   │ Images      │   │
+ │  └──────────────┘  │    │   │               │        │               │  │    │   │             │   │
+ │                    │    │   │               │        │               │  │    │   │             │   │  
+ │                    │    │   │               │        │               │  │    │   │             │   │  
+ │  ┌──────────────┐  │    │   │               │        │               │  │    │   │             │   │
+ │  │ Docker build │--│----│-->│               │------->│               │<-│----│---│             │   │
+ │  └──────────────┘  │    │   │               │        └───────────────┘  │    │   │             │   │
+ │                    │    │   │               │                │          │    │   │             │   │
+ │                    │    │   │               │                v          │    │   │             │   │
+ │                    │    │   │               │        ┌───────────────┐  │    │   │             │   │
+ │                    │    │   │               │        │  Containers   │  │    │   │             │   │
+ │                    │    │   │               │        └───────────────┘  │    │   │             │   │  
+ │  ┌──────────────┐  │    │   │               │                           │    │   │             │   │
+ │  │ Docker pull  │--│----│-->│               │---------------------------│----│-->│             │   │
+ │  └──────────────┘  │    │   └───────────────┘                           │    │   └─────────────┘   │
+ │                    │    │                                               │    │   ┌─────────────┐   │                
+ │                    │    │                                               │    │   │  Extensions │   │                
+ │                    │    │                                               │    │   └─────────────┘   │                
+ │                    │    │                                               │    │   ┌─────────────┐   │
+ │                    │    │                                               │    │   │   Pulgins   │   │
+ │                    │    │                                               │    │   └─────────────┘   │
+ └────────────────────┘    └───────────────────────────────────────────────┘    └─────────────────────┘                                                 
 ```
 
 Docker follows a client–server architecture, separating the tools used to control containers from the components that actually run them. This design makes container management flexible, scalable, and easy to automate.
@@ -303,38 +294,39 @@ ___
 Here’s a detailed diagram showing multiple containers created from the same image and with shared layers:
 
 ```
-                     ┌─────────────────────────┐
-                     │       Docker Image       │
-                     │  (Blueprint for App)    │
-                     └─────────────────────────┘
-                               │
-             ┌─────────────────┼─────────────────┐
-             │                 │                 │
+                   ┌─────────────────────────┐
+                   │       Docker Image      │
+                   │   (Blueprint for App)   │
+                   └─────────────────────────┘
+                                │
+             ┌──────────────────┼──────────────────┐
+             │                  │                  │
        ┌────────────┐    ┌────────────┐    ┌────────────┐
-       │  Base OS   │    │ Libraries  │    │ App Code & │
-       │  (Ubuntu)  │    │ & Binaries │    │ Config     │
+       │  Base OS   │    │ Libraries  │    │  App Code  │
+       │            │    │ & Binaries │    │  & Config  │
        └────────────┘    └────────────┘    └────────────┘
-             │                 │                 │
-             └───────────Layers (immutable)──────┘
-                               │
-                        Version Tags: v1.0, v1.1
-                               │
-      ┌────────────────────────┴─────────────────────────┐
-      │             Running Containers (Instances)       │
-      └────────────────────────┬─────────────────────────┘
-             ┌────────────────┴───────────────┐
-             │                                │
-    ┌─────────────────────┐          ┌─────────────────────┐
-    │   Container A        │          │   Container B        │
-    │   (App running)      │          │   (App running)      │
-    │  PID/Network/FS isolated │      │  PID/Network/FS isolated │
-    └─────────────────────┘          └─────────────────────┘
-             │                                │
-   Shares layers with image (Base OS, Libraries, App code)
-             │                                │
-     Independent runtime state (logs, runtime data)
-             │                                │
-             └───────── Same host OS kernel ─────────────┘
+             │                  │                  │
+             └────────────── Layers ───────────────┘
+                           (immutable)
+                                │
+                      Version Tags: v1.0, v1.1
+                                │
+       ┌────────────────────────┴─────────────────────────┐
+       │             Running Containers (Instances)       │
+       └────────────────────────┬─────────────────────────┘
+              ┌─────────────────┴────────────────┐
+              │                                  │
+  ┌─────────────────────────┐       ┌──────────────────────────┐
+  │       Container A       │       │        Container B       │
+  │      (App running)      │       │       (App running)      │
+  │ PID/Network/FS isolated │       │  PID/Network/FS isolated │
+  └─────────────────────────┘       └──────────────────────────┘
+              │                                  │
+     Shares layers with image (Base OS, Libraries, App code)
+              │                                  │
+          Independent runtime state (logs, runtime data)
+              │                                  │
+              └─────── Same host OS kernel ──────┘
 ```
 
 Containers A and B, run independently of the same image, sharing layers but maintaining separate runtime states. They share the host OS kernel but remain isolated in processes, network, and filesystem, combining efficiency, portability, and reliable isolation.
@@ -415,7 +407,7 @@ ___
 
 Before starting, it’s recommended to add this line at the very top of the `Dockerfile`:
 
-```
+```yaml
 # syntax=docker/dockerfile:1
 ```
 
@@ -607,10 +599,6 @@ This Dockerfile has two stages:
 - **Build stage:** Uses a base image with the necessary build tools to compile the application. It installs dependencies, copies the source code, and runs the build commands.
 - **Runtime stage:** Uses a lightweight runtime base image to run the application. It copies the compiled artifacts from the build stage and sets the container’s startup configuration with `CMD` or `ENTRYPOINT`.
 
-
-adicionar esquema !!!!!!!!!!!!!!!!!!!!!!!!!!!!!! SE HOUVER TEMPO
-
-
 ___
 
 With this, the next step is to see how these images become running applications. This is where containers come into play!
@@ -690,9 +678,132 @@ docker run -e APP_ENV=production my-app
 
 ___
 
-### Compose
+### Docker Compose
 
+While multi-stage builds focus on creating **efficient and lightweight images**, they do not define how **containers are started, configured, or connected at runtime**. This is where Docker Compose becomes essential.
 
+Docker Compose is a tool that allows the definition and execution of one or more containers using a **single configuration file**. Instead of manually running multiple Docker commands to build images, start containers, map ports, and configure networking, Docker Compose centralizes all runtime configuration in a **declarative YAML file**(compose.yaml).
+
+By using Docker Compose, the entire project can be built and started with a **single command**:
+
+```bash
+docker compose up --build
+```
+
+___
+
+#### Compose vs Dockerfile
+
+Although Docker Compose and Dockerfiles are often used together, they serve different purposes.
+
+A Dockerfile describes how a **single image is built**. It contains low-level instructions. Its focus is on the **image itself**, not on how containers interact or run together.
+
+A Docker Compose file, on the other hand, describes **how one or more containers are executed as an application**. It defines runtime configuration such as port mappings, environment variables, volumes, networks, and service dependencies. In many cases, a Compose file references a Dockerfile to build the image before running the container.
+
+Another key difference is **readability and usability**. Dockerfiles use **imperative commands** and are focused on build steps, while Docker Compose uses a **declarative YAML format** that is easier to read and understand, when managing multiple containers or configuration options.
+
+___
+
+#### Lists and Maps
+
+Docker Compose uses YAML as its configuration language, which supports two main types of structures: **maps** (key–value pairs) and **lists** (ordered sequences).
+
+**Maps**
+
+A map is a collection of key–value pairs, where each key is associated with a specific value. Maps are used when items need to be identified by name.
+
+Example: enviroment variables
+
+```yaml
+environment:
+  JAVA_HOME: /usr/lib/jvm
+  SERVER_PORT: 59001
+```
+
+- `JAVA_HOME` and `SERVER_PORT` are keys, each mapped to a value.
+
+**Lists**
+
+A list, on the other hand, is an ordered sequence of values, where the position of each item matters or multiple items of the same type are needed. Lists are commonly used for sections like ports, volumes, or command arguments, where multiple entries are expected:
+
+Example: port mappings
+
+```yaml
+ports:
+  - "59001:59001"
+  - "59002:59002"
+```
+- each entry is an individual element in the list.
+
+___
+
+#### Main Sections of a Compose File
+
+The compose.yaml file is organized in three main sections: services, networks, and volumes. Each section defines an aspect of the application architecture and allows Docker Compose to manage the lifecycle, connectivity, and persistence of containers automatically.
+
+##### Services
+
+A service defines how a container should run, including which image to use, how it should be configured, and what resources it requires.
+
+When the compose file is executed, each service results in **one or more running containers**, all managed as part of the same application. Services allow developers to model multiple containers as a single cohesive unit.
+
+Each service can specify:
+- build instructions or image: compose can build an image from a Dockerfile or pull a prebuilt image from a registry;
+- runtime configuration: ports, environment variables, resource limits, command overrides;
+- volumes: persistent storage or configuration files;
+- dependencies: other services it depends on, ensuring the correct startup order.
+
+___
+
+##### Networks
+
+Networks define how containers communicate with each other. By default, Docker Compose creates a private network for the application, where each service is automatically reachable by its **service name**.
+This allows for a predictable, and efficient inter-service communication without manually configuring bridge networks or IP addresses.
+
+Networks can be defined in the `compose.yaml` file to:
+- keep different services separated when they don’t need to communicate to each other;
+- decide which services can be accessed from outside the application;
+- organize how multiple services communicate in larger applications.
+
+___
+
+##### Volumes
+
+Volumes provide persistent storage for containers. Unlike ephemeral container storage, volumes are **not deleted when a container is removed**, it retains data, logs, or configuration across restarts.
+
+Compose allows to define volumes globally and attach them to services. For example:
+
+```yaml
+volumes:
+  chat-logs:
+```
+
+Volumes can then be mounted in a service:
+
+```yaml
+services:
+  chat-server:
+    volumes:
+      - chat-logs:/app/logs
+```
+
+___
+
+###### Volumes vs Bind Mounts
+
+While both volumes and bind mounts provide persistent storage, they have important differences:
+
+Volumes:
+- managed by Docker;
+- can be shared across containers;
+- portable between hosts;
+- recommended for production data.
+
+Bind mounts:
+- map a host directory directly into the container;
+- changes on the host immediately reflect inside the container;
+- useful for development, but less portable;
+- can expose host system paths unintentionally, which may be a security risk.
 
 ___
 
@@ -773,7 +884,8 @@ These commands allow interaction with containers while they are running:
 - `docker port <container>` 
   - shows the mapping of container ports to host ports.
 
-> Note: Some are explained in more detail in the [runtime configuration](#runtime-configuration) on Docker Containers.
+> Note: Some commands are explained in more detail in the [runtime configuration](#runtime-configuration) on Docker Containers.
+
 ___
 
 ### Multi-Container Orchestration (Docker Compose)
@@ -811,7 +923,7 @@ Before we can start using Docker, we need to make sure it’s installed on our s
 
 On macOS, the installation is straightforward using Homebrew:
 
-```
+```bash
 brew install --cask docker
 ```
 
@@ -819,13 +931,13 @@ Alternatively, Docker can be installed by downloading it directly from the offic
 
 After installation, start Docker Desktop and verify it by running:
 
-```
+```bash
 docker --version
 ```
 
 To confirm everything is working, run a test container:
 
-```
+```bash
 docker run hello-world
 ```
 
@@ -843,32 +955,32 @@ Depending on the application’s complexity, the project structure can range fro
 
 For small apps, one container is enough, and everything can live in a single folder:
 
-```
+```bash
 my-docker-project/
 │
 ├── Dockerfile              # Image build instructions
 ├── .dockerignore           # Files to exclude from the build
-├── src/                    # Application source code
 └── README.md               # Project notes
 ```
 
 Alternatively, for projects with different environments, multiple `Dockerfiles` can coexist in the same folder, each with a unique name to build the desired version easily:
 
-```
+```bash
 my-docker-project/
 │
 ├── Dockerfile.dev          # Dockerfile for development
 ├── Dockerfile.test         # Dockerfile for testing
 ├── Dockerfile.prod         # Dockerfile for production
 ├── .dockerignore           # Files to exclude from builds
-├── src/                    # Application source code
 └── README.md               # Project notes
 ```
 
 This setup keeps the project organized and makes it easy to build images for different environments with commands like:
-```
+
+```bash
 docker build -f Dockerfile.dev -t myapp:dev .
 ```
+
 It’s necessary to specify the `Dockerfile` name.
 
 ___
@@ -877,17 +989,16 @@ ___
 
 For more complex apps with multiple services (like a web server and a database), each service gets its own folder and Dockerfile. Docker Compose ties everything together:
 
-```
+```bash
 my-docker-project/
 │
-├── compose.yml      # Starts and connects all containers
+├── compose.yml             # Starts and connects all containers
 │
 ├── app/
-│   ├── Dockerfile           # Builds the application container
-│   └── src/
+│    └── Dockerfile         # Builds the application container
 │
 ├── db/
-│   └── Dockerfile          # Builds the database container
+│    └── Dockerfile         # Builds the database container
 │
 └── README.md
 ```
@@ -913,7 +1024,8 @@ Before we start building Docker images and running containers, we need to prepar
 The next step is to initialize Docker for our project, by starting our Docker Desktop app and consequently the the docker daemon (`dockerd`). Docker provides a convenient `docker init` command that generates all the necessary configuration files with sensible defaults.
 
 The output should look like this:
-```
+
+```bash
 docker init
 
 Welcome to the Docker Init CLI!
@@ -933,19 +1045,22 @@ ___
 
 Then, it asks a few questions about our project setup:
 
-```
+```bash
 ? What application platform does your project use? Java
 ? What's the relative directory (with a leading .) for your app? .
 ? What version of Java do you want to use? 17
 ? What port does your server listen on? 8080
 ```
+
 >Note: For this assignment, it’s recommended to follow these same answers.
 
 The port is now important we can change it later.
+
 ___
 
 After the confirmation, Docker generates the files:
-```
+
+```bash
 ✔ Created → .dockerignore
 ✔ Created → Dockerfile
 ✔ Created → compose.yaml
@@ -979,9 +1094,9 @@ For this assignment, the goal is to gain practical experience with Docker by con
   - The Spring Boot REST service application.
   
 - The assignment explores different approaches to building Docker images:
-  1. Build inside the container: The server is cloned and compiled entirely within the Docker image using a single Dockerfile;
-  2. Build on the host: The server is built on the host machine first, and the resulting artifact (JAR file) is copied into the Docker image;
-  3. Multi-stage builds: The build and runtime stages are separated to produce a smaller and more efficient final image;
+  - Build inside the container: The server is cloned and compiled entirely within the Docker image using a single Dockerfile;
+  - Build on the host: The server is built on the host machine first, and the resulting artifact (JAR file) is copied into the Docker image;
+  - Multi-stage builds: The build and runtime stages are separated to produce a smaller and more efficient final image;
   
 - Additional tasks include:
   - Inspecting the images with docker history to understand how each command affects the image layers and overall size;
@@ -993,10 +1108,35 @@ ___
 
 ### Design of the solution
 
+To meet the requirements of this assignment, the solution is designed around the **containerization of the applications developed in CA2 using Docker**. The main objective is to ensure that both the chat server and the Spring Boot REST service can be built, deployed, and executed in a consistent, automated, and reproducible way, independently of the host system.
+
+Rather than relying on a single approach, the solution explores **multiple Docker build strategies** in order to understand their trade-offs in terms of image size, build time, security, and runtime efficiency. These strategies include building inside the container, building on the host, and using multi-stage builds. **Each strategy is implemented and validated separately for both applications**.
+
+>At this point we will assume that every new part of this class assignment will be managed in Git with its own branch, and we won't cover extended information about Git management.
+
+For ease of implementation, we decided to divide the development of this assignment into several steps. We used GitHub's issues tool to create tasks and allocate them between the collaborators.
+
+1. Version 1 – Build inside the container (Step 1 & 2):   
+
+   1. Build: Set up full build environment inside container, download repo, and compile the application;
+   2. Run: Start container with exposed ports, working directory, run build inside the container;
+   3. Validation: Confirm container performs full build, launches server, and accepts  client requests.
 
 
+2. Version 2 – Build on the host (Step 3 & 4):
+
+   1. Build: Compile artifact on host, copy only the pre-built executable into a lightweight container;
+   2. Run: Execute container with minimal runtime dependencies and mapped ports for external access;
+   3. Validation: Check that container runs correctly, services are accessible, and image size is reduced.
 
 
+3. Version 3 – Multi-stage builds (Step 5 & 6):
+
+   1. Build: Separate build and runtime stages, one stage creates the artifact, the final stage keeps only what’s needed to run; 
+   2. Run: Runtime stage executes artifact in a minimal image with only the required runtime dependencies;
+   3. Validation: Check that container launches correctly, exposes ports, and achieves minimal image size and efficiency.
+
+Time to roll up our sleeves, fire up the containers, and watch our apps spring to life!
 
 ___
 
@@ -1033,7 +1173,7 @@ Below is a section-by-section explanation of the `chatServer.Dockerfile`.
 
 ___
 
-```
+```yaml
 # syntax=docker/dockerfile:1
 FROM ubuntu:22.04
 ```
@@ -1041,7 +1181,7 @@ Defines the Dockerfile syntax and sets Ubuntu 22.04 as the base image. This prov
 
 ___
 
-```
+```yaml
 RUN apt-get update && apt-get install -y git openjdk-17-jdk
 ```
 
@@ -1050,7 +1190,7 @@ Git is required to clone the project repository, and `openjdk-17-jdk` provides t
 
 ___
 
-```
+```yaml
 ARG TOKEN
 ENV TOKEN=$TOKEN
 ```
@@ -1058,9 +1198,10 @@ Declares a build-time variable named `TOKEN`. This value is passed when building
 Converts the build argument into an environment variable so it can be used by later commands during the image build process.
 
 > Note: This is the same environment variable used in the others class assignments. 
+> 
 ___
 
-```
+```yaml
 RUN git clone "https://x-access-token:${TOKEN}@github.com/devops2526-1251995-1252009/devops2526-1251995-1252009.git"
 ```
 
@@ -1068,14 +1209,15 @@ The repository is downloaded directly into the container during the build, which
 
 ___
 
-```
+```yaml
 WORKDIR /devops2526-1251995-1252009/CA2/CA2-part1/gradle_basic_demo
 ```  
 
 Sets the working directory inside the container to the folder that contains the Gradle project. All following commands (including CMD) are executed from this location.
 
 ___
-```
+
+```yaml
 Expose 59001
 ```
  
@@ -1083,7 +1225,7 @@ The application listens on port 59001. This does not publish the port by itself 
 
 ___
 
-```
+```yaml
 CMD ["./gradlew", "runServer"]
 ```
 
@@ -1124,7 +1266,7 @@ ___
 
 First we need to build the Docker image. Since the `Dockerfile` has a custom name, it must be specified explicitly with `-f`:
 
-```
+```bash
 docker build -f chatServer.Dockerfile --build-arg TOKEN=<GITHUB_TOKEN> -t chatserver:1.0 .
 ```
 
@@ -1135,7 +1277,7 @@ Explanation:
 
 The output should look like this:
 
-```
+```bash
 [+] Building 66.1s (12/12) FINISHED                                                        docker:desktop-linux
  => [internal] load build definition from chatServer.Dockerfile                                            0.0s
  => => transferring dockerfile: 475B                                                                       0.0s
@@ -1190,7 +1332,7 @@ A cached layer will be reused if:
 
 To avoid this, use the `--no-cache` flag when building, which forces Docker to rebuild all layers from scratch:
 
-```
+```bash
 docker build --no-cache -f chatServer.Dockerfile --build-arg TOKEN=<GITHUB_TOKEN> -t chatserver:1.0 .
 ```
 
@@ -1217,7 +1359,8 @@ docker run -p 59001:59001 chatserver:1.0
 This starts the server and makes it accessible on port 59001 of the host machine.
 
 The output should look like this:
-```
+
+```bash
 Downloading https://services.gradle.org/distributions/gradle-8.9-bin.zip
 ............10%.............20%.............30%.............40%.............50%.............60%.............70%.............80%.............90%.............100%
 
@@ -1240,25 +1383,17 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 The chat server is running...
 ```
 
-To connect to the chat server could run a client by executing the `runClient` gradle task, but this time let's try something different! Let's open another terminal and run:
-```
-nc localhost 59001
-```
-or equivalently:
-```
-nc 127.0.0.1 59001
+To connect to the chat server, run as client by executing the `runClient` gradle task. Let's open another terminal and run:
+
+```bash
+./gradlew runClient
 ```
 
-Then, the server will then ask for a name:
-```
-SUBMITNAME
-Marcelo
-NAMEACCEPTED Marcelo
-ola
-MESSAGE Marcelo: ola
-```
+>Note: Make sure you are in the project root folder where gradlew is located before running the command.
 
-The chat server is running correctly in Docker and client connections work as expected. Great job!
+This will start the chat client and automatically prompt to enter a name:
+
+Once connected, we can start sending messages directly through the client, no extra terminal commands needed! Great job!
 
 ___
 
@@ -1270,16 +1405,17 @@ We will focus on the instructions that differ or are specific to building and ru
 
 ___
 
-```
+```yaml
 RUN git clone "https://x-access-token:${TOKEN}@github.com/devops2526-1251995-1252009/devops2526-1251995-1252009.git" && \
     cd devops2526-1251995-1252009 && \
     git switch CA2-part2
 ```
+
 Clones the repository and switches to the branch containing the Spring Boot project.
 
 ___
 
-```
+```yaml
 WORKDIR /devops2526-1251995-1252009/CA2/CA2-part2
 ```
 
@@ -1287,21 +1423,22 @@ Sets the working directory to the Spring Boot project folder.
 
 ___
 
-```
+```yaml
 RUN ./gradlew build
 ```
 Compiles the project and generates the Spring Boot JAR file inside the container.
 
 ___
 
-```
+```yaml
 EXPOSE 8080
 ```
+
 Signals that the application listens on port 8080. 
 
 ___
 
-```
+```yaml
 CMD ["java", "-jar", "build/libs/springBootDemo-0.1.0.jar"]
 ```
 Runs the Spring Boot application using the generated JAR file when the container starts.
@@ -1337,14 +1474,15 @@ ___
 
 ##### Validation
 
+First, let’s build the image by specifying the `Dockerfile` and the Git token variable:
 
-First, build the image by specifying the `Dockerfile` and the Git token variable:
-```
+```bash
 docker build -f springBoot.Dockerfile --build-arg TOKEN=<GITHUB_TOKEN> -t springboot:1.0 .
 ```
 
-The output should look like this:
-```
+We should see output indicating that all steps completed successfully, ending with something like:
+
+```bash
 [+] Building 2.2s (12/12) FINISHED                                                         docker:desktop-linux
  => [internal] load build definition from chatServer.Dockerfile                                            0.0s
  => => transferring dockerfile: 475B                                                                       0.0s
@@ -1373,15 +1511,15 @@ The output should look like this:
 
 ___
 
-After the build completes, we can run a container and map the container port to the host:
+Image built! Now let’s run it. Map the container port to the host so we can access the service:
 
-```
+```bash
 docker run -p 8080:8080 springboot:1.0
 ```
 
-The output should look like this:
+The server will start, downloading Gradle if necessary, compiling your code, and initializing Spring Boot. Look out for messages like:
 
-```
+```bash
 Downloading https://services.gradle.org/distributions/gradle-8.3-bin.zip
 ............10%............20%.............30%............40%.............50%............60%.............70%............80%.............90%............100%
 
@@ -1443,9 +1581,7 @@ Path for java installation '/usr/lib/jvm/openjdk-17' (Common Linux Locations) do
 2026-01-19T05:43:32.473Z  INFO 218 --- [nio-8080-exec-1] o.s.web.servlet.DispatcherServlet        : Completed initialization in 4 ms
 ```
 
-Success! 
-
-The Spring Boot REST service is now running and can be accessed at http://localhost:8080. Everything is up and ready to interact with!
+Success! The Spring Boot REST service is now running and can be accessed at http://localhost:8080 and ready to interact with.
 
 ___
 
@@ -1464,7 +1600,7 @@ Below is a section-by-section explanation of the `chatServerHostBuild.Dockerfile
 
 ___
 
-```
+```yaml
 # syntax=docker/dockerfile:1
 FROM alpine:3.20
 ```
@@ -1474,16 +1610,17 @@ Alpine is extremely lightweight (around 5 MB), which makes the final Docker imag
 
 ___
 
-```
+```yaml
 RUN apk update && apk add --no-cache openjdk17-jre
 ```
+
 Installs OpenJDK 17 runtime only, **no compiler needed**:
 - the JRE (Java Runtime Environment) is enough because the application has already been compiled into a JAR on the host;
 - `--no-cache` ensures package indexes are not saved in the image, reducing its size.
 
 ___
 
-```
+```yaml
 COPY ./basic_demo-0.1.0.jar .
 ```
 
@@ -1493,7 +1630,7 @@ Copies the pre-built JAR file into the container:
 
 ___
 
-```
+```yaml
 EXPOSE 59001
 ```
 
@@ -1501,7 +1638,7 @@ Declares that the server listens on port 59001. It **doesn’t publish the port*
 
 ___
 
-```
+```yaml
 CMD ["java", "-cp", "./basic_demo-0.1.0.jar", "basic_demo.ChatServerApp", "59001"]
 ```
 
@@ -1537,13 +1674,13 @@ ___
 
 First, build the Docker image from the pre-built JAR:
 
-```
+```bash
 docker build -f chatServerHostBuild.Dockerfile -t chatserver:2.0 .
 ```
 
 Expected output:
-```
 
+```bash
 [+] Building 3.6s (12/12) FINISHED                                                         docker:desktop-linux
  => [internal] load build definition from chatServerHostBuild.Dockerfile                                   0.0s
  => => transferring dockerfile: 310B                                                                       0.0s
@@ -1575,17 +1712,32 @@ Compared with Version 1, this build output is much shorter and cleaner, there ar
 
 ___
 
-To run the container, map the container port to the host and start it:
-```
+Now let’s run the container and map its port to the host:
+
+```bash
 docker run -p 59001:59001 chatserver:2.0
 ```
 
 The output should be simple, indicating the server is running:
-```
+
+```bash
 The chat server is running...
 ```
 
+Nice and simple! No unnecessary logs, just a ready-to-use server.
+___ 
 
+To connect as a client, execute the Gradle task in a separate terminal:
+
+```bash
+./gradlew runClient
+```
+
+>Note: Make sure you are in the project root folder where gradlew is located before running the command.
+
+This will start the chat client and automatically prompt you to enter a name:
+
+Once connected, you can start sending messages directly through the client, no extra terminal commands needed! 
 
 ___
 
@@ -1599,7 +1751,7 @@ Below is a section-by-section explanation of the `springBootHostBuild.Dockerfile
 
 ___
 
-```
+```yaml
 COPY ./app-1.0.0.jar .
 ```
 
@@ -1607,7 +1759,7 @@ Copies the pre-built Spring Boot JAR into the container.
 
 Note: Before building this image, the JAR must be created on the host using:
 
-```
+```bash
 ./gradlew bootJar
 ```
 
@@ -1615,7 +1767,7 @@ This creates a fully **executable JAR**: it includes all compiled classes, bundl
 
 ___
 
-```
+```yaml
 EXPOSE 8080
 ```
 
@@ -1623,7 +1775,7 @@ Update the port 8080  the application listens on.
 
 ___
 
-```
+```yaml
 CMD ["java", "-jar", "./app-1.0.0.jar"]
 ```
 
@@ -1651,14 +1803,15 @@ ___
 
 ##### Validation
 
-First, build the Docker image using the host-built JAR:
-```
+First, let’s fire up our Spring Boot container using the host-built JAR:
+
+```bash
 docker build -f springBootHostBuild.Dockerfile -t springboot:2.0 .
 ```
 
-The output should look like this:
+We should see a clean and quick build output like this:
 
-```
+```bash
 [+] Building 3.0s (12/12) FINISHED                                                         docker:desktop-linux
  => [internal] load build definition from springBootHostBuild.Dockerfile                                   0.0s
  => => transferring dockerfile: 259B                                                                       0.0s
@@ -1686,29 +1839,23 @@ The output should look like this:
  => => unpacking to docker.io/library/springboot:2.0                                                       0.3s
 ```
 
+No Gradle downloads or compilation steps here, just the pre-built JAR being copied into a lightweight container. Smooth and efficient!
+
 ___
 
-Now, to run the container, map the container port to the host and start it:
+Next, let’s bring our container to life and make it reachable from our host:
 
 ```bash
 docker run -p 8080:8080 springboot:2.0               
 ```
 
-The server starts, and the output should show Spring Boot initializing. 
+Within moments, Spring Boot springs into action, initializing the embedded server. Check your logs for the familiar startup messages. It’s all systems go!
 
 The Spring Boot REST service is running inside the container and is accessible at http://localhost:8080.
 
 ___
 
-#### Step 5: _Analyzing Image Layers and Efficiency_
-
-
-
-
-
-___
-
-#### Step 6: _Version 3: Multi-stage build for Chat Server_
+#### Step 5: _Version 3: Multi-stage build for Chat Server_
 
 This approach uses a multi-stage Dockerfile to separate **build-time tasks** from **runtime tasks**.
 
@@ -1825,15 +1972,111 @@ ___
 
 ##### Validation
 
+Let’s bring our Chat Server to life!
 
+We start by creating the Docker image from our multi-stage Dockerfile:
 
+```bash
+docker build -f chatServerMultiStage.Dockerfile --build-arg TOKEN=<GITHUB_TOKEN> -t chatserver:3.0 .
+```
+What’s happening here:
+- the builder stage compiles the application and produces the JAR;
+- the runtime stage packages only what’s needed to run the server.
 
+After a few seconds, you should see messages confirming that both stages completed successfully.
+
+Next, we launch the chat server container and make it accessible from our host machine:
+
+```bash
+docker run -p 59001:59001 chatserver:3.0
+```
+
+You should see logs indicating the server is up and running:
+
+```bash
+The chat server is running...
+```
+
+Time to make some magic happen – let’s connect a client to our running server!
+
+Execute the gradle task to connect to the server:
+
+```bash
+./gradlew runClient
+```
+
+If you see messages being sent and received, congratulations your server is fully operational!
 
 ___
 
-#### Step 7: _Version 3: Multi-stage build for Spring boot_
+#### Step 6: _Version 3: Multi-stage build for Spring boot_
 
-fazer a desciçao dos stages
+Welcome to the final stretch!
+
+In this step, we apply the same multi-stage Docker approach used for the Chat Server.
+
+Everything about separating build and runtime, discarding build tools, and keeping a lightweight, secure runtime image is the same as Step 5.  Here, we only focus on the Spring Boot specifics.
+
+___
+
+##### Builder stage
+
+```yaml
+# syntax=docker/dockerfile:1
+
+# stage 1 - build
+FROM eclipse-temurin:17-jdk AS builder
+
+# install git
+RUN apt-get update && apt-get install -y git
+
+# set env variable
+ARG TOKEN
+ENV TOKEN=$TOKEN
+
+# clone repo
+RUN git clone "https://x-access-token:${TOKEN}@github.com/devops2526-1251995-1252009/devops2526-1251995-1252009.git"  && \
+    cd devops2526-1251995-1252009 && \
+    git switch CA2-part2
+
+WORKDIR /devops2526-1251995-1252009/CA2/CA2-part2/app
+
+RUN ../gradlew bootJar
+```
+
+- this stage exists only to produce the JAR;
+- JDK is required for compilation, Gradle execution, and dependency resolution;
+- git is installed to fetch the application code from the CA2-part2 branch;
+- once the JAR is built, everything else (source code, caches, build tools) is discarded, nothing leaks into the runtime image;
+- no ports are exposed and the container does not run the app here, this is purely a construction stage.
+
+At the end of this stage, the build stage is successfully completed, the Spring Boot application is compiled into a runnable JAR.
+___
+
+##### Runtime stage
+
+```yaml
+# stage 2 - Runtime
+FROM alpine:3.20
+
+RUN apk add --no-cache openjdk17-jre
+
+COPY --from=builder /devops2526-1251995-1252009/CA2/CA2-part2/app/build/libs/app-1.0.0.jar .
+
+EXPOSE 8080
+
+CMD ["java", "-jar", "./app-1.0.0.jar"]
+```
+
+- the runtime stage uses a minimal Alpine image to keep the final container small and secure;
+- only OpenJDK 17 JRE is installed, since the application is already compiled;
+- `COPY --from=builder` brings in only the Spring Boot JAR, excluding source code, build tools, and variables;
+- `EXPOSE 8080` documents and enables access to the application’s HTTP;
+- `CMD` runs the application with `java -jar`.
+
+The container now contains only what is strictly required to run the Spring Boot service, exposing the correct port and starting instantly.
+
+___
 
 The final `springBootMultiStage.Dockerfile` file:
 ```yaml
@@ -1874,33 +2117,251 @@ ___
 
 ##### Validation
 
+Now comes the rewarding part, seeing everything come together!
 
+First, the Docker image is built using the `springBootMultiStage.Dockerfile` file:
 
+```bash
+docker build -f springBootMultiStage.Dockerfile --build-arg TOKEN=<GITHUB_TOKEN> -t springboot:3.0 .
+```
 
+With the image ready, the container can now be launched:
 
+```bash
+docker run -p 8080:8080 springboot:3.0
+```
+As the container starts, Spring Boot initializes its embedded web server and loads the application.
 
+The Spring Boot REST service is running inside the container and is accessible at http://localhost:8080/employees.
+
+___
+
+Mission accomplished!
+
+With the final validation complete, the containerization journey comes to a successful close. What started as source code is now a **repeatable, portable, and production-ready system.**
 
 ___
 
 ### Last considerations
 
-Use docker history to inspect each image’s layers and the commands that created them  
-    - Observe how build choices affect image size and layer composition, and briefly explain the differences
+This final section connects the dots. We look at how different build approaches affect image size and layer composition, and then validate those choices by observing real-time container behavior.
 
+Let’s get into it!
 
+#### Observe how build choices affect image size and layer composition: Version 1 and 2
 
-Monitor your container’s resource usage in real time  
-    - Observe CPU, memory, network, and disk I/O activity while the container runs
+The way we structure a Docker build has a direct impact on both image size and the number and nature of layers. Every instruction in a `Dockerfile` for example: `RUN`, `COPY`, `ADD`, `ENV`, etc, creates a new layer.
 
+The contents of that layer are stored permanently in the image, which means that anything added, even temporarily, contributes to the final image size unless it is explicitly removed in the same layer.
 
+Here’s a look at our current images:
+
+```bash
+docker images
+i Info →   U  In Use
+IMAGE            ID             DISK USAGE   CONTENT SIZE   EXTRA
+chatserver:1.0   90abacfe4eb2       1.31GB          403MB        
+chatserver:2.0   3812f2423bb1        287MB         73.9MB        
+springboot:1.0   e53f3140565d       1.31GB          403MB        
+springboot:2.0   3115084be34c        381MB          118MB            
+```  
+Already, the difference is striking, and we haven’t even looked under the hood yet.
+
+___
+
+To analyze the layer composition and see how build choices affect size and efficiency, we can use:
+
+```bash
+docker history <container>
+```
+
+This command reveals which steps created each layer and how much they contribute to the overall image size, critical for optimizing builds.
+
+___
+
+##### Version 1: Build inside the container
+
+###### Chat server
+
+```bash
+docker history chatserver:1.0
+IMAGE          CREATED       CREATED BY                                      SIZE      COMMENT
+90abacfe4eb2   6 days ago    CMD ["./gradlew" "runServer"]                   0B        buildkit.dockerfile.v0
+<missing>      6 days ago    EXPOSE [59001/tcp]                              0B        buildkit.dockerfile.v0
+<missing>      6 days ago    WORKDIR /devops2526-1251995-1252009/CA2/CA2-…   4.1kB     buildkit.dockerfile.v0
+<missing>      6 days ago    RUN |1 TOKEN=*******************************…   54.5MB    buildkit.dockerfile.v0
+<missing>      6 days ago    ENV TOKEN=**********************************…   0B        buildkit.dockerfile.v0
+<missing>      6 days ago    ARG TOKEN=**********************************…   0B        buildkit.dockerfile.v0
+<missing>      6 days ago    RUN /bin/sh -c apt-get update && apt-get ins…   778MB     buildkit.dockerfile.v0
+<missing>      2 weeks ago   /bin/sh -c #(nop)  CMD ["/bin/bash"]            0B        
+<missing>      2 weeks ago   /bin/sh -c #(nop) ADD file:643ece0a7a3a6026f…   79.1MB    
+<missing>      2 weeks ago   /bin/sh -c #(nop)  LABEL org.opencontainers.…   0B        
+<missing>      2 weeks ago   /bin/sh -c #(nop)  LABEL org.opencontainers.…   0B        
+<missing>      2 weeks ago   /bin/sh -c #(nop)  ARG LAUNCHPAD_BUILD_ARCH     0B        
+<missing>      2 weeks ago   /bin/sh -c #(nop)  ARG RELEASE                  0B        
+```
+
+###### Springboot application
+
+```bash
+docker history springboot:1.0
+IMAGE          CREATED       CREATED BY                                      SIZE      COMMENT
+e53f3140565d   5 days ago    CMD ["./gradlew" "bootRun"]                     0B        buildkit.dockerfile.v0
+<missing>      5 days ago    EXPOSE [8080/tcp]                               0B        buildkit.dockerfile.v0
+<missing>      5 days ago    WORKDIR /devops2526-1251995-1252009/CA2/CA2-…   4.1kB     buildkit.dockerfile.v0
+<missing>      5 days ago    RUN |1 TOKEN=*******************************…   53.3MB    buildkit.dockerfile.v0
+<missing>      5 days ago    ENV TOKEN=**********************************…   0B        buildkit.dockerfile.v0
+<missing>      5 days ago    ARG TOKEN=**********************************…   0B        buildkit.dockerfile.v0
+<missing>      6 days ago    RUN /bin/sh -c apt-get update && apt-get ins…   778MB     buildkit.dockerfile.v0
+<missing>      2 weeks ago   /bin/sh -c #(nop)  CMD ["/bin/bash"]            0B        
+<missing>      2 weeks ago   /bin/sh -c #(nop) ADD file:643ece0a7a3a6026f…   79.1MB    
+<missing>      2 weeks ago   /bin/sh -c #(nop)  LABEL org.opencontainers.…   0B        
+<missing>      2 weeks ago   /bin/sh -c #(nop)  LABEL org.opencontainers.…   0B        
+<missing>      2 weeks ago   /bin/sh -c #(nop)  ARG LAUNCHPAD_BUILD_ARCH     0B        
+<missing>      2 weeks ago   /bin/sh -c #(nop)  ARG RELEASE                  0B        
+```
+
+___
+
+The image contains both the full build environment and source code, making it very large (~1.3 GB).
+
+Each build step creates its own layer, resulting in a deep and complex layer stack. 
+
+While this approach maximizes reproducibility and is ideal for development or testing, the runtime image carries unnecessary build tools, caches, and source code, which increases the attack surface and slows deployment.
+
+___
+
+##### Version 2: Build on the host
+
+###### Chat server
+
+```bash
+docker history chatserver:2.0
+IMAGE          CREATED        CREATED BY                                      SIZE      COMMENT
+3812f2423bb1   6 days ago     CMD ["java" "-cp" "./basic_demo-0.1.0.jar" "…   0B        buildkit.dockerfile.v0
+<missing>      6 days ago     EXPOSE [59001/tcp]                              0B        buildkit.dockerfile.v0
+<missing>      6 days ago     COPY ./basic_demo-0.1.0.jar . # buildkit        1.88MB    buildkit.dockerfile.v0
+<missing>      2 weeks ago    RUN /bin/sh -c apk update && apk add --no-ca…   202MB     buildkit.dockerfile.v0
+<missing>      3 months ago   CMD ["/bin/sh"]                                 0B        buildkit.dockerfile.v0
+<missing>      3 months ago   ADD alpine-minirootfs-3.20.8-aarch64.tar.gz …   9.49MB    buildkit.dockerfile.v0
+```
+
+###### Springboot application
+
+```bash
+docker history springboot:2.0
+IMAGE          CREATED        CREATED BY                                      SIZE      COMMENT
+3115084be34c   2 weeks ago    CMD ["java" "-jar" "./app-1.0.0.jar"]           0B        buildkit.dockerfile.v0
+<missing>      2 weeks ago    EXPOSE [8080/tcp]                               0B        buildkit.dockerfile.v0
+<missing>      2 weeks ago    COPY ./app-1.0.0.jar . # buildkit               51.3MB    buildkit.dockerfile.v0
+<missing>      2 weeks ago    RUN /bin/sh -c apk update && apk add --no-ca…   202MB     buildkit.dockerfile.v0
+<missing>      3 months ago   CMD ["/bin/sh"]                                 0B        buildkit.dockerfile.v0
+<missing>      3 months ago   ADD alpine-minirootfs-3.20.8-aarch64.tar.gz …   9.49MB    buildkit.dockerfile.v0
+```
+
+___
+
+Most of the large build related layers are gone because compilation occurs outside the container. The layer structure is clean and shallow, which reduces image size (~287 MB for chat server, ~381 MB for Spring Boot) and speeds up pulls and deployments.
+
+Security improves because only the runtime and application code are included, build tools, caches, variables and source code are excluded.
+
+The trade-off is a slight reduction in reproducibility, as the host environment now affects the build.
+
+___
+
+##### Comparison: Version 1 vs Version 2
+
+| Feature / Aspect      | Version 1 – Build inside Container                                   | Version 2 – Build on Host                         |
+|-----------------------|----------------------------------------------------------------------|---------------------------------------------------|
+| **Build Approach**    | Build and compile inside container with all tools and source code.   | Compile on host, copy only JAR into container.    |
+| **Layer Composition** | Deep layers for each step, includes build tools, caches, and source. | Shallow layers, only runtime + JAR.               |
+| **Image Size**        | Large (~1.3 GB)                                                      | Small (~287 MB chat server, ~381 MB Spring Boot). |
+| **Runtime Env**       | Includes JDK, Git, Gradle, and caches.                               | Minimal: only JRE and JAR.                        |
+| **Security**          | Higher risk: source code, build tools, ARGs included.                | Lower risk: only runtime + JAR.                   |
+| **Reproducibility**   | High: full build environment in container.                           | Medium: depends on host build setup.              |
+| **Deployment**        | Slower to transfer and start due to size.                            | Fast: lightweight image.                          |
+| **Maintenance**       | heavy layers remain                                                  | Simple, fewer layers, easier updates.             |
+| **Use Case**          | Dev and testing, reproducible builds.                                | Production and CI/CD, efficient and secure.       |
+
+Version 1 maximizes reproducibility and convenience for development by keeping the full build environment inside the container. However, it produces large, monolithic images with unnecessary layers that increase the attack surface and slow deployments.
+
+Version 2 prioritizes efficiency, security, and deployability by separating build and runtime. Only the runtime environment and the compiled JAR are included, resulting in smaller, cleaner, and faster-to-deploy images suitable for production.
+
+___
+
+#### Monitoring Container Resource Usage in real time
+
+To evaluate the efficiency of each Docker build approach, we monitored CPU, memory, network, and disk I/O usage for all three Chat Server and Spring boot application versions running side by side.
+
+##### Running the Containers
+
+Each container must be launched with a unique name and port mapping to avoid conflicts and allow direct comparison:
+
+```bash
+docker run -d --name chatserver_v1 -p 59001:59001 chatserver:1.0
+docker run -d --name chatserver_v2 -p 59002:59001 chatserver:2.0
+docker run -d --name chatserver_v3 -p 59003:59001 chatserver:3.0
+
+docker run -d --name springboot_v1 -p 8081:8080 springboot:1.0
+docker run -d --name springboot_v2 -p 8082:8080 springboot:2.0
+docker run -d --name springboot_v3 -p 8083:8080 springboot:3.0
+```
+
+Explanation:
+- `-d` runs the container in detached mode (background execution):
+- `--name chatserver_v1` assigns a readable name to the container.
+
+For each container started a unique ID is printed.
+
+With all versions running simultaneously, we can directly observe their behavior under identical conditions.
+
+___
+
+Docker’s built-in monitoring tool was then used to track resource usage in real time:
+
+```bash
+docker stats chatserver_v1 chatserver_v2 chatserver_v3 springboot_v1 springboot_v2 springboot_v3
+```
+
+This command provides a live view of CPU usage, memory consumption, network traffic, disk I/O, and process count for each container.
+
+```bash
+CONTAINER ID   NAME            CPU %     MEM USAGE / LIMIT     MEM %     NET I/O         BLOCK I/O        PIDS 
+d407be594fee   chatserver_v1   1.40%     745.3MiB / 3.827GiB   19.02%    139MB / 213kB   73.1MB / 160MB   128 
+c0bc4eb85945   chatserver_v2   0.14%     66.03MiB / 3.827GiB   1.68%     1.29kB / 126B   1.84MB / 422kB   20 
+b010d20ae300   chatserver_v3   0.14%     98.91MiB / 3.827GiB   2.52%     1.57kB / 126B   43.5MB / 487kB   20 
+54e0b96dc818   springboot_v1   1.82%     972.6MiB / 3.827GiB   24.82%    197MB / 510kB   2.1MB / 313MB    236 
+c1db71b32e81   springboot_v2   0.24%     239.4MiB / 3.827GiB   6.11%     998B / 126B     46MB / 242kB     47 
+e766579f1205   springboot_v3   0.27%     240.5MiB / 3.827GiB   6.14%     872B / 126B     40.4MB / 201kB   47
+```
+
+The results speak for themselves:Version 1 uses much more memory and runs more processes because it includes the full build environment inside the container. 
+
+In contrast, Versions 2 and 3 are significantly lighter, running only what is needed to execute the application.
+
+Version 3 is especially effective because it keeps the image small and efficient while still using a controlled and repeatable build process, without sacrificing reproducibility .
+
+>Note: Stop and remove when you are done.
+
+```bash
+docker stop <container's name>
+docker rm <container's name>
+```
 
 ___
 
 ### Summary of part 1 of CA4 - Docker Images and Containers
 
+Throughout this assignment, we:
+- Containerized both the Chat Server and the Spring Boot REST application using Docker, enabling independent builds and execution from the host system;
+- Implemented and compared three Docker build strategies: building inside the container, building on the host, and multi-stage builds, designing separate Dockerfiles to clearly evaluate each approach;
+- Utilized Alpine-based runtime images and JRE-only containers to reduce image size, improve deployment efficiency, and minimize security exposure;
+- Applied multi-stage builds to fully separate build-time and runtime environments, eliminating build tools and credentials from final images while maintaining reproducibility;
+- Built, tagged, and ran multiple container versions simultaneously using proper naming conventions and port mappings, validating service availability from the host;
+- Inspected image layers using docker history and monitored real-time container resource usage with docker stats to analyze storage, performance, CPU/memory usage, I/O, and process counts across versions;
+- Observed that Version 1 was resource-intensive, while Versions 2 and 3 remained lightweight and efficient, with multi-stage builds (Version 3) providing the optimal balance of efficiency, security, and reproducibility for production.
 
-
-
+Next up, Part 2 awaits!
 
 <hr style="height:2px; background-color:navajowhite;">
 
@@ -4084,11 +4545,264 @@ In this Podman project tutorial we:
 - Validated container functionality post-VM restart, confirming systemd-managed Podman containers auto-start without manual intervention;
 - Provided a hands-on comparison of container behavior, performance, and system integration between Docker and Podman in a development scenario.
 
----
-
 ___
 
 ## Using Podman to create a two-container development environment for running Building REST Services with Spring app
+
+
+
+
+
+___
+
+### Initial setup
+
+No additional setup is required for this part, as the Podman VM and all necessary system configurations were already completed in Chapter 3 Part.
+___
+
+### Analysis of the problem
+
+Since Podman and Docker share highly compatible workflows, the problem analysis from Docker still applies. We can use the same reasoning to define container interactions and dependencies, now adapting it for multi-container orchestration with Podman Compose.
+___
+
+### Design of the Solution
+
+The same principle applies for the design. If we replace `docker compose` with `podman-compose` in our commands, we will essentially have the exact same [design solution as in the Docker part](#design-of-the-solution)￼, now running under our Podman environment.
+___
+
+### Implementation
+
+By following the same approach, the implementation and verification of a two-container development environment with Podman is almost identical to Docker.
+
+With the Podman VM already running, we can replace all `docker compose` commands with their `podman-compose` equivalents, allowing us to build and run the multi-container setup seamlessly.
+
+In this part, we will focus on exploring the differences between Docker Compose and Podman Compose, as well as how volumes and bind mounts behave in Podman compared to Docker.
+
+#### Identifying differences between Podman and Docker
+
+
+##### Identified difference #4: compose
+
+There are two ways to run multi-container setups with Podman: podman-compose (hyphenated) and the newer integrated podman compose (no hyphen). 
+
+Both can read standard `compose.yaml` files, but they differ significantly in architecture, integration, and handling of volumes and networks.
+
+We’ll observe container creation, networking, volume handling, and any errors.
+___
+
+###### podman-compose
+
+The legacy podman-compose is a standalone Python tool that translates Compose files into Podman commands.
+
+Run the command:
+```
+podman-compose up
+```
+
+Observed output:
+```
+podman-compose up
+7998f853560373242d5f9f4588446e6d47db867bd70392b7fb8ac7dbbd6ec254
+96d36345cdc485e76fe18fbf35f65ad3327f60acf5f40fcd19cdafee43d8f914
+[db]  | TCP server running at tcp://10.89.0.10:9092 (others can connect)
+[db]  | Web Console server running at http://10.89.0.10:8082 (others can connect)
+```
+What this shows:
+- containers start correctly and services are reachable;
+- container IDs are printed directly, reflecting manual orchestration;
+- networking is created indirectly and may persist across runs;
+- cleanup and reuse of names or networks can require manual intervention.
+
+This confirms that `podman-compose works for existing Compose files, but behavior depends on the external wrapper rather than Podman itself.
+
+###### podman compose
+
+Introduced in Podman 3.x and later, is the official Compose implementation, built directly into Podman.
+run:
+```
+podman compose up
+```
+
+output:
+```
+podman compose up
+>>>> Executing external compose provider "/usr/local/bin/docker-compose". Please see podman-compose(1) for how to disable this message. <<<<
+
+[+] Running 2/2
+ ✔ Container db   Created                                                                    0.1s 
+ ✔ Container web  Created                                                                    0.0s 
+Attaching to db, web
+db  | TCP server running at tcp://10.89.0.12:9092 (others can connect)
+db  | Web Console server running at http://10.89.0.12:8082 (others can connect)
+```
+
+What this output shows:
+- containers are created and tracked cleanly by Podman;
+- status output is structured and similar to Docker Compose;
+- networking is created automatically and reliably.
+- volumes and bind mounts are user-scoped, matching Podman’s rootless model.
+- fewer edge-case errors related to container naming or stale networks.
+
+This demonstrates that podman compose is more predictable, maintainable, and closely aligned with Podman’s internal architecture.
+
+___
+
+###### Comparison 
+
+
+| Feature | Docker Compose | podman-compose (legacy) | podman compose (modern) |
+|--------|----------------|--------------------------|--------------------------|
+| How it works | Uses a central Docker service (daemon) | Python tool that calls Podman | Built directly into Podman |
+| Runs as root? | Yes (daemon runs as root) | No, runs as your user | No, runs as your user |
+| Compose file support | Native Docker Compose files | Works with older Docker files | Works like Docker Compose v2 |
+| Networking | Automatically created by Docker | Created when needed, sometimes tricky | Automatically created and reliable |
+| Volumes | Managed globally by Docker | Stored in user space | Stored in user space, predictable |
+| SELinux support | Mostly hidden from user | Often needs `:z` or `:Z` flags | Clear and consistent behavior |
+| Container control | Docker daemon manages everything | Python wrapper manages containers | Podman manages containers directly |
+| Maintenance | Actively maintained | Mostly legacy | Actively maintained |
+| Stability | Very stable | Can have small issues | Most stable option in Podman |
+| When to use | Standard Docker environments | Keeping old Docker workflows | Recommended for Podman users |
+
+- docker Compose: Central daemon with privileged helpers for networking and volumes; simple and predictable but requires root-level components;
+- podman-compose: Useful for maintaining existing Docker Compose workflows;
+- podman compose: Preferred for reliable, fully rootless multi-container setups with tight integration into Podman’s networking, volumes, and lifecycle.
+
+In our project, we use `podman-compose up` to maintain compatibility with the existing Docker Compose files while taking advantage of Podman’s rootless architecture.
+
+___
+
+##### Identified difference #5: Bind mounts and volumes
+
+Let’s explore how Docker and Podman handle volumes and bind mounts. We’ll run containers with the same setup and inspect the differences.
+
+
+###### Running containers with mounts
+
+We start by running the same Spring Boot container with a volume and a bind mount:
+```
+# Docker
+docker run -d --name sb_docker \
+  -v springboot_data:/app/data \
+  -v /Users/marcelosirocha/springboot_bind:/app/bind \
+  -p 8080:8080 springboot:1.0
+
+# Podman
+podman run -d --name sb_podman \
+  -v springboot_data:/app/data \
+  -v /Users/marcelosirocha/springboot_bind:/app/bind \
+  -p 8081:8080 springboot:1.0
+```
+Here we mapped:
+- `springboot_data:/app/data` volume for engine-managed persistent storage that survives container removal;
+- `/Users/...:/app/bind` bind mount for direct access to host files (live updates from host to container and back).
+- ports (8080 Docker, 8081 Podman) avoids conflicts when running both containers simultaneously.
+___
+
+###### Inspecting mounts
+
+Let’s see what Docker and Podman report for our mounts:
+```
+# Docker
+docker inspect sb_docker --format '{{json .Mounts}}'
+
+# Podman
+podman inspect sb_podman --format '{{json .Mounts}}'
+```
+
+Docker output snippet:
+```
+[
+  {"Type":"volume","Source":"/var/lib/docker/volumes/springboot_data/_data","Destination":"/app/data","RW":true},
+  {"Type":"bind","Source":"/host_mnt/Users/marcelosirocha/springboot_bind","Destination":"/app/bind","RW":true}
+]
+```
+
+Podman output snippet:
+```
+[
+  {"Type":"volume","Source":"/home/core/.local/share/containers/storage/volumes/springboot_data/_data","Destination":"/app/data","RW":true},
+  {"Type":"bind","Source":"/Users/marcelosirocha/springboot_bind","Destination":"/app/bind","RW":true}
+]
+```
+
+Looking at the outputs, we notice a key difference:
+- docker volumes are stored under `/var/lib/docker/volumes/...`, managed by the Docker daemon. Docker handles persistence, permissions, and storage isolation. Volumes survive container removal;
+- podman volumes are stored under `~/.local/share/containers/storage/volumes/...` because Podman is rootless by default. Behavior is similar, but the user owns the files directly, improving security.
+
+Bind mounts are identical in both engines, the host path is mapped directly into the container (/Users/...:/app/bind). Changes inside the container immediately reflect on the host, making them ideal for development.
+
+___
+
+###### Testing persistence
+
+Now we’ll test how volumes and bind mounts behave by creating files inside each container:
+```
+# Podman
+podman exec sb_podman sh -c "echo 'Podman Volume' > /app/data/test.txt"
+podman exec sb_podman sh -c "echo 'Podman Bind' > /app/bind/test.txt"
+
+# Docker
+docker exec sb_docker sh -c "echo 'Docker Volume' > /app/data/test.txt"
+docker exec sb_docker sh -c "echo 'Docker Bind' > /app/bind/test.txt"
+```
+Here we wrote to both the volume `/app/data` and the bind mount `/app/bind` in each container.
+
+___
+
+Now, let’s check the files on the host to see where the data actually lives:
+```
+# Docker volume
+ls /var/lib/docker/volumes/springboot_data/_data
+# Podman volume
+ls ~/.local/share/containers/storage/volumes/springboot_data/_data
+# Bind mounts
+ls /Users/marcelosirocha/springboot_bind
+```
+
+We can see:
+- volume files persist even after container removal;
+- bind mount files are directly visible and editable on the host;
+- the only real difference is the storage path of volumes.
+
+###### Removing containers
+
+Now let’s test persistence by stopping and removing the containers. This will show us whether the data in volumes and bind mounts survives container removal:
+
+```
+docker stop -f sb_docker
+docker rm -f sb_docker
+
+podman stop -f sb_podman
+podman rm -f sb_podman
+```
+
+Next, let’s check the host directories again:
+```
+ls /var/lib/docker/volumes/springboot_data/_data
+ls ~/.local/share/containers/storage/volumes/springboot_data/_data
+ls /Users/marcelosirocha/springboot_bind
+```
+
+We can see that:
+- volume files remain intact, proving they persist independently of the container;
+- bind mount files are still visible on the host, showing direct host access;
+- the main difference remains the volume storage path;
+
+This shows the main difference between the two mount types: volumes are managed by Docker or Podman and keep their data even if the container is deleted, while bind mounts directly use files from the host.
+
+Both types keep the data after removing the container, but ownership behaves differently: Docker volumes are owned by root inside the container, whereas Podman volumes usually keep the same user as the host, because Podman runs rootless by default. Bind mounts always keep the host’s file ownership, so changes are immediately reflected on the host.
+
+
+___
+
+## Summary of part2-alt of CA4
+
+
+
+
+
+
+___
 
 # Conclusion and self-evaluation
 
