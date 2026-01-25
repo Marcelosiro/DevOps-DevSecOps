@@ -2294,6 +2294,84 @@ With the final validation complete, the containerization journey comes to a succ
 
 ___
 
+
+#### Step 7: _Image publication_
+
+Great! Our images and containers are running smoothly, so it’s time to share them on Docker Hub.
+
+First we need to log in to Docker Hub:
+
+```bash
+docker login
+```
+
+Since Docker already has my credentials, it returned a success message:
+
+```bash
+Authenticating with existing credentials... [Username: marcelosiro]
+
+i Info → To login with a different account, run 'docker logout' followed by 'docker login'
+
+
+Login Succeeded
+```
+
+Next, we need to tag our images for Docker Hub.
+
+Before tagging, let’s check the list of available local images:
+
+```bash
+docker image ls
+                                                                              i Info →   U  In Use
+IMAGE            ID             DISK USAGE   CONTENT SIZE   EXTRA 
+chatserver:1.0   e20261d3b188       1.31GB          403MB        
+chatserver:2.0   8321903a5484        287MB         73.9MB        
+chatserver:3.0   e7077a2455bf        287MB         73.9MB        
+springboot:1.0   7aa4458a69b7       1.31GB          403MB       
+springboot:2.0   9da620057e0f        381MB          118MB        
+springboot:3.0   092e141d9384        381MB          118MB        
+
+```
+
+Next, let's tag our images!
+
+```bash
+docker tag chatserver:1.0 marcelosiro/chatserver:1.0
+docker tag chatserver:2.0 marcelosiro/chatserver:2.0
+docker tag chatserver:3.0 marcelosiro/chatserver:3.0
+docker tag springboot:1.0 marcelosiro/springboot:1.0
+docker tag springboot:2.0 marcelosiro/springboot:2.0
+docker tag springboot:3.0 marcelosiro/springboot:3.0
+```
+
+And now, all we have to do is to push the images to Docker Hub:
+
+```bash
+docker push marcelosiro/chatserver:1.0
+docker push marcelosiro/chatserver:2.0
+docker push marcelosiro/chatserver:3.0
+docker push marcelosiro/springboot:1.0
+docker push marcelosiro/springboot:2.0
+docker push marcelosiro/springboot:3.0
+```
+
+Each `docker push` uploads the specified image, so you need to run it separately for every image you want to publish:
+
+```bash
+docker push marcelosiro/chatserver:1.0
+The push refers to repository [docker.io/marcelosiro/chatserver]
+4f4fb700ef54: Pushed 
+517f43312bfe: Pushed 
+d6a03873f9e5: Pushed 
+c802c73e483a: Pushed 
+cd54c79ccf4a: Pushed 
+1.0: digest: sha256:e20261d3b188b9f526657b4bcf7254283b6cb2df2cd1436960364e9705eefb6f size: 856
+```
+
+Success! All of our images are now available [here](https://hub.docker.com/r/marcelosiro/springboot) and [here](https://hub.docker.com/r/marcelosiro/chatserver).
+
+___
+
 ### Last considerations
 
 This final section connects the dots. We look at how different build approaches affect image size and layer composition, and then validate those choices by observing real-time container behavior.
@@ -2725,8 +2803,7 @@ In here we map the host's ports to the container ports:
 - `"9092:9092"` maps the host port 9092 to the container port 9092 (which is used by the H2 database TCP server);
 - `"8082:8082"` maps the host port 8082 to the container port 8082 (used by the H2 web console).
 
->Now, an important note: for our application to work **we do not need** to expose and map these ports. The containers can communicate between each-other without the need to expose the TCP port and H2 web
->console, and in truth, it would make our environment less exposed and consequently more secure.
+>Now, an important note: for our application to work **we do not need** to expose and map these ports. The containers can communicate between each-other without the need to expose the TCP port and H2 web console, and in truth, it would make our environment less exposed and consequently more secure.
 
 The only reason we left these ports exposed is if we ever need to test or troubleshoot our server, we can do so from our host machine.
 
@@ -3303,6 +3380,7 @@ round-trip min/avg/max = 0.068/0.300/0.639 ms
 ```
 
 Well, there were not a lot of doubts but there you have it, now we have none!
+
 ___
 
 #### Step 5: _Image publication_
@@ -3373,7 +3451,6 @@ c4e0a4035e1d: Pushed
 ```
 
 Success! Our pushed images can be viewed in Docker Hub [here](https://hub.docker.com/r/vtbarros/ca4-db) and [here](https://hub.docker.com/r/vtbarros/ca4-web).
-
 
 ___
 
@@ -3934,6 +4011,7 @@ So, let's close this section with a general summary of the differences between P
 | Disadvantages             | Root daemon is a security risk (higher attack surface), less flexible with systemd | Smaller ecosystem, `podman-compose` less mature     |
 
 During the phase of implementation, we will take a deeper look into some of Podman's commands, to try to dissect more palpable differences between both of these tools.
+
 ___
 
 ## How does Podman Work?
