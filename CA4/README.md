@@ -4223,7 +4223,7 @@ This time, we actually need to run a few commands before we start to create Podm
 
 Since we don't have a running daemon (or a "podman desktop" application that would take care of that for us), and macOS can't run containers natively, we need to create a Linux virtual machine so that we can run the containers we create in their correct Linux environment. If this VM is not running, `podman run` will fail.
 
-So, as mentioned [before](#podman-machine), we need to create a VM!
+So, as mentioned [before](#initial-setup), we need to create a VM!
 
 For that we run `podman machine init`. We could name it, but without that argument the machine will just be called `podman-machine-default`:
 
@@ -4834,7 +4834,7 @@ ___
 
 ##### Identified difference #5: Bind mounts and volumes
 
-Let’s explore how Docker and Podman handle volumes and bind mounts. We’ll run containers with the same setup and inspect the differences.
+Since we are running a volume in our `compose.yaml` file for our database's persistence, let’s explore and demonstrate how Docker and Podman handle volumes and bind mounts. We’ll run containers with the same setup and inspect the differences.
 
 
 ###### Running containers with mounts
@@ -4896,7 +4896,7 @@ Looking at the outputs, we notice a key difference:
 - docker volumes are stored under `/var/lib/docker/volumes/...`, managed by the Docker daemon. Docker handles persistence, permissions, and storage isolation. Volumes survive container removal;
 - podman volumes are stored under `~/.local/share/containers/storage/volumes/...` because Podman is rootless by default. Behavior is similar, but the user owns the files directly, improving security.
 
-Bind mounts are identical in both engines, the host path is mapped directly into the container (/Users/...:/app/bind). Changes inside the container immediately reflect on the host, making them ideal for development.
+Bind mounts are identical in both engines (although Podman might require some explicit flags), the host path is mapped directly into the container (/Users/...:/app/bind). Changes inside the container immediately reflect on the host, making them ideal for development.
 
 ___
 
