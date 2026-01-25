@@ -3663,7 +3663,7 @@ ___
 
 ### Analysis of the problem
 
-Since the translatability between podman and docker is so high, there will be few to no differences in the way that we need to approach the analysis of this problem. Reading the [analysis of the problem for docker](#analysis-of-the-problem), will already give you the correct frame on how to address the podman implementation for this alternative solution.
+Since the translatability between podman and docker is so high, there will be few to no differences in the way that we need to approach the analysis of this problem. Reading the [analysis of the problem for docker](#analysis-of-the-problem), will already give you the correct framework on how to address the podman implementation for this alternative solution.
 
 ___
 
@@ -3677,7 +3677,7 @@ ___
 
 So, by yet again following the same logic, the implementation and verifications with podman will be exactly the same as in Docker.
 
-Assuming that our podman VM is running, we can just replace all of our "docker" commands for "podman" commands. So, `docker build` and `docker run` commands would be run as `podman build` and `podman run`. 
+Assuming that our podman VM is running, we can just replace all of our "docker" commands for "podman" commands. For example, `docker build` and `docker run` commands would be run as `podman build` and `podman run`. 
 
 So, congratulations! We already know how to implement podman simply by [following the tutorial of part 1](#using-docker-to-create-separate-images-and-containers).
 
@@ -3685,7 +3685,7 @@ Let's not stop here though. Let's get our hands dirty and really find palpable p
 
 #### Identifying differences between Podman and Docker
 
-Let's begin. We decided to choose the multi-stage build of the spring boot application to serve as a backdrop to our comparison.
+Let's begin. We decided to choose the multi-stage build of the spring boot application to serve as the backdrop of our comparison.
 
 From this point onwards we are assuming that we have both our docker daemon process and our podman VM running.
 
@@ -3717,11 +3717,11 @@ docker.io/library/alpine           3.20        1e03d7e192cc  3 months ago  9.12 
 
 Wow! What's all this?
 
-Podman reports a slightly smaller disk size (260 mb) for our springbootmultistage container that the docker version (381MB). Well, this is not an identical metric, since docker reports **virtual size** and podman reports **actual disk size**. But nevertheless, podman is able to create slightly leaner containers, because it uses leaner OCI-native layers, avoids a daemons and kernel-level overheads, and re-uses shared layers more aggressively than docker.
+Podman reports a slightly smaller disk size (260 mb) for our springbootmultistage container than the docker version (381MB). Well, this is not an identical metric, since docker reports **virtual size** and podman reports **actual disk size**. But nevertheless, podman is able to create slightly leaner containers, because it uses leaner OCI-native layers, avoids a daemons and kernel-level overheads, and re-uses shared layers more aggressively than docker.
 
 But now, let's address the elephant in the room. What are all those extra images?
 
-Docker automatically eliminates the intermediary images that are not referenced in the final stage of multi-stage build process. For Docker, the "builder" stage of our .dockerfile is temporary. 
+Docker automatically eliminates the intermediary images that are not referenced in the final stage of multi-stage build processes. For Docker, the "builder" stage of our .dockerfile is temporary and therefore eliminated after completion. 
 
 Docker’s reasoning:
 - Multi-stage builds are meant to produce only the final runtime image;
@@ -3748,7 +3748,7 @@ docker run -p 8080:8080 springbootmultistage:1.0
 podman run -p 8081:8080 springbootmultistage:1.0
 ```
 
-We mapped different host ports to not get issues and make sure everything is up and running on both containers (by checking http://localhost:8080/employees and http://localhost:8081/employees).
+We mapped different host ports to not get issues and make sure everything is up and running on both containers (by checking http://localhost:8080/employees and http://localhost:8081/employees repectively).
 
 Since we are running Podman in macOS (and consequently in a Podman Linux VM), we need to take a look inside the VM to find out if Podman truly runs rootless on his host or not. Let's get inside the VM:
 
@@ -3791,7 +3791,7 @@ Most of the processes of docker are also being run as my user vitorbarros, but l
 root               677   0.0  0.0 411900720    896   ??  Ss   Mon05PM   0:00.97 /Library/PrivilegedHelperTools/com.docker.vmnetd
 ```
 
-Voilà! There we have it. This is a low-level helper vmnetd that is running as root. Docker Desktop needs root helpers for networking and virtualization.
+Voilà! There we have it. This is a low-level helper vmnetd that is running as root. Docker Desktop needs root helpers for networking and virtualization tasks.
 
 This is the main difference: Podman can run containers without touching root at all, while Docker always relies on VM/root helpers, increasing its security vulnerability.
 
@@ -3825,7 +3825,7 @@ NETWORK ID    NAME        DRIVER
 2f259bab93aa  podman      bridge
 ```
 
-It shows us exactly one network. The Default bridge network is created only when needed, is rootless-compatible and is implemented using `netavark` for networking and `pasta`/`slirpnetns` for rootless forwarding.
+It shows us exactly one bridge network. The Default bridge network is created only when needed, is rootless-compatible and is implemented using `netavark` for networking and `pasta`/`slirpnetns` for rootless forwarding.
 
 if we run `podman network inspect podman`:
 
@@ -3871,23 +3871,23 @@ if we run `podman network inspect podman`:
 
 By looking at the `"driver": "bridge"`, we can attest that it's a bridge network. We also know that `netavark` handles rootless bridge networks in Podman since version 4. `"podman0"` is the virtual bridge interface created by `netavark`.
 
-In summary: Podman does not pre-create conceptual networks like host or none. The main difference is that in Docker the central daemon owns the networking (with root privilege) and the networks exists even if unused, whereas in Podman the networking is designed to be rootless by default, created on demand and only real networks exist.
+In summary: Podman does not pre-create conceptual networks like `host` or `none`. The main difference is that in Docker the central daemon owns the networking (with root privilege) and the networks exists even if unused, whereas in Podman the networking is designed to be rootless by default, created on demand and only real networks exist.
 
 ##### Identified difference #4: Integration
 
 Let's first address what we have already noticed in terms of integration. Although Docker and Podman share a largely compatible CLI and can execute the same container workflows, the experiments above reveal different integration philosophies with the host system.
 
-Docker integrates tightly with the operating system through a centralized, long-running daemon and a set of privileged helper services. Even on macOS, where containers run inside a Linux VM, Docker Desktop relies on root-owned components (such as com.docker.vmnetd) to manage networking, virtualization, and port forwarding. This daemon-centric approach leads Docker to predefine infrastructure upfront — such as implicit networks (bridge, host, none) and automatic cleanup of intermediate build stages — prioritizing convenience and disk hygiene at the cost of deeper system coupling and elevated privileges.
+Docker integrates tightly with the operating system through a centralized, long-running daemon and a set of privileged helper services. Even on macOS, where containers run inside a Linux VM, Docker Desktop relies on root-owned components (such as `com.docker.vmnetd`) to manage networking, virtualization, and port forwarding. This daemon-centric approach leads Docker to predefine infrastructure upfront — such as implicit networks (`bridge`, `host`, `none`) and automatic cleanup of intermediate build stages — prioritizing convenience and disk hygiene at the cost of deeper system coupling and elevated privileges.
 
-Podman, in contrast, integrates with the system in a minimal and user-scoped manner. As demonstrated inside the Podman VM, all relevant processes — the Podman service, the container monitor (conmon), and the application itself — are executed under a non-root user, confirming Podman’s rootless-by-default model. Rather than relying on a permanent daemon, Podman spawns processes on demand, and its integration points (storage, networking, and process lifecycle) are bound to the user’s context rather than the system’s global state.
+Podman, in contrast, integrates with the system in a minimal and user-scoped manner. As demonstrated inside the Podman VM, all relevant processes — the Podman service, the container monitor (`conmon`), and the application container itself — are executed under a non-root user, confirming Podman’s rootless-by-default model. Rather than relying on a permanent daemon, Podman spawns processes on demand, and its integration points (storage, networking, and process lifecycle) are bound to the user’s context rather than the system’s global state.
 
-This difference is also visible in networking integration. Docker’s daemon pre-creates multiple conceptual networks regardless of usage, reflecting its assumption of centralized control and privileged execution. Podman, by contrast, exposes only a single real bridge network, created when needed and implemented using modern, rootless-friendly components (`netavark`, `pasta`, `slirp4netns). Networking is thus an explicit capability rather than an always-on service.
+This difference is also visible in networking integration. Docker’s daemon pre-creates multiple conceptual networks regardless of usage, reflecting its assumption of centralized control and privileged execution. Podman, by contrast, exposes only a single real bridge network, created when needed and implemented using modern, rootless-friendly components (`netavark`, `pasta`, `slirp4netns`). Networking is thus an explicit capability rather than an always-on service.
 
 ___
 
 ###### Inside podman's VM
 
-However, there is something we haven't explored yet. Podman can integrate deeper with Linux through systemd services.
+However, there is something we still haven't explored yet. Podman can integrate deeper with Linux through systemd services.
 
 So, since we are running macOS and not linux, we can only generate a systemd service for our container *inside* the podman VM. The Podman VM will run systemd. The structure would take this form:
 
@@ -3899,7 +3899,7 @@ macOS
                 └── containers
 ```
 
-With systemd container integration we can do cool things such as autostart containers, manage container lifecycle and run Podman as a user service. However, we can **not** manage the VM lifecycle itself: that will be handled by `podman machine` on macOS.
+With systemd container integration we can do cool things such as autostart containers, manage container lifecycle and run Podman as a user-level service. However, we can **not** manage the VM lifecycle itself: that will be handled by `podman machine` on macOS.
 
 So, let's give it a go and try to create a systemd service for our container!
 
@@ -3964,26 +3964,26 @@ And just to top it off before advancing:
 
 Here's our container in all of its rootless glory, being a child of our user session. This shows that our Java process is a normal linux process. No daemons running it and no indirection.
 
-Time to generate the service! Let's stop our current container:
+Time to generate the service! Let's stop and delete our current container to start from scratch:
 
 ```bash
 podman stop 0c86600baf0a
 podman rm 0c86600baf0a
 ```
 
-And move inside Podman's VM. Then, let's start our container once manually:
+Now it's time to move inside Podman's VM. Then, let's start our container once manually:
 
 ```bash
 podman run --name springboot -d -p 8081:8080 localhost/springbootmultistage:1.0 java -jar /app-1.0.0.jar
 ```
 
-Let's generate a systemd unit:
+Let's generate a systemd unit for it:
 
 ```bash
 podman generate systemd --name springboot --files --new
 ```
 
-We get a message telling us that this is a deprecated command (and that we should Quadlets instead - note from the authors: we tried and couldn't!), but it also generates us a /container-springboot.service in our current directory:
+We get a message telling us that this is a deprecated command and that we should Quadlets instead (note from the authors: we tried and couldn't!), but it also generates us a `/container-springboot.service` file in our current directory:
 
 ```
 DEPRECATED command:
@@ -3999,13 +3999,13 @@ Let's move the generated file to our user systemd folder:
 mv container-springboot.service ~/.config/systemd/user/springboot.service
 ```
 
-We reload our systemd units:
+Reload our systemd units:
 
 ```bash
 systemctl --user daemon-reload
 ```
 
-and then start it!
+And then start it!
 
 ```bash
 systemctl --user enable --now springboot.service
@@ -4017,7 +4017,7 @@ We get this result:
 Created symlink '/var/home/core/.config/systemd/user/default.target.wants/springboot.service' → '/var/home/core/.config/systemd/user/springboot.service'.
 ```
 
-Promising! Let's check the container status:
+Promising! Let's check the springboot service status:
 
 ```bash
 systemctl --user status springboot.service
@@ -4040,7 +4040,7 @@ systemctl --user status springboot.service
              └─3366 /usr/bin/conmon --api-version 1 -c dafa565cc7bb8f32986e0ac4d7c72a73630d175d697fdb7cba4f7ce8b2cf0a8b -u dafa565cc7bb8f32986e0ac4d7c72a73630d175d697fdb7cba4f7ce8b2cf0a8b -r /usr/bin/crun -b /var/h
 ```
 
-Success!!! Our `springboot.service` is loaded from our user systemd directory and it will start automatically with your user session!
+Success!!! Our `springboot.service` is loaded from our user systemd directory, and it will now start automatically with our user session!
 
 Let's test it!
 
@@ -4054,7 +4054,7 @@ Expectedly, we get no output in http://localhost:8081/employees.
 podman machine start
 ```
 
-Let's check again http://localhost:8081/employees:
+Let's check it again http://localhost:8081/employees:
 
 ```Json
 {"_embedded":{"employeeList":[{"id":1,"firstName":"Bilbo","lastName":"Baggins","role":"burglar","name":"Bilbo Baggins","_links":{"self":{"href":"http://localhost:8081/employees/1"},"employees":{"href":"http://localhost:8081/employees"}}},{"id":2,"firstName":"Frodo","lastName":"Baggins","role":"thief","name":"Frodo Baggins","_links":{"self":{"href":"http://localhost:8081/employees/2"},"employees":{"href":"http://localhost:8081/employees"}}}]},"_links":{"self":{"href":"http://localhost:8081/employees"}}}
@@ -4062,7 +4062,7 @@ Let's check again http://localhost:8081/employees:
 
 Here are our favourite hobbits!
 
-Take that Docker! That is **NATIVE LEVEL** Linux integration!
+Take that Docker, this is **NATIVE LEVEL**, rootless Linux integration!
 
 ___
 
