@@ -1,0 +1,17 @@
+- hosts: all
+  become: yes
+  tasks:
+    - name: Python 3 is installed
+      apt:
+        name: python3
+        state: present
+        update_cache: yes
+
+- hosts: ansible
+  become: yes
+  tasks:
+    - name: Ansible is installed
+      apt:
+        name: ansible
+        state: present
+        update_cache: yes

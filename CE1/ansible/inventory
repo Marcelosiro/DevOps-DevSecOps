@@ -1,1 +1,11 @@
+[ansible]
+ansible_vm ansible_ssh_private_key_file=/vagrant/.vagrant/machines/ansible/vmware_desktop/private_key
 
+[h2]
+h2_vm ansible_ssh_private_key_file=/vagrant/.vagrant/machines/h2/vmware_desktop/private_key
+
+[app]
+app_vm ansible_ssh_private_key_file=/vagrant/.vagrant/machines/app/vmware_desktop/private_key
+
+[all:vars]
+ansible_ssh_common_args='-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'

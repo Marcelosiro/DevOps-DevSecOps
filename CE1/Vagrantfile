@@ -5,6 +5,12 @@ config.vm.define "ansible" do |ansible|
     ansible.vm.box = "bento/ubuntu-24.04"
     ansible.vm.hostname = "ansible"
     ansible.vm.network "private_network", ip: "192.168.56.10"
+
+    ansible.vm.provision "ansible_local" do |ansible_local|
+      ansible_local.playbook = "ansible/ansible_playbook.yml"
+      ansible_local.inventory_path = "ansible/inventory"
+      ansible_local.become = true
+    end
   end
 
   config.vm.define "h2" do |h2|
