@@ -1,28 +1,34 @@
 Vagrant.configure("2") do |config|
-  config.vm.box = "bento/ubuntu-24.04"
+  config.vm.box = "bento/ubuntu-22.04"
 
-config.vm.define "ansible" do |ansible|
-    ansible.vm.box = "bento/ubuntu-24.04"
-    ansible.vm.hostname = "ansible"
-    ansible.vm.network "private_network", ip: "192.168.56.10"
-
-    ansible.vm.provision "ansible_local" do |ansible_local|
-      ansible_local.playbook = "ansible/ansible_playbook.yml"
-      ansible_local.inventory_path = "ansible/inventory"
-      ansible_local.become = true
-    end
-  end
+#   config.vm.synced_folder ".vagrant/machines", "/vagrant/.vagrant/machines"
 
   config.vm.define "h2" do |h2|
-    h2.vm.box = "bento/ubuntu-24.04"
     h2.vm.hostname = "h2"
     h2.vm.network "private_network", ip: "192.168.56.11"
+    h2.vm.network "forwarded_port", guest: 8082, host: 8082
+
   end
 
   config.vm.define "app" do |app|
-    app.vm.box = "bento/ubuntu-24.04"
     app.vm.hostname = "app"
     app.vm.network "private_network", ip: "192.168.56.12"
     app.vm.network "forwarded_port", guest: 8080, host: 8080
+  end
+
+  config.vm.define "ansible" do |ansible|
+    ansible.vm.hostname = "ansible"
+    ansible.vm.network "private_network", ip: "192.168.56.10"
+    ansible.vm.synced_folder ".", "/vagrant"
+
+    ansible.vm.provision "shell", inline: <<-SHELL
+      sudo apt-get update -y
+      sudo apt-get install -y python3 python3-pip ansible
+    SHELL
+
+#     ansible.vm.provision "shell", inline: <<-SHELL
+#       cd /vagrant/ansible
+#       ansible-playbook -i inventory infrastructure.yml
+#     SHELL
   end
 end

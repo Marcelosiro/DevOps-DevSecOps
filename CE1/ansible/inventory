@@ -1,11 +1,12 @@
-[ansible]
-ansible_vm ansible_ssh_private_key_file=/vagrant/.vagrant/machines/ansible/vmware_desktop/private_key
+[h2_vm]
+h2 ansible_host=192.168.56.11 ansible_user=vagrant ansible_ssh_private_key_file=/vagrant/.vagrant/machines/h2/vmware_desktop/private_key
 
-[h2]
-h2_vm ansible_ssh_private_key_file=/vagrant/.vagrant/machines/h2/vmware_desktop/private_key
+[app_vm]
+app ansible_host=192.168.56.12 ansible_user=vagrant ansible_ssh_private_key_file=/vagrant/.vagrant/machines/app/vmware_desktop/private_key
 
-[app]
-app_vm ansible_ssh_private_key_file=/vagrant/.vagrant/machines/app/vmware_desktop/private_key
+[ansible_vm]
+ansible ansible_host=192.168.56.10 ansible_user=vagrant ansible_ssh_private_key_file=/vagrant/.vagrant/machines/ansible/vmware_desktop/private_key
 
 [all:vars]
 ansible_ssh_common_args='-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null'
+ansible_python_interpreter=/usr/bin/python3
