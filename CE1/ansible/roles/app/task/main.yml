@@ -1,0 +1,5 @@
+---
+- name: Copy WAR to Tomcat
+  copy:
+    src: /home/vagrant/tut-basic-gradle/build/libs/basic-gradle-0.0.1-SNAPSHOT.war
+    dest: /var/lib/tomcat9/webapps/basic-gradle.war

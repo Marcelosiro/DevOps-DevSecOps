@@ -1,0 +1,29 @@
+- name: Clone Gradle project
+  git:
+    repo: https://bitbucket.org/pssmatos/tut-basic-gradle.git
+    dest: /home/vagrant/tut-basic-gradle
+    force: yes
+    update: yes
+    version: master
+
+- name: Ensure Gradle wrapper is executable
+  file:
+    path: /home/vagrant/tut-basic-gradle/gradlew
+    mode: '0755'
+    state: file
+
+- name: Ensure Gradle project folder is owned by vagrant
+  file:
+    path: /home/vagrant/tut-basic-gradle
+    state: directory
+    owner: vagrant
+    group: vagrant
+    recurse: yes
+
+- name: Build Gradle project
+  command: ./gradlew clean build
+  args:
+    chdir: /home/vagrant/tut-basic-gradle
+  become: no
+  environment:
+    JAVA_HOME: /usr/lib/jvm/java-11-openjdk-arm64

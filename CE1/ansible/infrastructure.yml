@@ -1,0 +1,20 @@
+
+- hosts: ansible_vm
+  become: yes
+  roles:
+    - java
+    - git
+    - clone_gradle
+
+- hosts: app_vm
+  become: yes
+  roles:
+    - java
+    - tomcat
+    - app
+
+- hosts: h2_vm
+  become: yes
+  roles:
+    - java
+    - h2
