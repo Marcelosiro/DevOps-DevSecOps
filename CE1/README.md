@@ -299,3 +299,196 @@ The `git` module handles both the initial clone and subsequent pulls on re-runs 
 ```
 /home/vagrant/tut-basic-gradle/build/libs/tut-basic-gradle-0.0.1-SNAPSHOT.war
 ```
+
+---
+
+## Step 5: Role — `h2`
+
+This role sets up the H2 database on the `h2` VM. It downloads the H2 JAR, creates a **systemd service** to run it in server mode (TCP + Web console), and starts it. Running H2 as a service ensures it restarts automatically if the VM reboots.
+
+**`ansible/roles/h2/tasks/main.yml`:**
+
+```yaml
+---
+- name: Create H2 installation directory
+  file:
+    path: /opt/h2
+    state: directory
+    owner: vagrant
+    group: vagrant
+    mode: "0755"
+  become: yes
+
+- name: Download H2 JAR from Maven Central
+  get_url:
+    url: "https://repo1.maven.org/maven2/com/h2database/h2/2.2.224/h2-2.2.224.jar"
+    dest: /opt/h2/h2.jar
+    mode: "0644"
+  become: yes
+
+- name: Deploy H2 systemd service file
+  template:
+    src: h2.service.j2
+    dest: /etc/systemd/system/h2.service
+    mode: "0644"
+  become: yes
+  notify: Restart H2
+
+- name: Enable and start H2 service
+  systemd:
+    name: h2
+    enabled: yes
+    state: started
+    daemon_reload: yes
+  become: yes
+```
+
+The `get_url` module only downloads if the file is not already present. The `template` module renders the Jinja2 service file and copies it to the systemd path. If the service file changes, the `Restart H2` handler fires.
+
+**`ansible/roles/h2/templates/h2.service.j2`:**
+
+```ini
+[Unit]
+Description=H2 Database Server
+After=network.target
+
+[Service]
+User=vagrant
+ExecStart=/usr/bin/java -cp /opt/h2/h2.jar org.h2.tools.Server \
+    -tcp -tcpAllowOthers -tcpPort 9092 \
+    -web -webAllowOthers -webPort 8082 \
+    -ifNotExists
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
+```
+
+- `-tcp -tcpAllowOthers -tcpPort 9092` — starts the TCP server; the Spring Boot app connects via JDBC on this port
+- `-web -webAllowOthers -webPort 8082` — starts the web console, accessible from the host browser
+- `-ifNotExists` — creates the database automatically on first connection
+
+**`ansible/roles/h2/handlers/main.yml`:**
+
+```yaml
+---
+- name: Restart H2
+  systemd:
+    name: h2
+    state: restarted
+  become: yes
+```
+
+Handlers only run when notified. H2 is only restarted when the service file actually changes.
+
+---
+
+## Step 6: Role — `tomcat`
+
+This role installs Tomcat 10 on the `app` VM and ensures it is running.
+
+**`ansible/roles/tomcat/tasks/main.yml`:**
+
+```yaml
+---
+- name: Install Tomcat 10
+  apt:
+    name: tomcat10
+    state: present
+  become: yes
+
+- name: Ensure Tomcat service is enabled and started
+  systemd:
+    name: tomcat10
+    enabled: yes
+    state: started
+  become: yes
+```
+
+**`ansible/roles/tomcat/handlers/main.yml`:**
+
+```yaml
+---
+- name: Restart Tomcat
+  systemd:
+    name: tomcat10
+    state: restarted
+  become: yes
+```
+
+---
+
+## Step 7: Role — `app`
+
+This role copies the WAR file from the `ansible` VM into Tomcat's webapps directory on the `app` VM. Tomcat automatically detects and deploys the WAR.
+
+**`ansible/roles/app/tasks/main.yml`:**
+
+```yaml
+---
+- name: Copy WAR file to Tomcat webapps
+  copy:
+    src: /home/vagrant/tut-basic-gradle/build/libs/tut-basic-gradle-0.0.1-SNAPSHOT.war
+    dest: /var/lib/tomcat10/webapps/tut-basic-gradle.war
+    owner: tomcat
+    group: tomcat
+    mode: "0644"
+  become: yes
+  notify: Restart Tomcat
+```
+
+The `copy` module computes a checksum of source and destination. If the files are identical, the task is skipped — making this idempotent. The `src` path here is on the **control node** (the `ansible` VM); Ansible transfers the file to the `app` VM automatically over SSH.
+
+> Note: Confirm the exact WAR filename by checking `tut-basic-gradle/build/libs/` after the build step runs.
+
+---
+
+## Step 8: Playbooks
+
+### `site.yml` — Main entry point
+
+This is the only file you need to run. It first prepares the `ansible` VM locally (clone + build), then delegates to the two dedicated playbooks.
+
+**`ansible/site.yml`:**
+
+```yaml
+---
+- name: Prepare ansible control node
+  hosts: localhost
+  connection: local
+  roles:
+    - git
+    - clone_gradle
+
+- import_playbook: playbook_h2.yml
+- import_playbook: playbook_app.yml
+```
+
+### `playbook_h2.yml`
+
+**`ansible/playbook_h2.yml`:**
+
+```yaml
+---
+- name: Provision H2 database server
+  hosts: h2
+  roles:
+    - java
+    - h2
+```
+
+### `playbook_app.yml`
+
+**`ansible/playbook_app.yml`:**
+
+```yaml
+---
+- name: Provision application server
+  hosts: app
+  roles:
+    - java
+    - tomcat
+    - app
+```
+
+---
