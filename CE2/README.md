@@ -404,3 +404,234 @@ After the build, the test results are visible directly in the Jenkins interface:
 ![Test results detail](report_images/tests2.jpg)
 
 <hr style="height:2px; background-color:navajowhite;">
+
+# Part 3 — Pipeline for tut-basic-gradle (Spring Boot)
+
+This second pipeline builds the Spring Boot application used in CE1, extends it with Javadoc generation, and adds a final stage that builds a Docker image and pushes it to Docker Hub.
+
+Because this pipeline needs to run Docker commands from inside Jenkins (to build and push images), a **Docker-in-Docker** setup is required.
+
+---
+
+## Step 1: Set up Docker-in-Docker for Jenkins
+
+The Docker-in-Docker setup requires three components: a dedicated Docker network, a `dind` (Docker-in-Docker) container, and a Jenkins container that is connected to it.
+
+**Create the network:**
+
+```bash
+docker network create jenkins
+```
+
+**Start the Docker-in-Docker container:**
+
+```bash
+docker run \
+  --name jenkins-docker \
+  --rm \
+  --detach \
+  --privileged \
+  --network jenkins \
+  --network-alias docker \
+  --env DOCKER_TLS_CERTDIR=/certs \
+  --volume jenkins-docker-certs:/certs/client \
+  --volume jenkins-data:/var/jenkins_home \
+  --publish 2376:2376 \
+  docker:dind \
+  --storage-driver overlay2
+```
+
+**Build and start the Jenkins container connected to the Docker daemon:**
+
+```bash
+docker build -t myjenkins-blueocean .
+```
+
+```bash
+docker run -d \
+  --name jenkins-blueocean \
+  --network jenkins \
+  -e DOCKER_HOST=tcp://docker:2376 \
+  -e DOCKER_CERT_PATH=/certs/client \
+  -e DOCKER_TLS_VERIFY=1 \
+  -p 8084:8080 \
+  -v jenkins-data:/var/jenkins_home \
+  -v jenkins-docker-certs:/certs/client:ro \
+  myjenkins-blueocean
+```
+
+Access this new Jenkins instance at `http://localhost:8084`. Retrieve the initial password and complete the setup as before:
+
+```bash
+docker exec jenkins-blueocean cat /var/jenkins_home/secrets/initialAdminPassword
+```
+
+---
+
+## Step 2: Configure JDK and Gradle tools in Jenkins
+
+The Spring Boot project requires JDK 11 and Gradle 7. These must be registered in Jenkins before the pipeline can reference them.
+
+Go to **Manage Jenkins → Tools → JDK installations** and add a JDK named exactly `jdk11`:
+
+![JDK configuration in Jenkins](report_images/jdk11.jpg)
+
+The name in Jenkins must match the name used in the Jenkinsfile's `tools` block:
+
+```groovy
+tools {
+    jdk 'jdk11'
+    gradle 'gradle7'
+}
+```
+
+With **Install automatically** enabled, Jenkins will download and install the JDK itself using the download URL provided.
+
+---
+
+## Step 3: Add Docker Hub credentials
+
+To push the Docker image, Jenkins needs credentials for Docker Hub. Add them in **Manage Jenkins → Credentials** using the same steps as for GitHub. Set the ID to `dockerhub` — this is what the Jenkinsfile will reference.
+
+---
+
+## Step 4: Create the Dockerfile
+
+A `Dockerfile` must be created inside the `tut-basic-gradle` project directory. It defines the Docker image that will be built and pushed by the pipeline.
+
+```dockerfile
+FROM tomcat:9.0-jdk11-temurin
+COPY build/libs/*.war /usr/local/tomcat/webapps/ROOT.war
+EXPOSE 8080
+CMD ["catalina.sh", "run"]
+```
+
+- `FROM tomcat:9.0-jdk11-temurin` — uses an official Tomcat 9 image with OpenJDK 11, compatible with the project
+- `COPY build/libs/*.war /usr/local/tomcat/webapps/ROOT.war` — copies the WAR file built by Gradle into Tomcat's deployment directory, renaming it to `ROOT.war` so the app is accessible at the root path `/`
+- `EXPOSE 8080` — documents the port that Tomcat listens on
+- `CMD ["catalina.sh", "run"]` — starts Tomcat in the foreground, which is required for proper Docker container lifecycle management
+
+The complete build-to-deployment flow looks like this:
+
+```
+Source Code
+    │
+    ▼
+Jenkins Pipeline
+  - Checkout
+  - Assemble (Gradle)
+  - Test
+  - Javadoc
+    │
+    ▼
+WAR Artifact (build/libs/*.war)
+    │
+    ▼
+Docker Build
+  - Base: Tomcat + JDK 11
+  - Copy ROOT.war
+    │
+    ▼
+Docker Image (your-username/basic-app:latest)
+    │
+    ▼
+Docker Hub (pushed and available remotely)
+```
+
+---
+
+## Step 5: Full Jenkinsfile with Docker image publishing
+
+The complete Jenkinsfile for the Spring Boot pipeline includes all six required stages:
+
+```groovy
+pipeline {
+    agent any
+
+    tools {
+        jdk 'jdk11'
+        gradle 'gradle7'
+    }
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                echo 'Cloning the repository ...'
+                git url: 'https://github.com/<your-username>/<your-repo>.git',
+                        branch: 'main',
+                        credentialsId: 'github-credentials'
+            }
+        }
+
+        stage('Assemble') {
+            steps {
+                echo 'Assembling...'
+                dir('tut-basic-gradle') {
+                    sh 'gradle clean assemble'
+                }
+            }
+        }
+
+        stage('Test') {
+            steps {
+                echo 'Running tests...'
+                dir('tut-basic-gradle') {
+                    sh './gradlew test'
+                    junit 'build/test-results/test/*.xml'
+                }
+            }
+        }
+
+        stage('Javadoc') {
+            steps {
+                echo 'Generating Javadoc...'
+                dir('tut-basic-gradle') {
+                    sh './gradlew javadoc'
+                }
+            }
+        }
+
+        stage('Archive') {
+            steps {
+                echo 'Archiving artifacts...'
+                archiveArtifacts artifacts: 'tut-basic-gradle/build/libs/*.war'
+            }
+        }
+
+        stage('Publish Image') {
+            steps {
+                echo 'Building and pushing Docker image...'
+                dir('tut-basic-gradle') {
+                    script {
+                        def imageName = "<your-dockerhub-username>/basic-app"
+                        def tag = "latest"
+
+                        sh """
+                        docker build -t ${imageName}:${tag} .
+                        """
+
+                        withCredentials([usernamePassword(credentialsId: 'dockerhub', usernameVariable: 'USER', passwordVariable: 'PASS')]) {
+                            sh """
+                            echo $PASS | docker login -u $USER --password-stdin
+                            docker push ${imageName}:${tag}
+                            """
+                        }
+                    }
+                }
+            }
+        }
+
+    }
+}
+```
+
+A few important details about the `Publish Image` stage:
+
+- `dir('tut-basic-gradle')` — changes into the project directory where the Dockerfile is located
+- `docker build` — builds the image using the Dockerfile created in Step 4
+- `withCredentials` — injects the Docker Hub username and password as environment variables, so they are never written in plain text in the Jenkinsfile
+- `docker login --password-stdin` — authenticates securely without exposing the password in the process list
+- `docker push` — pushes the image to Docker Hub, making it available for deployment
+
+<hr style="height:2px; background-color:navajowhite;">
