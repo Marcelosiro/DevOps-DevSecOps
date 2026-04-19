@@ -12,22 +12,10 @@ pipeline {
             }
         }
 
-        stage('Assemble') {
+        stage('Build') {
             steps {
-                echo 'Assembling...'
-                sh './gradlew clean assemble'
-            }
-        }
-
-	stage('Test') {
-            steps {
-                echo 'Running tests...'
-                sh './gradlew test'
-            }
-            post {
-                always {
-                    junit 'build/test-results/test/*.xml'
-                }
+                echo 'Building...'
+                sh './gradlew clean build'
             }
         }
 
@@ -39,4 +27,33 @@ pipeline {
         }
 
     }
-}
+}pipeline {
+     agent any
+
+     stages {
+
+         stage('Checkout') {
+             steps {
+                 echo 'Cloning the repository ...'
+                 git url: 'https://bitbucket.org/dev_sec_ops-25-26-1251987/gradle_basic_demo.git',
+                         branch: 'master',
+                         credentialsId: 'bitbucket'
+             }
+         }
+
+         stage('Build') {
+             steps {
+                 echo 'Building...'
+                 sh './gradlew clean build'
+             }
+         }
+
+         stage('Archiving') {
+             steps {
+                 echo 'Archiving...'
+                 archiveArtifacts artifacts: 'build/libs/*.jar'
+             }
+         }
+
+     }
+ }
