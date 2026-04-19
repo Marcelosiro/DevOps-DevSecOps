@@ -160,3 +160,247 @@ Jenkins is now ready to use:
 ![Jenkins dashboard](report_images/5-unlock_Jenkins.jpg)
 
 <hr style="height:2px; background-color:navajowhite;">
+
+# Part 2 — Pipeline for gradle\_basic\_demo
+
+## Step 1: Fork and prepare the repository
+
+The `gradle_basic_demo` project is hosted publicly on Bitbucket. To work independently with a private copy, the repository was forked:
+
+![Fork the repository](report_images/fork.jpg)
+
+After forking, clone the repository locally:
+
+```bash
+git clone https://bitbucket.org/<your-workspace>/gradle_basic_demo.git
+```
+
+Since the fork is private, Jenkins will need credentials to access it. This is configured in a later step.
+
+---
+
+## Step 2: Create a Jenkins job and write the first pipeline
+
+Before committing a Jenkinsfile to the repository, it is useful to test the pipeline script directly in the Jenkins UI. This gives immediate feedback without requiring a commit for each change.
+
+In the Jenkins dashboard, click **New Item**, enter the name `gradle-basic-demo`, and select **Pipeline**:
+
+![Create new Jenkins item](report_images/6-Jenkins_new_item.jpg)
+
+On the configuration page, scroll to the **Pipeline** section and set the definition to **Pipeline script**:
+
+![Configure pipeline script](report_images/7-Jenkins_PipelineScript.jpg)
+
+Enter the following script. This is the initial version of the pipeline — it checks out the code, builds it, and archives the result:
+
+```groovy
+pipeline {
+    agent any
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                echo 'Cloning the repository ...'
+                git url: 'https://bitbucket.org/<your-workspace>/gradle_basic_demo.git',
+                        branch: 'master',
+                        credentialsId: 'bitbucket'
+            }
+        }
+
+        stage('Assemble') {
+            steps {
+                echo 'Assembling...'
+                sh './gradlew clean assemble'
+            }
+        }
+
+        stage('Archive') {
+            steps {
+                echo 'Archiving...'
+                archiveArtifacts artifacts: 'build/libs/*.jar'
+            }
+        }
+
+    }
+}
+```
+
+> Note: `./gradlew assemble` is used instead of `./gradlew build` because `build` also runs tests. The exercise requires tests to be a separate, dedicated stage.
+
+Click **Save**, then click **Build Now** to run the pipeline:
+
+![Build Now](report_images/8-Jenkins_build.jpg)
+
+Jenkins will display the Stage View and allow you to inspect the **Console Output** for each build:
+
+![Console output](report_images/9-Jenkins_console_output.jpg)
+
+---
+
+## Step 3: Move to a Jenkinsfile in the repository
+
+Once the pipeline is working in the UI, the script is moved to a `Jenkinsfile` inside the repository. This is the core principle of Pipeline as Code — the build definition lives with the source code.
+
+Create the file at:
+
+```
+CE2/gradle-basic-demo/Jenkinsfile
+```
+
+The contents are the same as the script written in Step 2.
+
+---
+
+## Step 4: Configure GitHub credentials in Jenkins
+
+Since the repository is private, Jenkins needs credentials to clone it. A **Personal Access Token** is used instead of a password.
+
+To generate a token on GitHub:
+1. Go to **Settings → Developer Settings → Personal Access Tokens → Tokens (classic)**
+2. Click **Generate new token**
+3. Select the `repo` scope
+4. Copy the token
+
+In Jenkins, go to **Manage Jenkins → Credentials**:
+
+![Credentials page](report_images/10_credentials.jpg)
+
+Click **Add Credentials** and fill in the username and the token as the password:
+
+![Add credentials form](report_images/11_credentials.jpg)
+
+The **ID** field (e.g. `github-credentials`) is what you will reference in the Jenkinsfile to tell Jenkins which credentials to use.
+
+---
+
+## Step 5: Add unit tests to the project
+
+The `Test` stage requires unit tests to exist in the project. The test framework needs to be configured in `build.gradle` first.
+
+Add JUnit 5 as a test dependency and enable the JUnit platform:
+
+```groovy
+dependencies {
+    implementation group: 'org.apache.logging.log4j', name: 'log4j-api', version: '2.11.2'
+    implementation group: 'org.apache.logging.log4j', name: 'log4j-core', version: '2.11.2'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.9.0'
+}
+
+test {
+    useJUnitPlatform()
+}
+```
+
+Create the test directory structure:
+
+```
+src/
+├── main/java/basic_demo/
+│   └── App.java
+└── test/java/basic_demo/
+    └── AppTest.java
+```
+
+Add a simple test that validates the `getGreeting()` method:
+
+```java
+package basic_demo;
+
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+public class AppTest {
+    @Test
+    void getGreeting_shouldReturnExpectedMessage() {
+        App app = new App();
+        String result = app.getGreeting();
+        assertEquals("\nWelcome to \"Multi-User Chat Application\"!\n", result);
+    }
+}
+```
+
+Run the tests locally to confirm they pass before committing:
+
+```bash
+./gradlew test
+```
+
+Gradle produces XML test result files at `build/test-results/test/`. These can be previewed in a browser:
+
+![Test results in browser](report_images/testbrowser.jpg)
+
+The `junit` step in Jenkins reads these XML files and publishes the results in the pipeline view.
+
+---
+
+## Step 6: Final Jenkinsfile and pipeline from SCM
+
+With tests working, update the Jenkinsfile to include the `Test` stage with result publishing:
+
+```groovy
+pipeline {
+    agent any
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                echo 'Cloning the repository ...'
+                git url: 'https://bitbucket.org/<your-workspace>/gradle_basic_demo.git',
+                        branch: 'master',
+                        credentialsId: 'bitbucket'
+            }
+        }
+
+        stage('Assemble') {
+            steps {
+                echo 'Assembling...'
+                sh './gradlew clean assemble'
+            }
+        }
+
+        stage('Test') {
+            steps {
+                echo 'Running tests...'
+                sh './gradlew test'
+            }
+            post {
+                always {
+                    junit 'build/test-results/test/*.xml'
+                }
+            }
+        }
+
+        stage('Archive') {
+            steps {
+                echo 'Archiving...'
+                archiveArtifacts artifacts: 'build/libs/*.jar'
+            }
+        }
+
+    }
+}
+```
+
+The `post { always { ... } }` block ensures that test results are always published in Jenkins, even if some tests fail. This is important for visibility — you want to see which tests failed, not just that the pipeline failed.
+
+Commit and push the Jenkinsfile to the repository.
+
+Now create a new Jenkins job that reads the pipeline from the repository instead of using an inline script. In the job configuration, set the definition to **Pipeline script from SCM**, select **Git**, enter the repository URL and credentials, and set the **Script Path** to `CE2/gradle-basic-demo/Jenkinsfile`:
+
+![Pipeline from SCM configuration](report_images/12_SCM.jpg)
+
+![Script path field](report_images/13_SCM.jpg)
+
+Save and click **Build Now**. The pipeline will run from the Jenkinsfile in the repository:
+
+![Successful build from SCM](report_images/14_SCM.jpg)
+
+After the build, the test results are visible directly in the Jenkins interface:
+
+![Test results in Jenkins](report_images/tests1.jpg)
+
+![Test results detail](report_images/tests2.jpg)
+
+<hr style="height:2px; background-color:navajowhite;">
