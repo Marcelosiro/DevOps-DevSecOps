@@ -492,3 +492,124 @@ This is the only file you need to run. It first prepares the `ansible` VM locall
 ```
 
 ---
+
+## Step 9: Running Everything
+
+### 1. Start all three VMs
+
+From the `CE1/` directory on the **host machine**:
+
+```bash
+vagrant up
+```
+
+The `ansible` VM installs Ansible automatically via its inline shell provisioner. The `h2` and `app` VMs start as plain Ubuntu machines, waiting for Ansible to configure them.
+
+Verify all VMs are running:
+
+```bash
+vagrant status
+```
+
+Expected output:
+
+```
+Current machine states:
+
+ansible                   running (vmware_desktop)
+h2                        running (vmware_desktop)
+app                       running (vmware_desktop)
+```
+
+### 2. SSH into the ansible VM
+
+```bash
+vagrant ssh ansible
+```
+
+### 3. Move to the ansible directory
+
+```bash
+cd /home/vagrant/ansible
+```
+
+### 4. Run the main playbook
+
+```bash
+ansible-playbook -i hosts site.yml
+```
+
+Ansible will:
+1. Clone `tut-basic-gradle` from Bitbucket and build the WAR on this VM
+2. SSH into `h2`: install Java, download H2, create a systemd service, start H2
+3. SSH into `app`: install Java, install Tomcat, copy and deploy the WAR
+
+The first run may take a few minutes due to package downloads and the Gradle build.
+
+### 5. Verify idempotence
+
+Run the playbook again with no changes:
+
+```bash
+ansible-playbook -i hosts site.yml
+```
+
+All tasks should show `ok` or `skipped`. No task should show `changed` or `failed`. This confirms the playbooks are idempotent as required by the exercise.
+
+<hr style="height:2px; background-color:navajowhite;">
+
+# Validation
+
+After a successful playbook run, verify each requirement from the **host machine's browser**.
+
+### Tomcat is accessible
+
+Open: [http://localhost:8080](http://localhost:8080)
+
+The Tomcat default page should load. To access the deployed application:
+
+```
+http://localhost:8080/tut-basic-gradle
+```
+
+### H2 Web Console is accessible
+
+Open: [http://localhost:8082](http://localhost:8082)
+
+The H2 login page should load. Use these connection settings:
+
+| Field | Value |
+|---|---|
+| Driver Class | `org.h2.Driver` |
+| JDBC URL | `jdbc:h2:tcp://192.168.56.11:9092/test` |
+| User Name | `sa` |
+| Password | *(leave blank)* |
+
+Click **Connect**. If successful, you will see the H2 console where you can run SQL queries and add employees to the database.
+
+### Application connects to H2
+
+Navigate to the application URL. If the Spring Boot app is correctly configured with the JDBC URL pointing to `192.168.56.11:9092`, the employee list page will load data from the `h2` VM.
+
+### Idempotence check
+
+```bash
+# Inside the ansible VM
+ansible-playbook -i hosts site.yml
+```
+
+Expected result: all tasks show `ok` or `skipped`, with `0 failed` and `0 unreachable`.
+
+<hr style="height:2px; background-color:navajowhite;">
+
+# Summary
+
+With this CE1 implementation we:
+
+- Used the Vagrantfile from the lecture as the architectural base with three VMs: `ansible`, `h2`, and `app`
+- Replaced all inline shell provisioning with structured Ansible roles and playbooks
+- Used appropriate Ansible modules for each task: `apt`, `git`, `get_url`, `file`, `copy`, `template`, `systemd`
+- Ran H2 as a managed `systemd` service on the `h2` VM, accessible via TCP on port 9092 and web console on port 8082
+- Automated the full pipeline: clone project on `ansible` → build WAR → deploy to Tomcat on `app` → connect to H2 on `h2`
+- Ensured idempotence across all roles: re-running the playbooks produces no errors and no unintended changes
+- Separated responsibilities across six roles (`java`, `git`, `clone_gradle`, `h2`, `tomcat`, `app`) for clarity and reusability
