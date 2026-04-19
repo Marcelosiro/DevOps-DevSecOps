@@ -635,3 +635,58 @@ A few important details about the `Publish Image` stage:
 - `docker push` — pushes the image to Docker Hub, making it available for deployment
 
 <hr style="height:2px; background-color:navajowhite;">
+
+# Validation
+
+After running both pipelines, verify the following:
+
+### Pipeline 1 — gradle_basic_demo
+
+The Stage View should show all stages green. Jenkins uses weather icons to summarise pipeline health at a glance:
+
+- ☀️ Sunny — all recent builds passed
+- 🌤️ Partly sunny — some tests failed recently  
+- 🌧️ Rainy — recent builds have been failing
+
+![Sunny build status](report_images/sunny.jpg)
+
+### Pipeline 2 — Spring Boot
+
+The Docker image should appear in Docker Hub after a successful build:
+
+![Docker Hub published image](report_images/dockerhub.jpg)
+
+You can also pull and run the image locally to confirm it works:
+
+```bash
+docker pull <your-dockerhub-username>/basic-app:latest
+docker run -p 8080:8080 <your-dockerhub-username>/basic-app:latest
+```
+
+Then open `http://localhost:8080` to verify the application is running inside the container.
+
+### Tag the repository
+
+At the end of the exercise, tag the repository with `CE2`:
+
+```bash
+git tag CE2
+git push origin CE2
+```
+
+<hr style="height:2px; background-color:navajowhite;">
+
+# Summary
+
+With this CE2 implementation we:
+
+- Installed Jenkins using Docker and configured it for use with a private GitHub repository
+- Built a first pipeline for `gradle_basic_demo` with Checkout, Assemble, Test, and Archive stages
+- Moved the pipeline to a `Jenkinsfile` in the repository, applying the Pipeline as Code principle
+- Added unit tests to the project using JUnit 5 and configured Gradle to discover and run them
+- Published test results directly in Jenkins using the `junit` step
+- Set up Docker-in-Docker to allow the Jenkins container to build and push Docker images
+- Built a complete six-stage pipeline for the Spring Boot application, including Javadoc generation and Docker image publishing
+- Created a `Dockerfile` based on Tomcat to containerise the Spring Boot WAR
+- Pushed the final Docker image to Docker Hub using credentials stored securely in Jenkins
+- Tagged the repository with `CE2` to mark the completion of the exercise
