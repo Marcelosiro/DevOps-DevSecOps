@@ -199,3 +199,103 @@ Then create each file as described below.
 
 <hr style="height:2px; background-color:navajowhite;">
 
+# Implementation
+
+## Step 1: Inventory
+
+The inventory file tells Ansible which hosts to manage and how to connect to them. All VMs use the standard Vagrant SSH key and the `vagrant` user.
+
+**`ansible/hosts`:**
+
+```ini
+[h2]
+192.168.56.11 ansible_user=vagrant ansible_ssh_private_key_file=~/.vagrant.d/insecure_private_key ansible_ssh_common_args='-o StrictHostKeyChecking=no'
+
+[app]
+192.168.56.12 ansible_user=vagrant ansible_ssh_private_key_file=~/.vagrant.d/insecure_private_key ansible_ssh_common_args='-o StrictHostKeyChecking=no'
+```
+
+- `ansible_user=vagrant` — the default user created in all Vagrant boxes
+- `ansible_ssh_private_key_file` — the shared insecure Vagrant key, which works for all VMs
+- `StrictHostKeyChecking=no` — prevents SSH from prompting to accept the host fingerprint during automated runs
+
+---
+
+## Step 2: Role — `java`
+
+This role installs OpenJDK 17, required on both the `h2` and `app` VMs.
+
+**`ansible/roles/java/tasks/main.yml`:**
+
+```yaml
+---
+- name: Update apt cache
+  apt:
+    update_cache: yes
+  become: yes
+
+- name: Install OpenJDK 17
+  apt:
+    name: openjdk-17-jdk
+    state: present
+  become: yes
+```
+
+`state: present` makes this idempotent — if Java is already installed, Ansible skips it.
+
+---
+
+## Step 3: Role — `git`
+
+This role installs Git on the `ansible` control node so it can clone the Gradle project.
+
+**`ansible/roles/git/tasks/main.yml`:**
+
+```yaml
+---
+- name: Update apt cache
+  apt:
+    update_cache: yes
+  become: yes
+
+- name: Install Git
+  apt:
+    name: git
+    state: present
+  become: yes
+```
+
+---
+
+## Step 4: Role — `clone_gradle`
+
+This role runs locally on the `ansible` VM. It clones the `tut-basic-gradle` project from Bitbucket and builds it with Gradle, producing the WAR file that will be deployed to Tomcat.
+
+**`ansible/roles/clone_gradle/tasks/main.yml`:**
+
+```yaml
+---
+- name: Clone tut-basic-gradle repository
+  git:
+    repo: "https://bitbucket.org/pssmatos/tut-basic-gradle.git"
+    dest: /home/vagrant/tut-basic-gradle
+    update: yes
+  become: no
+
+- name: Make gradlew executable
+  file:
+    path: /home/vagrant/tut-basic-gradle/gradlew
+    mode: "0755"
+
+- name: Build the Gradle project (produces WAR)
+  command: ./gradlew build
+  args:
+    chdir: /home/vagrant/tut-basic-gradle
+  become: no
+```
+
+The `git` module handles both the initial clone and subsequent pulls on re-runs (`update: yes`). After the build, the WAR file is available at:
+
+```
+/home/vagrant/tut-basic-gradle/build/libs/tut-basic-gradle-0.0.1-SNAPSHOT.war
+```
