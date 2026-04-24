@@ -21,6 +21,20 @@ pipeline {
             }
         }
 
+        stage('Test') {
+            steps {
+                echo 'Running tests...'
+                dir('CE2/gradle-basic-demo') {
+                    sh './gradlew test'
+                }
+            }
+            post {
+                always {
+                    junit 'CE2/gradle-basic-demo/build/test-results/test/*.xml'
+                }
+            }
+        }
+
         stage('Archive') {
             steps {
                 echo 'Archiving...'
