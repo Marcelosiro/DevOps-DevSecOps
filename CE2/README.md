@@ -7,7 +7,7 @@ Author: Marcelo Rocha
 
 # Overview
 
-This technical report documents the implementation of CE2, focused on **CI/CD Pipelines with Jenkins**. The goal is to create two automated pipelines using Jenkins: one for the `gradle_basic_demo` project and another for the `tut-basic-gradle` Spring Boot application.
+This technical report documents the implementation of CE2, focused on **CI/CD (Continuous Integration / Continuous Delivery) Pipelines with Jenkins**. The goal is to create two automated pipelines using Jenkins: one for the `gradle_basic_demo` project and another for the `tut-basic-gradle` Spring Boot application.
 
 The exercise covers the full CI/CD lifecycle: installing Jenkins, writing Jenkinsfiles, running tests, publishing reports, and pushing Docker images to Docker Hub.
 
@@ -22,20 +22,20 @@ This document is structured as a tutorial. Each section explains what was done, 
 - [Overview](#overview)
 - [Before Everything — What is Jenkins?](#before-everything--what-is-jenkins)
 - [Project Structure](#project-structure)
-- [Part 1 — Installing Jenkins](#part-1--installing-jenkins)
+- [Part 1 — Installing Jenkins with Docker-in-Docker](#part-1--installing-jenkins-with-docker-in-docker)
 - [Part 2 — Pipeline for gradle\_basic\_demo](#part-2--pipeline-for-gradle_basic_demo)
-  - [Step 1: Fork and prepare the repository](#step-1-fork-and-prepare-the-repository)
-  - [Step 2: Create a Jenkins job and write the first pipeline](#step-2-create-a-jenkins-job-and-write-the-first-pipeline)
-  - [Step 3: Move to a Jenkinsfile in the repository](#step-3-move-to-a-jenkinsfile-in-the-repository)
-  - [Step 4: Configure GitHub credentials in Jenkins](#step-4-configure-github-credentials-in-jenkins)
-  - [Step 5: Add unit tests to the project](#step-5-add-unit-tests-to-the-project)
-  - [Step 6: Final Jenkinsfile and pipeline from SCM](#step-6-final-jenkinsfile-and-pipeline-from-scm)
+    - [Step 1: Fork the repository to Bitbucket](#step-1-fork-the-repository-to-bitbucket)
+    - [Step 2: Configure credentials in Jenkins](#step-2-configure-credentials-in-jenkins)
+    - [Step 3: Add unit tests to the project](#step-3-add-unit-tests-to-the-project)
+    - [Step 4: Update Gradle wrapper for Java 21 compatibility](#step-4-update-gradle-wrapper-for-java-21-compatibility)
+    - [Step 5: Create the Jenkinsfile](#step-5-create-the-jenkinsfile)
+    - [Step 6: Create the Jenkins job from SCM](#step-6-create-the-jenkins-job-from-scm)
 - [Part 3 — Pipeline for tut-basic-gradle (Spring Boot)](#part-3--pipeline-for-tut-basic-gradle-spring-boot)
-  - [Step 1: Set up Docker-in-Docker for Jenkins](#step-1-set-up-docker-in-docker-for-jenkins)
-  - [Step 2: Configure JDK and Gradle tools in Jenkins](#step-2-configure-jdk-and-gradle-tools-in-jenkins)
-  - [Step 3: Add Docker Hub credentials](#step-3-add-docker-hub-credentials)
-  - [Step 4: Create the Dockerfile](#step-4-create-the-dockerfile)
-  - [Step 5: Full Jenkinsfile with Docker image publishing](#step-5-full-jenkinsfile-with-docker-image-publishing)
+    - [Step 1: Clone the project and fix compatibility issues](#step-1-clone-the-project-and-fix-compatibility-issues)
+    - [Step 2: Create the Dockerfile](#step-2-create-the-dockerfile)
+    - [Step 3: Add Docker Hub credentials](#step-3-add-docker-hub-credentials)
+    - [Step 4: Create the Jenkinsfile](#step-4-create-the-jenkinsfile)
+    - [Step 5: Create the Jenkins job and run the pipeline](#step-5-create-the-jenkins-job-and-run-the-pipeline)
 - [Validation](#validation)
 - [Summary](#summary)
 
@@ -43,38 +43,28 @@ This document is structured as a tutorial. Each section explains what was done, 
 
 # Before Everything — What is Jenkins?
 
-Jenkins is an open-source automation server written in Java. It is the most widely used tool for Continuous Integration and is the foundation of many CI/CD workflows. It connects to a source code repository, detects changes, and automatically runs a defined sequence of steps — compiling, testing, packaging, and deploying.
+Jenkins is an open-source automation server written in Java. It is the most widely used tool for CI (Continuous Integration) and is the foundation of many CI/CD workflows. It connects to a source code repository, detects changes, and automatically runs a defined sequence of steps — compiling, testing, packaging, and deploying.
 
-The key idea is **Pipeline as Code**: instead of configuring build steps through a GUI, everything is defined in a file called `Jenkinsfile` that lives inside the repository alongside the application code. This way, the build process itself is version-controlled, reviewable, and reproducible.
+The key idea is **Pipeline as Code**: instead of configuring build steps through a GUI (Graphical User Interface), everything is defined in a file called `Jenkinsfile` that lives inside the repository alongside the application code. This way, the build process itself is version-controlled, reviewable, and reproducible.
 
 ## Key Jenkins concepts
 
-| Concept | What it means |
-|---|---|
-| **Job** | A task or workflow configured in Jenkins |
-| **Pipeline** | A CI/CD workflow defined as code in a Jenkinsfile |
-| **Stage** | A named group of steps (e.g. Checkout, Test, Archive) |
-| **Step** | A single instruction within a stage |
-| **Node / Agent** | The machine that executes the pipeline |
+| Concept                             | What it means                                             |
+|-------------------------------------|-----------------------------------------------------------|
+| **Job**                             | A task or workflow configured in Jenkins                  |
+| **Pipeline**                        | A CI/CD workflow defined as code in a Jenkinsfile         |
+| **Stage**                           | A named group of steps (e.g. Checkout, Test, Archive)     |
+| **Step**                            | A single instruction within a stage                       |
+| **Agent**                           | The machine that executes the pipeline                    |
+| **SCM (Source Control Management)** | The version control system Jenkins reads from (e.g. Git)  |
 
-## Scripted vs Declarative Pipelines
+## Why `assemble` and not `build`?
 
-Jenkins supports two pipeline syntaxes. This exercise uses the **Declarative** syntax, which is more structured and easier to read:
+Gradle has two relevant tasks:
+- `build` = compiles + **runs tests** + packages
+- `assemble` = compiles + packages (no tests)
 
-```groovy
-pipeline {
-    agent any
-    stages {
-        stage('Example') {
-            steps {
-                echo 'Hello'
-            }
-        }
-    }
-}
-```
-
-The `agent any` directive means the pipeline can run on any available Jenkins node. Each `stage` groups related steps together, and the Stage View in Jenkins shows a visual timeline of each stage's execution time and result.
+The pipeline separates these intentionally. If `assemble` fails, it is a compilation problem. If `test` fails, it is a logic problem. Mixing them makes debugging harder.
 
 <hr style="height:2px; background-color:navajowhite;">
 
@@ -84,346 +74,52 @@ The CE2 folder in the repository is organised as follows:
 
 ```
 CE2/
-├── README.md
 ├── gradle-basic-demo/
-│   └── Jenkinsfile
-└── springboot-basic/
+│   ├── Jenkinsfile
+│   ├── build.gradle
+│   ├── gradle/wrapper/gradle-wrapper.properties
+│   └── src/
+│       ├── main/java/basic_demo/
+│       │   └── App.java
+│       └── test/java/basic_demo/
+│           └── AppTest.java
+└── tut-basic-gradle/
     ├── Jenkinsfile
-    └── Dockerfile
+    ├── Dockerfile
+    ├── build.gradle
+    └── src/
 ```
 
-Each sub-folder contains a `Jenkinsfile` that defines the pipeline for that project. When creating a Jenkins job, the **Script Path** field is set to the relative path of the relevant Jenkinsfile (e.g. `CE2/gradle-basic-demo/Jenkinsfile`).
+Each project contains a `Jenkinsfile` that defines its pipeline. When creating a Jenkins job, the **Script Path** field is set to the relative path of the relevant Jenkinsfile (e.g. `CE2/gradle-basic-demo/Jenkinsfile`).
 
 <hr style="height:2px; background-color:navajowhite;">
 
-# Part 1 — Installing Jenkins
+# Part 1 — Installing Jenkins with Docker-in-Docker
 
-Jenkins can be installed in several ways. For this exercise, a **Docker container** was chosen. This approach is recommended because it isolates Jenkins from the host system, avoids Java version conflicts, and makes it easy to recreate the environment.
+The second pipeline needs to build and push Docker images from inside Jenkins. This requires a **Docker-in-Docker (dind)** setup — a dedicated Docker daemon running as a separate container that Jenkins can communicate with.
 
-## Prerequisites
+## Why Docker-in-Docker?
 
-Confirm that Docker is installed and that Docker Desktop is running:
+Jenkins runs inside a Docker container. When the pipeline tries to run `docker build`, it needs a Docker daemon to send the request to. Without dind, there is no daemon available inside the container and the command fails.
 
-```bash
-docker --version
-```
-
-Expected output:
+The solution is to run a second container that acts as a full Docker daemon. Jenkins communicates with it via a TCP (Transmission Control Protocol) connection using TLS (Transport Layer Security) certificates for security.
 
 ```
-Docker version 29.1.3, build f52814d454
+Jenkins container
+    └── DOCKER_HOST=tcp://docker:2376
+    └── runs docker build → sends request to → dind container (daemon)
+                                                    └── builds the image
 ```
 
-## Running Jenkins in Docker
-
-Start a Jenkins container with JDK 17, persistent storage, and the required ports:
-
-```bash
-docker run -d \
-  -p 8080:8080 \
-  -p 50000:50000 \
-  --name jenkins \
-  -v jenkins_home:/var/jenkins_home \
-  jenkins/jenkins:lts-jdk17
-```
-
-- `-p 8080:8080` — exposes the Jenkins web interface
-- `-p 50000:50000` — used for agent communication
-- `-v jenkins_home:/var/jenkins_home` — persists Jenkins data across container restarts
-
-## First-time setup
-
-Open Jenkins in the browser at `http://localhost:8080`. You will be prompted for an initial admin password:
-
-![Unlock Jenkins](report_images/1-unlock_Jenkins.jpg)
-
-Retrieve the password from the container:
-
-```bash
-docker exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword
-```
-
-Paste it into the setup page. On the next screen, select **Install Suggested Plugins**:
-
-![Install suggested plugins](report_images/2-unlock_Jenkins.jpg)
-
-This installs the most important plugins needed for this exercise, including Pipeline, Git, JUnit, Docker Pipeline, and HTML Publisher.
-
-![Plugins installing](report_images/3-unlock_Jenkins.jpg)
-
-After installation, configure the Jenkins URL or leave it as default:
-
-![Configure Jenkins URL](report_images/4-unlock_Jenkins.jpg)
-
-Jenkins is now ready to use:
-
-![Jenkins dashboard](report_images/5-unlock_Jenkins.jpg)
-
-<hr style="height:2px; background-color:navajowhite;">
-
-# Part 2 — Pipeline for gradle\_basic\_demo
-
-## Step 1: Fork and prepare the repository
-
-The `gradle_basic_demo` project is hosted publicly on Bitbucket. To work independently with a private copy, the repository was forked:
-
-![Fork the repository](report_images/fork.jpg)
-
-After forking, clone the repository locally:
-
-```bash
-git clone https://bitbucket.org/<your-workspace>/gradle_basic_demo.git
-```
-
-Since the fork is private, Jenkins will need credentials to access it. This is configured in a later step.
-
----
-
-## Step 2: Create a Jenkins job and write the first pipeline
-
-Before committing a Jenkinsfile to the repository, it is useful to test the pipeline script directly in the Jenkins UI. This gives immediate feedback without requiring a commit for each change.
-
-In the Jenkins dashboard, click **New Item**, enter the name `gradle-basic-demo`, and select **Pipeline**:
-
-![Create new Jenkins item](report_images/6-Jenkins_new_item.jpg)
-
-On the configuration page, scroll to the **Pipeline** section and set the definition to **Pipeline script**:
-
-![Configure pipeline script](report_images/7-Jenkins_PipelineScript.jpg)
-
-Enter the following script. This is the initial version of the pipeline — it checks out the code, builds it, and archives the result:
-
-```groovy
-pipeline {
-    agent any
-
-    stages {
-
-        stage('Checkout') {
-            steps {
-                echo 'Cloning the repository ...'
-                git url: 'https://bitbucket.org/<your-workspace>/gradle_basic_demo.git',
-                        branch: 'master',
-                        credentialsId: 'bitbucket'
-            }
-        }
-
-        stage('Assemble') {
-            steps {
-                echo 'Assembling...'
-                sh './gradlew clean assemble'
-            }
-        }
-
-        stage('Archive') {
-            steps {
-                echo 'Archiving...'
-                archiveArtifacts artifacts: 'build/libs/*.jar'
-            }
-        }
-
-    }
-}
-```
-
-> Note: `./gradlew assemble` is used instead of `./gradlew build` because `build` also runs tests. The exercise requires tests to be a separate, dedicated stage.
-
-Click **Save**, then click **Build Now** to run the pipeline:
-
-![Build Now](report_images/8-Jenkins_build.jpg)
-
-Jenkins will display the Stage View and allow you to inspect the **Console Output** for each build:
-
-![Console output](report_images/9-Jenkins_console_output.jpg)
-
----
-
-## Step 3: Move to a Jenkinsfile in the repository
-
-Once the pipeline is working in the UI, the script is moved to a `Jenkinsfile` inside the repository. This is the core principle of Pipeline as Code — the build definition lives with the source code.
-
-Create the file at:
-
-```
-CE2/gradle-basic-demo/Jenkinsfile
-```
-
-The contents are the same as the script written in Step 2.
-
----
-
-## Step 4: Configure GitHub credentials in Jenkins
-
-Since the repository is private, Jenkins needs credentials to clone it. A **Personal Access Token** is used instead of a password.
-
-To generate a token on GitHub:
-1. Go to **Settings → Developer Settings → Personal Access Tokens → Tokens (classic)**
-2. Click **Generate new token**
-3. Select the `repo` scope
-4. Copy the token
-
-In Jenkins, go to **Manage Jenkins → Credentials**:
-
-![Credentials page](report_images/10_credentials.jpg)
-
-Click **Add Credentials** and fill in the username and the token as the password:
-
-![Add credentials form](report_images/11_credentials.jpg)
-
-The **ID** field (e.g. `github-credentials`) is what you will reference in the Jenkinsfile to tell Jenkins which credentials to use.
-
----
-
-## Step 5: Add unit tests to the project
-
-The `Test` stage requires unit tests to exist in the project. The test framework needs to be configured in `build.gradle` first.
-
-Add JUnit 5 as a test dependency and enable the JUnit platform:
-
-```groovy
-dependencies {
-    implementation group: 'org.apache.logging.log4j', name: 'log4j-api', version: '2.11.2'
-    implementation group: 'org.apache.logging.log4j', name: 'log4j-core', version: '2.11.2'
-    testImplementation 'org.junit.jupiter:junit-jupiter:5.9.0'
-}
-
-test {
-    useJUnitPlatform()
-}
-```
-
-Create the test directory structure:
-
-```
-src/
-├── main/java/basic_demo/
-│   └── App.java
-└── test/java/basic_demo/
-    └── AppTest.java
-```
-
-Add a simple test that validates the `getGreeting()` method:
-
-```java
-package basic_demo;
-
-import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-
-public class AppTest {
-    @Test
-    void getGreeting_shouldReturnExpectedMessage() {
-        App app = new App();
-        String result = app.getGreeting();
-        assertEquals("\nWelcome to \"Multi-User Chat Application\"!\n", result);
-    }
-}
-```
-
-Run the tests locally to confirm they pass before committing:
-
-```bash
-./gradlew test
-```
-
-Gradle produces XML test result files at `build/test-results/test/`. These can be previewed in a browser:
-
-![Test results in browser](report_images/testbrowser.jpg)
-
-The `junit` step in Jenkins reads these XML files and publishes the results in the pipeline view.
-
----
-
-## Step 6: Final Jenkinsfile and pipeline from SCM
-
-With tests working, update the Jenkinsfile to include the `Test` stage with result publishing:
-
-```groovy
-pipeline {
-    agent any
-
-    stages {
-
-        stage('Checkout') {
-            steps {
-                echo 'Cloning the repository ...'
-                git url: 'https://bitbucket.org/<your-workspace>/gradle_basic_demo.git',
-                        branch: 'master',
-                        credentialsId: 'bitbucket'
-            }
-        }
-
-        stage('Assemble') {
-            steps {
-                echo 'Assembling...'
-                sh './gradlew clean assemble'
-            }
-        }
-
-        stage('Test') {
-            steps {
-                echo 'Running tests...'
-                sh './gradlew test'
-            }
-            post {
-                always {
-                    junit 'build/test-results/test/*.xml'
-                }
-            }
-        }
-
-        stage('Archive') {
-            steps {
-                echo 'Archiving...'
-                archiveArtifacts artifacts: 'build/libs/*.jar'
-            }
-        }
-
-    }
-}
-```
-
-The `post { always { ... } }` block ensures that test results are always published in Jenkins, even if some tests fail. This is important for visibility — you want to see which tests failed, not just that the pipeline failed.
-
-Commit and push the Jenkinsfile to the repository.
-
-Now create a new Jenkins job that reads the pipeline from the repository instead of using an inline script. In the job configuration, set the definition to **Pipeline script from SCM**, select **Git**, enter the repository URL and credentials, and set the **Script Path** to `CE2/gradle-basic-demo/Jenkinsfile`:
-
-![Pipeline from SCM configuration](report_images/12_SCM.jpg)
-
-![Script path field](report_images/13_SCM.jpg)
-
-Save and click **Build Now**. The pipeline will run from the Jenkinsfile in the repository:
-
-![Successful build from SCM](report_images/14_SCM.jpg)
-
-After the build, the test results are visible directly in the Jenkins interface:
-
-![Test results in Jenkins](report_images/tests1.jpg)
-
-![Test results detail](report_images/tests2.jpg)
-
-<hr style="height:2px; background-color:navajowhite;">
-
-# Part 3 — Pipeline for tut-basic-gradle (Spring Boot)
-
-This second pipeline builds the Spring Boot application used in CE1, extends it with Javadoc generation, and adds a final stage that builds a Docker image and pushes it to Docker Hub.
-
-Because this pipeline needs to run Docker commands from inside Jenkins (to build and push images), a **Docker-in-Docker** setup is required.
-
----
-
-## Step 1: Set up Docker-in-Docker for Jenkins
-
-The Docker-in-Docker setup requires three components: a dedicated Docker network, a `dind` (Docker-in-Docker) container, and a Jenkins container that is connected to it.
-
-**Create the network:**
+## Step 1: Create the Docker network
 
 ```bash
 docker network create jenkins
 ```
 
-**Start the Docker-in-Docker container:**
+This creates an isolated network so Jenkins and dind can communicate by hostname without exposing them to other containers.
+
+## Step 2: Start the dind container
 
 ```bash
 docker run \
@@ -441,134 +137,191 @@ docker run \
   --storage-driver overlay2
 ```
 
-**Build and start the Jenkins container connected to the Docker daemon:**
+- `--privileged` — required for Docker-in-Docker to work
+- `--network-alias docker` — makes this container reachable as `docker` inside the network
+- `--volume jenkins-docker-certs` — shares TLS certificates with Jenkins for secure communication
+
+## Step 3: Build a custom Jenkins image
+
+Create a `Dockerfile` for a customised Jenkins image that includes the Docker CLI (Command Line Interface):
+
+```bash
+mkdir ~/jenkins-docker && cd ~/jenkins-docker
+```
+
+```dockerfile
+FROM jenkins/jenkins:lts-jdk17
+USER root
+RUN apt-get update && apt-get install -y lsb-release
+RUN curl -fsSLo /usr/share/keyrings/docker-archive-keyring.asc \
+  https://download.docker.com/linux/debian/gpg
+RUN echo "deb [arch=$(dpkg --print-architecture) \
+  signed-by=/usr/share/keyrings/docker-archive-keyring.asc] \
+  https://download.docker.com/linux/debian \
+  $(lsb_release -cs) stable" > /etc/apt/sources.list.d/docker.list
+RUN apt-get update && apt-get install -y docker-ce-cli
+USER jenkins
+RUN jenkins-plugin-cli --plugins "blueocean docker-workflow"
+```
+
+Build the image:
 
 ```bash
 docker build -t myjenkins-blueocean .
 ```
 
+## Step 4: Start the Jenkins container
+
 ```bash
-docker run -d \
+docker run \
   --name jenkins-blueocean \
+  --restart=on-failure \
+  --detach \
   --network jenkins \
-  -e DOCKER_HOST=tcp://docker:2376 \
-  -e DOCKER_CERT_PATH=/certs/client \
-  -e DOCKER_TLS_VERIFY=1 \
-  -p 8084:8080 \
-  -v jenkins-data:/var/jenkins_home \
-  -v jenkins-docker-certs:/certs/client:ro \
+  --env DOCKER_HOST=tcp://docker:2376 \
+  --env DOCKER_CERT_PATH=/certs/client \
+  --env DOCKER_TLS_VERIFY=1 \
+  --volume jenkins-data:/var/jenkins_home \
+  --volume jenkins-docker-certs:/certs/client:ro \
+  --publish 8080:8080 \
+  --publish 50000:50000 \
   myjenkins-blueocean
 ```
 
-Access this new Jenkins instance at `http://localhost:8084`. Retrieve the initial password and complete the setup as before:
+- `DOCKER_HOST=tcp://docker:2376` — tells the Docker CLI where the daemon is (the dind container)
+- `DOCKER_TLS_VERIFY=1` — enforces certificate verification for security
+
+## Step 5: First-time setup
+
+Open `http://localhost:8080`. Retrieve the initial admin password:
 
 ```bash
 docker exec jenkins-blueocean cat /var/jenkins_home/secrets/initialAdminPassword
 ```
 
+Select **Install Suggested Plugins**, create an admin user, and complete the setup.
+
+<hr style="height:2px; background-color:navajowhite;">
+
+# Part 2 — Pipeline for gradle\_basic\_demo
+
+## Step 1: Fork the repository to Bitbucket
+
+The original `gradle_basic_demo` project is hosted publicly on Bitbucket:
+
+```
+https://bitbucket.org/pssmatos/gradle_basic_demo
+```
+
+A fork was created on Bitbucket under the account `marcelosiro` and kept private. This gives an independent copy of the project to work with.
+
 ---
 
-## Step 2: Configure JDK and Gradle tools in Jenkins
+## Step 2: Configure credentials in Jenkins
 
-The Spring Boot project requires JDK 11 and Gradle 7. These must be registered in Jenkins before the pipeline can reference them.
+### Bitbucket App Password
 
-Go to **Manage Jenkins → Tools → JDK installations** and add a JDK named exactly `jdk11`:
+Since the forked repository is private, Jenkins needs credentials to clone it. A Bitbucket App Password was created at `https://bitbucket.org/account/settings/app-passwords/` with `Repositories → Read` permission.
 
-![JDK configuration in Jenkins](report_images/jdk11.jpg)
+In Jenkins, go to `http://localhost:8080/credentials` and add:
 
-The name in Jenkins must match the name used in the Jenkinsfile's `tools` block:
+- **Kind**: `Username with password`
+- **Username**: `1251995`
+- **Password**: the Bitbucket App Password
+- **ID**: `bitbucket-credentials`
+
+### GitHub Personal Access Token
+
+The Jenkinsfile is stored in the GitHub repository. A PAT (Personal Access Token) was created at `https://github.com/settings/tokens` with the `repo` scope.
+
+In Jenkins, add another credential:
+
+- **Kind**: `Username with password`
+- **Username**: `Marcelosiro`
+- **Password**: the GitHub PAT
+- **ID**: `GithubCredentials`
+
+---
+
+## Step 3: Add unit tests to the project
+
+The project had no tests. The `build.gradle` was updated to add JUnit 5 (a Java testing framework) as a test dependency:
 
 ```groovy
-tools {
-    jdk 'jdk11'
-    gradle 'gradle7'
+dependencies {
+    implementation group: 'org.apache.logging.log4j', name: 'log4j-api', version: '2.11.2'
+    implementation group: 'org.apache.logging.log4j', name: 'log4j-core', version: '2.11.2'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.9.0'
+}
+
+test {
+    useJUnitPlatform()
 }
 ```
 
-With **Install automatically** enabled, Jenkins will download and install the JDK itself using the download URL provided.
+The test directory was created and a simple test was added:
+
+```bash
+mkdir -p src/test/java/basic_demo
+```
+
+**`src/test/java/basic_demo/AppTest.java`:**
+
+```java
+package basic_demo;
+
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+public class AppTest {
+    @Test
+    void getGreeting_shouldReturnExpectedMessage() {
+        App app = new App();
+        assertEquals("\nWelcome to \"Multi-User Chat Application\"!\n", app.getGreeting());
+    }
+}
+```
+
+This test verifies that the `getGreeting()` method in `App.java` returns the expected welcome message.
 
 ---
 
-## Step 3: Add Docker Hub credentials
+## Step 4: Update Gradle wrapper for Java 21 compatibility
 
-To push the Docker image, Jenkins needs credentials for Docker Hub. Add them in **Manage Jenkins → Credentials** using the same steps as for GitHub. Set the ID to `dockerhub` — this is what the Jenkinsfile will reference.
+The project used Gradle 7.4.1 which does not support Java 21. The Gradle wrapper was updated by editing `gradle/wrapper/gradle-wrapper.properties` directly:
+
+```bash
+sed -i '' 's/gradle-7.4.1-bin/gradle-8.5-bin/' gradle/wrapper/gradle-wrapper.properties
+```
+
+The `sed` (Stream Editor) command replaces the old Gradle version string with the new one directly in the file. This was necessary because Gradle 7.4.1 cannot launch at all under Java 21, making it impossible to use the wrapper's own update mechanism.
 
 ---
 
-## Step 4: Create the Dockerfile
+## Step 5: Create the Jenkinsfile
 
-A `Dockerfile` must be created inside the `tut-basic-gradle` project directory. It defines the Docker image that will be built and pushed by the pipeline.
-
-```dockerfile
-FROM tomcat:9.0-jdk11-temurin
-COPY build/libs/*.war /usr/local/tomcat/webapps/ROOT.war
-EXPOSE 8080
-CMD ["catalina.sh", "run"]
-```
-
-- `FROM tomcat:9.0-jdk11-temurin` — uses an official Tomcat 9 image with OpenJDK 11, compatible with the project
-- `COPY build/libs/*.war /usr/local/tomcat/webapps/ROOT.war` — copies the WAR file built by Gradle into Tomcat's deployment directory, renaming it to `ROOT.war` so the app is accessible at the root path `/`
-- `EXPOSE 8080` — documents the port that Tomcat listens on
-- `CMD ["catalina.sh", "run"]` — starts Tomcat in the foreground, which is required for proper Docker container lifecycle management
-
-The complete build-to-deployment flow looks like this:
-
-```
-Source Code
-    │
-    ▼
-Jenkins Pipeline
-  - Checkout
-  - Assemble (Gradle)
-  - Test
-  - Javadoc
-    │
-    ▼
-WAR Artifact (build/libs/*.war)
-    │
-    ▼
-Docker Build
-  - Base: Tomcat + JDK 11
-  - Copy ROOT.war
-    │
-    ▼
-Docker Image (your-username/basic-app:latest)
-    │
-    ▼
-Docker Hub (pushed and available remotely)
-```
-
----
-
-## Step 5: Full Jenkinsfile with Docker image publishing
-
-The complete Jenkinsfile for the Spring Boot pipeline includes all six required stages:
+The `Jenkinsfile` was created at the root of the `gradle_basic_demo` project and committed to the GitHub repository at `CE2/gradle-basic-demo/Jenkinsfile`:
 
 ```groovy
 pipeline {
     agent any
 
-    tools {
-        jdk 'jdk11'
-        gradle 'gradle7'
-    }
-
     stages {
 
         stage('Checkout') {
             steps {
-                echo 'Cloning the repository ...'
-                git url: 'https://github.com/<your-username>/<your-repo>.git',
-                        branch: 'main',
-                        credentialsId: 'github-credentials'
+                echo 'Cloning the repository...'
+                git url: 'https://github.com/Marcelosiro/DevSecOps-25-26-1251995.git',
+                        branch: 'master',
+                        credentialsId: 'GithubCredentials'
             }
         }
 
         stage('Assemble') {
             steps {
                 echo 'Assembling...'
-                dir('tut-basic-gradle') {
-                    sh 'gradle clean assemble'
+                dir('CE2/gradle-basic-demo') {
+                    sh './gradlew clean assemble'
                 }
             }
         }
@@ -576,9 +329,157 @@ pipeline {
         stage('Test') {
             steps {
                 echo 'Running tests...'
-                dir('tut-basic-gradle') {
+                dir('CE2/gradle-basic-demo') {
                     sh './gradlew test'
-                    junit 'build/test-results/test/*.xml'
+                }
+            }
+            post {
+                always {
+                    junit 'CE2/gradle-basic-demo/build/test-results/test/*.xml'
+                }
+            }
+        }
+
+        stage('Archive') {
+            steps {
+                echo 'Archiving...'
+                archiveArtifacts artifacts: 'CE2/gradle-basic-demo/build/distributions/*.zip'
+            }
+        }
+
+    }
+}
+```
+
+The `post { always { } }` block ensures test results are always published in Jenkins, even when some tests fail. The `junit` step reads the XML (Extensible Markup Language) test result files generated by Gradle and displays them in the Jenkins dashboard.
+
+---
+
+## Step 6: Create the Jenkins job from SCM
+
+In Jenkins, a new Pipeline job was created named `gradle-basic-demo`:
+
+- **Definition**: `Pipeline script from SCM`
+- **SCM**: `Git`
+- **Repository URL**: `https://github.com/Marcelosiro/DevSecOps-25-26-1251995.git`
+- **Credentials**: `GithubCredentials`
+- **Branch**: `*/master`
+- **Script Path**: `CE2/gradle-basic-demo/Jenkinsfile`
+
+This configuration tells Jenkins to read the pipeline definition directly from the repository instead of storing it in the Jenkins UI. This is the Pipeline as Code principle — the build process is version-controlled alongside the application code.
+
+<hr style="height:2px; background-color:navajowhite;">
+
+# Part 3 — Pipeline for tut-basic-gradle (Spring Boot)
+
+## Step 1: Clone the project and fix compatibility issues
+
+The `tut-basic-gradle` project was cloned from the professor's Bitbucket repository:
+
+```bash
+cd CE2
+git clone https://bitbucket.org/pssmatos/tut-basic-gradle.git
+rm -rf tut-basic-gradle/.git
+```
+
+The `.git` folder was removed so the project becomes part of the main repository instead of an embedded submodule.
+
+### Fixing Gradle and Spring Boot compatibility
+
+The project used Gradle 7.0 and Spring Boot 2.2.5, neither of which are compatible with Java 17 (the version running inside the Jenkins container).
+
+Two fixes were applied:
+
+**1. Update the Gradle wrapper** to version 8.3:
+
+```bash
+sed -i '' 's/gradle-7.0-bin/gradle-8.3-bin/' gradle/wrapper/gradle-wrapper.properties
+```
+
+**2. Update `build.gradle`** — Spring Boot 2.2.5 internally depends on a Gradle Maven Plugin that was removed in Gradle 8. The Spring Boot and dependency management plugins were updated to versions compatible with Gradle 8:
+
+```groovy
+plugins {
+    id 'org.springframework.boot' version '2.7.18'      // was 2.2.5.RELEASE
+    id 'io.spring.dependency-management' version '1.1.4' // was 1.0.9.RELEASE
+    id 'java'
+    id 'org.siouan.frontend-jdk11' version '6.0.0'
+    id 'war'
+}
+```
+
+---
+
+## Step 2: Create the Dockerfile
+
+A `Dockerfile` was created at the root of `tut-basic-gradle` to package the application into a Docker image with Tomcat:
+
+```dockerfile
+FROM tomcat:9.0-jdk11-temurin
+RUN rm -rf /usr/local/tomcat/webapps/*
+COPY build/libs/*.war /usr/local/tomcat/webapps/ROOT.war
+EXPOSE 8080
+CMD ["catalina.sh", "run"]
+```
+
+- `FROM tomcat:9.0-jdk11-temurin` — uses an official Tomcat 9 image with JDK (Java Development Kit) 11
+- `RUN rm -rf` — removes the default Tomcat example applications
+- `COPY build/libs/*.war` — copies the WAR (Web Application Archive) file built by Gradle into Tomcat's deployment directory
+- `EXPOSE 8080` — documents the port the application listens on
+- `CMD ["catalina.sh", "run"]` — starts Tomcat in the foreground when the container starts
+
+---
+
+## Step 3: Add Docker Hub credentials
+
+To push the image to Docker Hub, Jenkins needs credentials. These were added at `http://localhost:8080/credentials`:
+
+- **Kind**: `Username with password`
+- **Username**: `marcelosiro`
+- **Password**: Docker Hub password
+- **ID**: `dockerhub-credentials`
+
+---
+
+## Step 4: Create the Jenkinsfile
+
+The `Jenkinsfile` was created at `CE2/tut-basic-gradle/Jenkinsfile`:
+
+```groovy
+pipeline {
+    agent any
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                echo 'Cloning the repository...'
+                git url: 'https://github.com/Marcelosiro/DevSecOps-25-26-1251995.git',
+                        branch: 'master',
+                        credentialsId: 'GithubCredentials'
+            }
+        }
+
+        stage('Assemble') {
+            steps {
+                echo 'Assembling...'
+                dir('CE2/tut-basic-gradle') {
+                    sh './gradlew clean assemble'
+                }
+            }
+        }
+
+        stage('Test') {
+            steps {
+                echo 'Running tests...'
+                dir('CE2/tut-basic-gradle') {
+                    sh './gradlew test'
+                }
+            }
+            post {
+                always {
+                    junit allowEmptyResults: true,
+                          testResults: 'CE2/tut-basic-gradle/build/test-results/test/*.xml'
                 }
             }
         }
@@ -586,36 +487,39 @@ pipeline {
         stage('Javadoc') {
             steps {
                 echo 'Generating Javadoc...'
-                dir('tut-basic-gradle') {
+                dir('CE2/tut-basic-gradle') {
                     sh './gradlew javadoc'
+                }
+            }
+            post {
+                always {
+                    publishHTML(target: [
+                        allowMissing: false,
+                        alwaysLinkToLastBuild: true,
+                        keepAll: true,
+                        reportDir: 'CE2/tut-basic-gradle/build/docs/javadoc',
+                        reportFiles: 'index.html',
+                        reportName: 'Javadoc'
+                    ])
                 }
             }
         }
 
         stage('Archive') {
             steps {
-                echo 'Archiving artifacts...'
-                archiveArtifacts artifacts: 'tut-basic-gradle/build/libs/*.war'
+                echo 'Archiving...'
+                archiveArtifacts artifacts: 'CE2/tut-basic-gradle/build/libs/*.war'
             }
         }
 
         stage('Publish Image') {
             steps {
-                echo 'Building and pushing Docker image...'
-                dir('tut-basic-gradle') {
+                echo 'Building and publishing Docker image...'
+                dir('CE2/tut-basic-gradle') {
                     script {
-                        def imageName = "<your-dockerhub-username>/basic-app"
-                        def tag = "latest"
-
-                        sh """
-                        docker build -t ${imageName}:${tag} .
-                        """
-
-                        withCredentials([usernamePassword(credentialsId: 'dockerhub', usernameVariable: 'USER', passwordVariable: 'PASS')]) {
-                            sh """
-                            echo $PASS | docker login -u $USER --password-stdin
-                            docker push ${imageName}:${tag}
-                            """
+                        def image = docker.build("marcelosiro/tut-basic-gradle:${env.BUILD_NUMBER}")
+                        docker.withRegistry('https://registry.hub.docker.com', 'dockerhub-credentials') {
+                            image.push()
                         }
                     }
                 }
@@ -626,48 +530,46 @@ pipeline {
 }
 ```
 
-A few important details about the `Publish Image` stage:
+Key details about the `Publish Image` stage:
 
-- `dir('tut-basic-gradle')` — changes into the project directory where the Dockerfile is located
-- `docker build` — builds the image using the Dockerfile created in Step 4
-- `withCredentials` — injects the Docker Hub username and password as environment variables, so they are never written in plain text in the Jenkinsfile
-- `docker login --password-stdin` — authenticates securely without exposing the password in the process list
-- `docker push` — pushes the image to Docker Hub, making it available for deployment
+- `docker.build(...)` — builds a Docker image tagged with the Jenkins build number for traceability
+- `docker.withRegistry(...)` — authenticates with Docker Hub using the stored credentials, so the password is never written in plain text
+- `image.push()` — uploads the image to Docker Hub
+
+The `Javadoc` stage uses `publishHTML` to make the generated API (Application Programming Interface) documentation accessible directly from the Jenkins build page.
+
+---
+
+## Step 5: Create the Jenkins job and run the pipeline
+
+In Jenkins, a new Pipeline job was created named `tut-basic-gradle`:
+
+- **Definition**: `Pipeline script from SCM`
+- **SCM**: `Git`
+- **Repository URL**: `https://github.com/Marcelosiro/DevSecOps-25-26-1251995.git`
+- **Credentials**: `GithubCredentials`
+- **Branch**: `*/master`
+- **Script Path**: `CE2/tut-basic-gradle/Jenkinsfile`
+
+After clicking **Build Now**, all six stages ran successfully and the Docker image was published to Docker Hub at `marcelosiro/tut-basic-gradle`.
 
 <hr style="height:2px; background-color:navajowhite;">
 
 # Validation
 
-After running both pipelines, verify the following:
+After running both pipelines, the following was verified:
 
-### Pipeline 1 — gradle_basic_demo
+### Pipeline 1 — gradle-basic-demo
 
-The Stage View should show all stages green. Jenkins uses weather icons to summarise pipeline health at a glance:
+All four stages passed — Checkout, Assemble, Test, and Archive. Test results were published in the Jenkins dashboard showing the `AppTest` result.
 
-- ☀️ Sunny — all recent builds passed
-- 🌤️ Partly sunny — some tests failed recently  
-- 🌧️ Rainy — recent builds have been failing
+### Pipeline 2 — tut-basic-gradle
 
-![Sunny build status](report_images/sunny.jpg)
+All six stages passed — Checkout, Assemble, Test, Javadoc, Archive, and Publish Image. The Javadoc report is accessible from the Jenkins build page. The Docker image is available on Docker Hub at `marcelosiro/tut-basic-gradle`.
 
-### Pipeline 2 — Spring Boot
+### Repository tag
 
-The Docker image should appear in Docker Hub after a successful build:
-
-![Docker Hub published image](report_images/dockerhub.jpg)
-
-You can also pull and run the image locally to confirm it works:
-
-```bash
-docker pull <your-dockerhub-username>/basic-app:latest
-docker run -p 8080:8080 <your-dockerhub-username>/basic-app:latest
-```
-
-Then open `http://localhost:8080` to verify the application is running inside the container.
-
-### Tag the repository
-
-At the end of the exercise, tag the repository with `CE2`:
+At the end of the exercise, the repository was tagged with `CE2`:
 
 ```bash
 git tag CE2
@@ -680,13 +582,13 @@ git push origin CE2
 
 With this CE2 implementation we:
 
-- Installed Jenkins using Docker and configured it for use with a private GitHub repository
-- Built a first pipeline for `gradle_basic_demo` with Checkout, Assemble, Test, and Archive stages
-- Moved the pipeline to a `Jenkinsfile` in the repository, applying the Pipeline as Code principle
-- Added unit tests to the project using JUnit 5 and configured Gradle to discover and run them
-- Published test results directly in Jenkins using the `junit` step
-- Set up Docker-in-Docker to allow the Jenkins container to build and push Docker images
-- Built a complete six-stage pipeline for the Spring Boot application, including Javadoc generation and Docker image publishing
-- Created a `Dockerfile` based on Tomcat to containerise the Spring Boot WAR
+- Installed Jenkins using Docker with a Docker-in-Docker (dind) setup to enable building and pushing Docker images from inside the pipeline
+- Created credentials in Jenkins for GitHub, Bitbucket, and Docker Hub using Personal Access Tokens (PAT) and App Passwords — never hardcoding secrets in the Jenkinsfile
+- Built a first pipeline for `gradle_basic_demo` with Checkout, Assemble, Test, and Archive stages, reading the Jenkinsfile from the GitHub repository
+- Added JUnit 5 unit tests to the `gradle_basic_demo` project and published results in Jenkins using the `junit` step
+- Updated the Gradle wrapper in both projects from incompatible versions to Gradle 8.x to support Java 17/21
+- Updated Spring Boot from version 2.2.5 to 2.7.18 to resolve a compatibility issue with Gradle 8 (the older version depended on a Maven plugin that was removed)
+- Built a complete six-stage pipeline for the Spring Boot application including Javadoc generation and Docker image publishing
+- Created a `Dockerfile` based on Tomcat 9 to containerise the Spring Boot WAR file
 - Pushed the final Docker image to Docker Hub using credentials stored securely in Jenkins
-- Tagged the repository with `CE2` to mark the completion of the exercise
+- Applied the Pipeline as Code principle throughout — all pipeline logic lives in Jenkinsfiles committed to the repository
