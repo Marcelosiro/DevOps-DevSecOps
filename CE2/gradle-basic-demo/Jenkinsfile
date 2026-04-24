@@ -5,55 +5,28 @@ pipeline {
 
         stage('Checkout') {
             steps {
-                echo 'Cloning the repository ...'
-                git url: 'https://bitbucket.org/dev_sec_ops-25-26-1251987/gradle_basic_demo.git',
+                echo 'Cloning the repository...'
+                git url: 'https://github.com/Marcelosiro/DevSecOps-25-26-1251995.git',
                         branch: 'master',
-                        credentialsId: 'bitbucket'
+                        credentialsId: 'GithubCredentials'
             }
         }
 
-        stage('Build') {
+        stage('Assemble') {
             steps {
-                echo 'Building...'
-                sh './gradlew clean build'
+                echo 'Assembling...'
+                dir('CE2/gradle-basic-demo') {
+                    sh './gradlew clean assemble'
+                }
             }
         }
 
-        stage('Archiving') {
+        stage('Archive') {
             steps {
                 echo 'Archiving...'
-                archiveArtifacts artifacts: 'build/libs/*.jar'
+                archiveArtifacts artifacts: 'CE2/gradle-basic-demo/build/distributions/*.zip'
             }
         }
 
     }
-}pipeline {
-     agent any
-
-     stages {
-
-         stage('Checkout') {
-             steps {
-                 echo 'Cloning the repository ...'
-                 git url: 'https://bitbucket.org/dev_sec_ops-25-26-1251987/gradle_basic_demo.git',
-                         branch: 'master',
-                         credentialsId: 'bitbucket'
-             }
-         }
-
-         stage('Build') {
-             steps {
-                 echo 'Building...'
-                 sh './gradlew clean build'
-             }
-         }
-
-         stage('Archiving') {
-             steps {
-                 echo 'Archiving...'
-                 archiveArtifacts artifacts: 'build/libs/*.jar'
-             }
-         }
-
-     }
- }
+}
