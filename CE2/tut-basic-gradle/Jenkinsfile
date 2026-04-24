@@ -69,7 +69,7 @@ pipeline {
                 dir('CE2/tut-basic-gradle') {
                     script {
                         def image = docker.build("marcelosiro/tut-basic-gradle:${env.BUILD_NUMBER}")
-                        docker.withRegistry('https://registry.hub.docker.com', 'dockerhub-credentials') {
+                        docker.withRegistry('https://registry.hub.docker.com', 'DockerhubCredentials') {
                             image.push()
                         }
                     }
