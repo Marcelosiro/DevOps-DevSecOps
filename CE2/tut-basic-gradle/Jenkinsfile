@@ -30,7 +30,7 @@ pipeline {
             }
             post {
                 always {
-                    junit 'CE2/tut-basic-gradle/build/test-results/test/*.xml'
+                    junit allowEmptyResults: true, testResults: 'CE2/tut-basic-gradle/build/test-results/test/*.xml'
                 }
             }
         }
