@@ -75,5 +75,16 @@ pipeline {
             }
         }
 
+        stage('Policy Check') {
+            steps {
+                echo 'Running Policy as Code check with Conftest...'
+                sh '''
+                    conftest test \
+                        --policy CE3/policies/pipeline-policy.rego \
+                        CE2/tut-basic-gradle/Dockerfile || true
+                '''
+            }
+        }
+
     }
 }
