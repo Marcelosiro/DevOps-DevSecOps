@@ -86,5 +86,23 @@ pipeline {
             }
         }
 
+        stage('Gitleaks') {
+            steps {
+                echo 'Scanning for secrets with Gitleaks...'
+                sh '''
+                    gitleaks detect \
+                        --source=. \
+                        --report-format=json \
+                        --report-path=CE3/reports/gitleaks-report.json \
+                        --exit-code=0
+                '''
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'CE3/reports/gitleaks-report.json',
+                                     allowEmptyArchive: true
+                }
+            }
+        }
     }
 }
