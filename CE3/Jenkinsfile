@@ -21,6 +21,21 @@ pipeline {
             }
         }
 
+        stage('Test') {
+            steps {
+                echo 'Running tests...'
+                dir('CE2/tut-basic-gradle') {
+                    sh './gradlew test'
+                }
+            }
+            post {
+                always {
+                    junit allowEmptyResults: true,
+                          testResults: 'CE2/tut-basic-gradle/build/test-results/test/*.xml'
+                }
+            }
+        }
+
         stage('SAST') {
             steps {
                 echo 'Running SAST with Semgrep...'
@@ -39,17 +54,23 @@ pipeline {
             }
         }
 
-        stage('Test') {
+        stage('SCA') {
             steps {
-                echo 'Running tests...'
+                echo 'Running SCA with OWASP Dependency-Check...'
                 dir('CE2/tut-basic-gradle') {
-                    sh './gradlew test'
+                    sh './gradlew dependencyCheckAnalyze || true'
                 }
             }
             post {
                 always {
-                    junit allowEmptyResults: true,
-                          testResults: 'CE2/tut-basic-gradle/build/test-results/test/*.xml'
+                    publishHTML(target: [
+                        allowMissing: true,
+                        alwaysLinkToLastBuild: true,
+                        keepAll: true,
+                        reportDir: 'CE2/tut-basic-gradle/build/reports/dependency-check',
+                        reportFiles: 'dependency-check-report.html',
+                        reportName: 'OWASP Dependency Check Report'
+                    ])
                 }
             }
         }
