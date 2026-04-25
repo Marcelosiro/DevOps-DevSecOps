@@ -104,5 +104,14 @@ pipeline {
                 }
             }
         }
+
+        stage('Archive') {
+            steps {
+                echo 'Archiving artifacts...'
+                archiveArtifacts artifacts: 'CE2/tut-basic-gradle/build/libs/*.war',
+                                 allowEmptyArchive: true
+            }
+        }
+
     }
 }
