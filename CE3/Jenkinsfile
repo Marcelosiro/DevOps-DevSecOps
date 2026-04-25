@@ -21,6 +21,24 @@ pipeline {
             }
         }
 
+        stage('SAST') {
+            steps {
+                echo 'Running SAST with Semgrep...'
+                sh '''
+                    semgrep --config=auto \
+                            --json \
+                            --output=CE3/reports/semgrep-report.json \
+                            CE2/tut-basic-gradle/src || true
+                '''
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'CE3/reports/semgrep-report.json',
+                                     allowEmptyArchive: true
+                }
+            }
+        }
+
         stage('Test') {
             steps {
                 echo 'Running tests...'
