@@ -43,6 +43,7 @@ pipeline {
                     semgrep --config=auto \
                             --json \
                             --output=CE3/reports/semgrep-report.json \
+                            --severity=ERROR \
                             CE2/tut-basic-gradle/src || true
                 '''
             }
@@ -81,7 +82,7 @@ pipeline {
                 sh '''
                     conftest test \
                         --policy CE3/policies/pipeline-policy.rego \
-                        CE2/tut-basic-gradle/Dockerfile || true
+                        CE2/tut-basic-gradle/Dockerfile
                 '''
             }
         }
