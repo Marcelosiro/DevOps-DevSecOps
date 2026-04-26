@@ -29,5 +29,8 @@ RUN curl -sSL https://github.com/gitleaks/gitleaks/releases/download/v8.18.2/git
 RUN curl -sSL https://github.com/open-policy-agent/conftest/releases/download/v0.50.0/conftest_0.50.0_Linux_arm64.tar.gz \
     | tar -xz -C /usr/local/bin conftest
 
+# Install Trivy (container scanner)
+RUN curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sh -s -- -b /usr/local/bin
+
 USER jenkins
 RUN jenkins-plugin-cli --plugins "blueocean docker-workflow htmlpublisher"
