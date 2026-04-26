@@ -26,6 +26,8 @@ dependencies {
 	}
 	// To support war file for deploying to tomcat
 	providedRuntime 'org.springframework.boot:spring-boot-starter-tomcat'
+    testImplementation 'org.mockito:mockito-core:4.8.0'
+    testImplementation 'org.mockito:mockito-junit-jupiter:4.8.0'
 }
 
 test {
@@ -80,7 +82,7 @@ jacocoTestCoverageVerification {
     violationRules {
         rule {
             limit {
-                minimum = 0.3
+                minimum = 0.8
             }
         }
     }
