@@ -35,6 +35,27 @@ pipeline {
             }
         }
 
+        stage('Coverage') {
+            steps {
+                echo 'Running test coverage with JaCoCo...'
+                dir('CE2/tut-basic-gradle') {
+                    sh './gradlew jacocoTestReport jacocoTestCoverageVerification'
+                }
+            }
+            post {
+                always {
+                    publishHTML(target: [
+                        allowMissing: true,
+                        alwaysLinkToLastBuild: true,
+                        keepAll: true,
+                        reportDir: 'CE2/tut-basic-gradle/build/reports/jacoco/test/html',
+                        reportFiles: 'index.html',
+                        reportName: 'JaCoCo Coverage Report'
+                    ])
+                }
+            }
+        }
+
         stage('Javadoc') {
             steps {
                 echo 'Generating Javadoc...'

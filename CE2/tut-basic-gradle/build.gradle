@@ -5,6 +5,7 @@ plugins {
 	id 'org.siouan.frontend-jdk11' version '6.0.0'
 	id 'war'
     id 'org.owasp.dependencycheck' version '9.0.7'
+    id 'jacoco'
 }
 
 group = 'pt.isep.devops'
@@ -60,5 +61,27 @@ dependencyCheck {
     outputDirectory = 'build/reports/dependency-check'
     nvd {
         apiKey = project.findProperty('nvdApiKey') ?: ''
+    }
+}
+
+jacoco {
+    toolVersion = '0.8.11'
+}
+
+jacocoTestReport {
+    dependsOn test
+    reports {
+        xml.required = true
+        html.required = true
+    }
+}
+
+jacocoTestCoverageVerification {
+    violationRules {
+        rule {
+            limit {
+                minimum = 0.3
+            }
+        }
     }
 }
