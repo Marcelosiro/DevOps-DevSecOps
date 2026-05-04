@@ -36,6 +36,15 @@ pipeline {
             }
         }
 
+        stage('Build Docker Image') {
+                    steps {
+                        echo 'Building Docker image...'
+                        dir('CE2/tut-basic-gradle') {
+                            sh 'docker build -t marcelosiro/tut-basic-gradle:latest .'
+                        }
+                    }
+                }
+
         stage('SAST') {
             steps {
                 echo 'Running SAST with Semgrep...'
