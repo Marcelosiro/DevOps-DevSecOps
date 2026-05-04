@@ -59,7 +59,7 @@ frontend {
 }
 
 dependencyCheck {
-    format = 'HTML'
+    format = 'ALL'
     outputDirectory = 'build/reports/dependency-check'
     nvd {
         apiKey = project.findProperty('nvdApiKey') ?: ''
