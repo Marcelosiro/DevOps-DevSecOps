@@ -84,3 +84,60 @@ pipeline {
         stage('Trivy Scan') {
             steps {
                 echo 'Scanning Docker image with Trivy...'
+                sh '''
+                    trivy image \
+                        --severity HIGH,CRITICAL \
+                        --format json \
+                        --output CE3/reports/trivy-report.json \
+                        --exit-code 0 \
+                        marcelosiro/tut-basic-gradle:latest
+                '''
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'CE3/reports/trivy-report.json',
+                                     allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('Policy Check') {
+            steps {
+                echo 'Running Policy as Code check with Conftest...'
+                sh '''
+                    conftest test \
+                        --policy CE3/policies/pipeline-policy.rego \
+                        CE2/tut-basic-gradle/Dockerfile
+                '''
+            }
+        }
+
+        stage('Gitleaks') {
+            steps {
+                echo 'Scanning for secrets with Gitleaks...'
+                sh '''
+                    gitleaks detect \
+                        --source=. \
+                        --report-format=json \
+                        --report-path=CE3/reports/gitleaks-report.json \
+                        --exit-code=0
+                '''
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'CE3/reports/gitleaks-report.json',
+                                     allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('Archive') {
+            steps {
+                echo 'Archiving artifacts...'
+                archiveArtifacts artifacts: 'CE2/tut-basic-gradle/build/libs/*.war',
+                                 allowEmptyArchive: true
+            }
+        }
+
+    }
+}
