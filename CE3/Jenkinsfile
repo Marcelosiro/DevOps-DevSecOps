@@ -69,7 +69,7 @@ pipeline {
                 echo 'Running SCA with OWASP Dependency-Check...'
                 dir('CE2/tut-basic-gradle') {
                     withCredentials([string(credentialsId: 'nvd-api-key', variable: 'NVD_API_KEY')]) {
-                        sh 'echo "API KEY LENGTH: ${#NVD_API_KEY}"'
+                        sh './gradlew dependencyCheckAnalyze -PnvdApiKey=$NVD_API_KEY || true'
                     }
                 }
             }
@@ -81,23 +81,25 @@ pipeline {
         }
 
         stage('Trivy Scan') {
-                    steps {
-                        echo 'Scanning Docker image with Trivy...'
-                        sh '''
-                            trivy image \
-                                --severity HIGH,CRITICAL \
-                                --format json \
-                                --output CE3/reports/trivy-report.json \
-                                --exit-code 1 \
-                                marcelosiro/tut-basic-gradle:latest
-                        '''
-                    }
-                    post {
-                        always {
-                            archiveArtifacts artifacts: 'CE3/reports/trivy-report.json', allowEmptyArchive: true
-                        }
-                    }
+            steps {
+                echo 'Scanning Docker image with Trivy...'
+                catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+                    sh '''
+                        trivy image \
+                            --severity HIGH,CRITICAL \
+                            --format json \
+                            --output CE3/reports/trivy-report.json \
+                            --exit-code 1 \
+                            marcelosiro/tut-basic-gradle:latest
+                    '''
                 }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'CE3/reports/trivy-report.json', allowEmptyArchive: true
+                }
+            }
+        }
 
         stage('Policy Check') {
             steps {
