@@ -4,7 +4,6 @@ plugins {
 	id 'java'
 	id 'org.siouan.frontend-jdk11' version '6.0.0'
 	id 'war'
-    id 'org.owasp.dependencycheck' version '9.0.7'
     id 'jacoco'
 }
 
@@ -56,14 +55,6 @@ frontend {
     //assembleScript = 'run assemble'
 	assembleScript = 'run webpack'
     //checkScript = 'run check'
-}
-
-dependencyCheck {
-    format = 'ALL'
-    outputDirectory = 'build/reports/dependency-check'
-    nvd {
-        apiKey = project.findProperty('nvdApiKey') ?: ''
-    }
 }
 
 jacoco {
