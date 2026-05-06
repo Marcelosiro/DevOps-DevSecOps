@@ -69,7 +69,7 @@ pipeline {
                 echo 'Running SCA with OWASP Dependency-Check...'
                 dir('CE2/tut-basic-gradle') {
                     withCredentials([string(credentialsId: 'nvd-api-key', variable: 'NVD_API_KEY')]) {
-                        sh './gradlew dependencyCheckAnalyze -PnvdApiKey=$NVD_API_KEY || true'
+                        dependencyCheck additionalArguments: "--scan . --out build/reports --format XML --format JSON --nvdApiKey ${env.NVD_API_KEY} --nvdApiDelay 6000 --failOnCVSS 7", odcInstallation: 'DC'
                     }
                 }
             }
