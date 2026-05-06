@@ -61,7 +61,9 @@ frontend {
 dependencyCheck {
     format = 'ALL'
     outputDirectory = 'build/reports/dependency-check'
-    nvdApiKey = project.findProperty('nvdApiKey') ?: ''
+    nvd {
+        apiKey = project.findProperty('nvdApiKey') ?: ''
+    }
 }
 
 jacoco {
