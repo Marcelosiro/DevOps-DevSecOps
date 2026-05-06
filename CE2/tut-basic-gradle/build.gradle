@@ -61,11 +61,7 @@ frontend {
 dependencyCheck {
     format = 'ALL'
     outputDirectory = 'build/reports/dependency-check'
-    nvd {
-        apiKey = project.findProperty('nvdApiKey') ?: ''
-        delay = 4000
-        validForHours = 12
-    }
+    nvdApiKey = project.findProperty('nvdApiKey') ?: ''
 }
 
 jacoco {
