@@ -108,14 +108,14 @@ pipeline {
             steps {
                 echo 'Running SCA with OWASP Dependency-Check...'
                 withCredentials([string(credentialsId: 'nvd-api-key', variable: 'NVD_API_KEY')]) {
-                    dependencyCheck additionalArguments: """
+                    dependencyCheck additionalArguments: '''
                         --scan CE2/tut-basic-gradle/src
                         --scan CE2/tut-basic-gradle/build/libs
                         --format XML
                         --format HTML
-                        --nvdApiKey ${NVD_API_KEY}
+                        --nvdApiKey ''' + NVD_API_KEY + '''
                         --out CE2/tut-basic-gradle/build/reports/dependency-check
-                    """, odcInstallation: 'DC'
+                    ''', odcInstallation: 'DC'
                 }
             }
             post {
