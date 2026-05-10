@@ -1086,7 +1086,7 @@ FAIL - CE2/tut-basic-gradle/Dockerfile - Dockerfile runs as root user which is a
 3 tests, 2 passed, 0 warnings, 1 failure, 0 exceptions
 ```
 
-> **SCREENSHOT**: Jenkins pipeline Stage View showing Policy Check in red (failed) with subsequent stages skipped.
+> **SCREENSHOT**: [Jenkins pipeline Stage View showing Policy Check failed with subsequent stages skipped](images/policy_check_fail.png)
 
 After removing `USER root`, the pipeline passed again.
 
@@ -1097,7 +1097,9 @@ Quality Gates are working as intended, the pipeline stops when security rules ar
 # Validation
 
 ### Successful build
+
 All 12 stages completed successfully.
+
 > **SCREENSHOT**: [Full pipeline Stage View](images/pipeline_stage_view.png)
 
 Everything checks out! Let's wrap up with a summary of what we accomplished.
