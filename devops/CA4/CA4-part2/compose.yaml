@@ -1,0 +1,53 @@
+networks:
+  app_network:
+
+volumes:
+  h2-data:
+
+services:
+
+  db:
+    build:
+      context: ./db
+    container_name: db
+    networks:
+      - app_network
+    ports:
+      - "9092:9092"
+      - "8082:8082"
+    volumes:
+      - h2-data:/h2-data
+    environment:
+      - H2_TCP_PORT=9092
+      - H2_BASE_DIR=/h2-data
+    healthcheck:
+      test: [ "CMD", "nc", "-z", "db", "9092" ]
+      interval: 2s
+      retries: 10
+
+  web:
+    build:
+      context: ./web
+      args:
+        TOKEN: ${TOKEN}
+    container_name: web
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - app_network
+    ports:
+      - "8080:8080"   # REST services
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:h2:tcp://db:9092/./payroll  #using db validates DNS behaviour
+      - SPRING_DATASOURCE_USERNAME=sa
+      - SPRING_DATASOURCE_PASSWORD=
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
+    healthcheck:
+      test: [ "CMD", "nc", "-z", "web", "8080"]  #using web validates DNS behaviour
+      start_period: 15s
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+

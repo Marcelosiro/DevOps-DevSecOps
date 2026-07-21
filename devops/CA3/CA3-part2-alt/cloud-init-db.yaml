@@ -1,0 +1,61 @@
+#cloud-config
+
+package_update: true
+package_upgrade: true
+packages:
+  - openjdk-17-jdk
+  - wget
+  - net-tools
+
+users:
+  - name: ubuntu
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    ssh-authorized-keys:
+      - $SSH_PUBLIC_KEY
+
+write_files:
+  - path: /usr/local/bin/provision-db.sh
+    permissions: '0755'
+    owner: ubuntu:ubuntu
+    content: |
+      #!/usr/bin/env bash
+      set -e
+      
+      LOG=/home/ubuntu/provision-db.log
+      exec > >(tee -a $LOG) 2>&1
+
+      # Wait for shared folder
+      echo "Waiting for /shared to be mounted..."
+      until [ -d /shared ]; do sleep 1; done
+      echo "/shared is mounted"
+
+      # H2 configuration
+      H2_VERSION="2.2.224"
+      H2_JAR="/home/ubuntu/h2-${H2_VERSION}.jar"
+  
+      if [ ! -f "$H2_JAR" ]; then
+        wget -q "https://repo1.maven.org/maven2/com/h2database/h2/${H2_VERSION}/h2-${H2_VERSION}.jar" -O "$H2_JAR"
+      fi
+  
+      echo "Starting H2 TCP server + Web Console..."
+
+      # Start H2 in server mode (TCP + Web), baseDir=/shared
+      nohup java -cp "$H2_JAR" org.h2.tools.Server \
+        -tcp -tcpAllowOthers -tcpPort 9092 -ifNotExists \
+        -web -webAllowOthers -webPort 8082 \
+        -baseDir /shared \
+        > /shared/h2.log 2>&1 &
+      
+      # Wait for TCP port
+      echo "Waiting for H2 TCP server..."
+      until nc -z localhost 9092; do
+      echo -n "."
+      sleep 2
+      done
+      echo "H2 is up!"
+
+
+runcmd:
+  # Ensure /shared is owned by ubuntu and writable
+  - chown -R ubuntu:ubuntu /shared
+  - chmod -R 777 /shared

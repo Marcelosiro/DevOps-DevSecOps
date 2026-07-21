@@ -1,0 +1,66 @@
+#cloud-config
+
+package_update: true
+package_upgrade: true
+packages:
+  - git
+  - openjdk-17-jdk
+
+users:
+  - name: ubuntu
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    ssh-authorized-keys:
+      - $SSH_PUBLIC_KEY
+
+write_files:
+  - path: /usr/local/bin/provision-app.sh
+    permissions: '0755'
+    owner: ubuntu:ubuntu
+    content: |
+      #!/usr/bin/env bash
+      set -e
+      LOG=/home/ubuntu/provision-app.log
+      exec > >(tee -a $LOG) 2>&1
+
+      echo "=== Provisioning Spring Boot App ==="
+
+      # Environment variables
+      export GRADLE_USER_HOME=/home/ubuntu/.gradle
+
+      REPO_DIR="devops2526-1251995-1252009"
+      REPO="https://x-access-token:$TOKEN@github.com/devops2526-1251995-1252009/devops2526-1251995-1252009.git"
+
+      cd /home/ubuntu
+
+      # Clone or pull repo
+      if [ -d "$REPO_DIR/.git" ]; then
+        echo "Repo exists! → pulling"
+        cd "$REPO_DIR"
+        git pull
+      else
+        echo "Repo missing! → cloning"
+        git clone "$REPO"
+        cd "$REPO_DIR"
+      fi
+      
+      # Switch git branch
+      git switch CA3-part2-alt
+
+      # Write application.properties dynamically with DB_IP
+      APP_PROPS="CA2/CA2-part2/app/src/main/resources/application.properties"
+      cat > "$APP_PROPS" <<EOL
+      spring.datasource.url=jdbc:h2:tcp://$DB_IP:9092/payrolldb;
+      spring.datasource.username=sa
+      spring.datasource.password=
+      spring.jpa.hibernate.ddl-auto=update
+      EOL
+      echo "application.properties written with DB_IP=$DB_IP"
+      
+      # Start Spring Boot
+      cd CA2/CA2-part2
+      ./gradlew bootRun > /home/ubuntu/spring.log 2>&1 &
+
+runcmd:
+  # Start provisioning script
+  - chown -R ubuntu:ubuntu /home/ubuntu
+  - sudo -u ubuntu bash /usr/local/bin/provision-app.sh

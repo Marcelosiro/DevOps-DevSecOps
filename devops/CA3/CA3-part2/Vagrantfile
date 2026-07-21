@@ -1,0 +1,51 @@
+Vagrant.configure("2") do |config|
+  # Base box
+  config.vm.box = "bento/ubuntu-22.04"
+
+  # Load SSH helper
+  load "./ssh_setup.rb"
+
+  # Custom SSH key from env variable
+  SSH_KEY = ENV["SSH_KEY_PATH"]
+  raise "SSH_KEY_PATH is not set, please set SSH_KEY_PATH to your private key" if SSH_KEY.nil? || SSH_KEY.empty?
+
+  # VM DB
+  config.vm.define "db" do |db|
+    db.vm.hostname = "database"
+    db.vm.network "private_network", ip: "192.168.56.10"
+
+    # VMware resources
+    db.vm.provider :vmware_desktop do |vmware|
+      vmware.memory = 4096
+      vmware.cpus = 2
+      vmware.vmx["displayName"] = "DatabaseVM"
+    end
+
+    db.vm.network "forwarded_port", guest: 8082, host: 8082, auto_correct: true
+    db.vm.synced_folder "./shared", "/shared"
+    db.vm.provision "shell", path: "provisioningDB.sh"
+
+    # Setup custom SSH
+    configure_ssh(db, "db", SSH_KEY)
+  end
+
+  # VM APP
+  config.vm.define "app" do |app|
+    app.vm.hostname = "webserver"
+    app.vm.network "private_network", ip: "192.168.56.11"
+
+    # VMware resources
+    app.vm.provider :vmware_desktop do |vmware|
+      vmware.memory = 2048
+      vmware.cpus = 4
+      vmware.vmx["displayName"] = "AppVM"
+    end
+
+    app.vm.network "forwarded_port", guest: 8080, host: 8080
+    app.vm.provision "shell", path: "provisioningAPP.sh", env: { "TOKEN" => ENV["TOKEN"] }
+
+    # Setup custom SSH
+    configure_ssh(app, "app", SSH_KEY)
+  end
+
+end
