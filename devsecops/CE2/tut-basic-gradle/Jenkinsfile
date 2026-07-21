@@ -1,0 +1,102 @@
+pipeline {
+    agent any
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                echo 'Cloning the repository...'
+                git url: 'https://github.com/Marcelosiro/DevSecOps-25-26-1251995.git',
+                        branch: 'master',
+                        credentialsId: 'GithubCredentials'
+            }
+        }
+
+        stage('Assemble') {
+            steps {
+                echo 'Assembling...'
+                dir('CE2/tut-basic-gradle') {
+                    sh './gradlew clean assemble'
+                }
+            }
+        }
+
+        stage('Test') {
+            steps {
+                echo 'Running tests...'
+                dir('CE2/tut-basic-gradle') {
+                    sh './gradlew test'
+                }
+            }
+            post {
+                always {
+                    junit allowEmptyResults: true, testResults: 'CE2/tut-basic-gradle/build/test-results/test/*.xml'
+                }
+            }
+        }
+
+        stage('Coverage') {
+            steps {
+                echo 'Running test coverage with JaCoCo...'
+                dir('CE2/tut-basic-gradle') {
+                    sh './gradlew jacocoTestReport jacocoTestCoverageVerification'
+                }
+            }
+            post {
+                always {
+                    publishHTML(target: [
+                        allowMissing: true,
+                        alwaysLinkToLastBuild: true,
+                        keepAll: true,
+                        reportDir: 'CE2/tut-basic-gradle/build/reports/jacoco/test/html',
+                        reportFiles: 'index.html',
+                        reportName: 'JaCoCo Coverage Report'
+                    ])
+                }
+            }
+        }
+
+        stage('Javadoc') {
+            steps {
+                echo 'Generating Javadoc...'
+                dir('CE2/tut-basic-gradle') {
+                    sh './gradlew javadoc'
+                }
+            }
+            post {
+                always {
+                    publishHTML(target: [
+                        allowMissing: false,
+                        alwaysLinkToLastBuild: true,
+                        keepAll: true,
+                        reportDir: 'CE2/tut-basic-gradle/build/docs/javadoc',
+                        reportFiles: 'index.html',
+                        reportName: 'Javadoc'
+                    ])
+                }
+            }
+        }
+
+        stage('Archive') {
+            steps {
+                echo 'Archiving...'
+                archiveArtifacts artifacts: 'CE2/tut-basic-gradle/build/libs/*.war'
+            }
+        }
+
+        stage('Publish Image') {
+            steps {
+                echo 'Building and publishing Docker image...'
+                dir('CE2/tut-basic-gradle') {
+                    script {
+                        def image = docker.build("marcelosiro/tut-basic-gradle:${env.BUILD_NUMBER}")
+                        docker.withRegistry('https://registry.hub.docker.com', 'DockerhubCredentials') {
+                            image.push()
+                        }
+                    }
+                }
+            }
+        }
+
+    }
+}

@@ -1,0 +1,188 @@
+pipeline {
+    agent any
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                echo 'Cloning the repository...'
+                git url: 'https://github.com/Marcelosiro/DevSecOps-25-26-1251995.git',
+                        branch: 'master',
+                        credentialsId: 'GithubCredentials'
+            }
+        }
+
+        stage('Assemble') {
+            steps {
+                echo 'Assembling...'
+                dir('CE2/tut-basic-gradle') {
+                    sh './gradlew clean assemble'
+                }
+            }
+        }
+
+        stage('Test') {
+            steps {
+                echo 'Running tests...'
+                dir('CE2/tut-basic-gradle') {
+                    sh './gradlew test'
+                }
+            }
+            post {
+                always {
+                    junit allowEmptyResults: true,
+                          testResults: 'CE2/tut-basic-gradle/build/test-results/test/*.xml'
+                }
+            }
+        }
+
+        stage('Coverage') {
+            steps {
+                echo 'Running test coverage with JaCoCo...'
+                dir('CE2/tut-basic-gradle') {
+                    sh './gradlew jacocoTestReport jacocoTestCoverageVerification'
+                }
+            }
+            post {
+                always {
+                    publishHTML(target: [
+                        allowMissing: true,
+                        alwaysLinkToLastBuild: true,
+                        keepAll: true,
+                        reportDir: 'CE2/tut-basic-gradle/build/reports/jacoco/test/html',
+                        reportFiles: 'index.html',
+                        reportName: 'JaCoCo Coverage Report'
+                    ])
+                }
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                echo 'Building Docker image...'
+                dir('CE2/tut-basic-gradle') {
+                    sh 'docker build -t marcelosiro/tut-basic-gradle:latest .'
+                }
+            }
+        }
+
+        stage('SAST') {
+            steps {
+                echo 'Running SAST with Semgrep...'
+                sh '''
+                    semgrep --config=auto \
+                            --json \
+                            --output=CE3/reports/semgrep-report.json \
+                            --severity=ERROR \
+                            CE2/tut-basic-gradle/src || true
+                '''
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'CE3/reports/semgrep-report.json',
+                                     allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('SonarQube Analysis') {
+            steps {
+                echo 'Running SonarQube analysis...'
+                withSonarQubeEnv('sonarqube') {
+                    script {
+                        def scannerHome = tool 'sonar-scanner'
+                        sh """
+                            ${scannerHome}/bin/sonar-scanner \
+                                -Dsonar.projectKey=tut-basic-gradle \
+                                -Dsonar.projectName=tut-basic-gradle \
+                                -Dsonar.sources=CE2/tut-basic-gradle/src/main/java \
+                                -Dsonar.tests=CE2/tut-basic-gradle/src/test/java \
+                                -Dsonar.java.binaries=CE2/tut-basic-gradle/build/classes/java/main
+                        """
+                    }
+                }
+            }
+        }
+
+        stage('SCA') {
+            steps {
+                echo 'Running SCA with OWASP Dependency-Check...'
+                withCredentials([string(credentialsId: 'nvd-api-key', variable: 'NVD_API_KEY')]) {
+                    dependencyCheck additionalArguments: '''
+                        --scan CE2/tut-basic-gradle/src
+                        --scan CE2/tut-basic-gradle/build/libs
+                        --format XML
+                        --format HTML
+                        --nvdApiKey ''' + NVD_API_KEY + '''
+                        --out CE2/tut-basic-gradle/build/reports/dependency-check
+                    ''', odcInstallation: 'DC'
+                }
+            }
+            post {
+                always {
+                    dependencyCheckPublisher pattern: 'CE2/tut-basic-gradle/build/reports/dependency-check/dependency-check-report.xml',
+                                             stopBuild: false
+                }
+            }
+        }
+
+        stage('Trivy Scan') {
+            steps {
+                echo 'Scanning Docker image with Trivy...'
+                sh '''
+                    trivy image \
+                        --severity HIGH,CRITICAL \
+                        --format json \
+                        --output CE3/reports/trivy-report.json \
+                        --exit-code 0 \
+                        marcelosiro/tut-basic-gradle:latest
+                '''
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'CE3/reports/trivy-report.json',
+                                     allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('Policy Check') {
+            steps {
+                echo 'Running Policy as Code check with Conftest...'
+                sh '''
+                    conftest test \
+                        --policy CE3/policies/pipeline-policy.rego \
+                        CE2/tut-basic-gradle/Dockerfile
+                '''
+            }
+        }
+
+        stage('Gitleaks') {
+            steps {
+                echo 'Scanning for secrets with Gitleaks...'
+                sh '''
+                    gitleaks detect \
+                        --source=. \
+                        --report-format=json \
+                        --report-path=CE3/reports/gitleaks-report.json \
+                        --exit-code=0
+                '''
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'CE3/reports/gitleaks-report.json',
+                                     allowEmptyArchive: true
+                }
+            }
+        }
+
+        stage('Archive') {
+            steps {
+                echo 'Archiving artifacts...'
+                archiveArtifacts artifacts: 'CE2/tut-basic-gradle/build/libs/*.war',
+                                 allowEmptyArchive: true
+            }
+        }
+
+    }
+}

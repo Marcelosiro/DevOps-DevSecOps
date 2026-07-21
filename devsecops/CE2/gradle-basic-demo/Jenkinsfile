@@ -1,0 +1,46 @@
+pipeline {
+    agent any
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                echo 'Cloning the repository...'
+                git url: 'https://github.com/Marcelosiro/DevSecOps-25-26-1251995.git',
+                        branch: 'master',
+                        credentialsId: 'GithubCredentials'
+            }
+        }
+
+        stage('Assemble') {
+            steps {
+                echo 'Assembling...'
+                dir('CE2/gradle-basic-demo') {
+                    sh './gradlew clean assemble'
+                }
+            }
+        }
+
+        stage('Test') {
+            steps {
+                echo 'Running tests...'
+                dir('CE2/gradle-basic-demo') {
+                    sh './gradlew test'
+                }
+            }
+            post {
+                always {
+                    junit 'CE2/gradle-basic-demo/build/test-results/test/*.xml'
+                }
+            }
+        }
+
+        stage('Archive') {
+            steps {
+                echo 'Archiving...'
+                archiveArtifacts artifacts: 'CE2/gradle-basic-demo/build/distributions/*.zip'
+            }
+        }
+
+    }
+}

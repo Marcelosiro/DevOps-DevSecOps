@@ -1,0 +1,73 @@
+---
+- name: Ensure unzip is installed
+  apt:
+    name: unzip
+    state: present
+  become: yes
+
+- name: Ensure Java is installed (H2 requires Java)
+  apt:
+    name: default-jre
+    state: present
+  become: yes
+
+- name: Download H2 database ZIP
+  ansible.builtin.get_url:
+    url: https://github.com/h2database/h2database/releases/download/version-2.4.240/h2-2025-09-22.zip
+    dest: /opt/h2.zip
+    mode: '0644'
+  become: yes
+
+- name: Extract H2
+  unarchive:
+    src: /opt/h2.zip
+    dest: /opt/
+    remote_src: yes
+  become: yes
+
+- name: Rename extracted folder to /opt/h2
+  command: mv /opt/h2-2025-09-22 /opt/h2
+  args:
+    removes: /opt/h2-2025-09-22
+  become: yes
+
+- name: Ensure H2 directory ownership
+  file:
+    path: /opt/h2
+    state: directory
+    owner: root
+    group: root
+    recurse: yes
+  become: yes
+
+- name: Create systemd service for H2
+  copy:
+    dest: /etc/systemd/system/h2.service
+    content: |
+      [Unit]
+      Description=H2 Database Server
+      After=network.target
+
+      [Service]
+      Type=simple
+      User=root
+      WorkingDirectory=/opt/h2
+      ExecStart=/usr/bin/java -cp /opt/h2/h2-2.4.240.jar org.h2.tools.Server -tcp -tcpAllowOthers -tcpPort 9092 -web -webAllowOthers -webPort 8082
+      Restart=always
+
+      [Install]
+      WantedBy=multi-user.target
+    mode: '0644'
+  become: yes
+
+- name: Reload systemd daemon
+  systemd:
+    daemon_reload: yes
+  become: yes
+
+- name: Enable and start H2
+  systemd:
+    name: h2
+    enabled: yes
+    state: started
+  become: yes
